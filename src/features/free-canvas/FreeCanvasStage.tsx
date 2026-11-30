@@ -615,6 +615,8 @@ const FreeCanvasStage = forwardRef<FreeCanvasStageHandle, FreeCanvasStageProps>(
       add(new Rect({
         left: bounds.left,
         top: bounds.top,
+        originX: 'left',
+        originY: 'top',
         width: bounds.right - bounds.left,
         height: bounds.bottom - bounds.top,
         fill: 'transparent',

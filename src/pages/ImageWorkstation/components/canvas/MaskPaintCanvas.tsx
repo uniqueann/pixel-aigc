@@ -138,6 +138,8 @@ const MaskPaintCanvas = forwardRef<MaskPaintCanvasHandle, MaskPaintCanvasProps>(
     canvas.clipPath = new Rect({
       left: rect.x,
       top: rect.y,
+      originX: 'left',
+      originY: 'top',
       width: rect.width,
       height: rect.height,
       absolutePositioned: true,
@@ -439,7 +441,7 @@ const MaskPaintCanvas = forwardRef<MaskPaintCanvasHandle, MaskPaintCanvasProps>(
     canvas.clear()
     applyPaintClip(canvas)
     const image = await FabricImage.fromURL(snapshot.toDataURL('image/png'))
-    image.set({ left: 0, top: 0, selectable: false, evented: false, objectCaching: false })
+    image.set({ left: 0, top: 0, originX: 'left', originY: 'top', selectable: false, evented: false, objectCaching: false })
     canvas.add(image)
     canvas.renderAll()
     pushSnapshot()
