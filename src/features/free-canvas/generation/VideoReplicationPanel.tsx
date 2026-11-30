@@ -12,9 +12,9 @@ import type { useFreeCanvasGenerationController } from './useFreeCanvasGeneratio
 import { downloadOwnedVideo } from '@/services/api/ownedVideos'
 
 const RATIO_KEYS = {
-  '9:16': 'replication.ratios.9:16',
-  '16:9': 'replication.ratios.16:9',
-  '1:1': 'replication.ratios.1:1',
+  '9:16': 'replication.ratios.9x16',
+  '16:9': 'replication.ratios.16x9',
+  '1:1': 'replication.ratios.1x1',
 } as const
 
 interface Props {

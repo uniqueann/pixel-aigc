@@ -187,6 +187,8 @@ function main() {
     const enMap = flattenJson(enJson)
 
     for (const [key, zhVal] of zhMap) {
+      // 冒号是 i18next 默认的命名空间分隔符，key 里带冒号会被拆开，渲染成残缺文本或原始 key。
+      if (key.includes(':')) errors.push(`Key contains ":" (i18next nsSeparator) in zh-CN/${file}: "${key}"`)
       if (!zhVal.trim()) errors.push(`Empty value in zh-CN/${file}: "${key}"`)
       if (!enMap.has(key)) {
         errors.push(`Missing key in en-US/${file}: "${key}"`)
