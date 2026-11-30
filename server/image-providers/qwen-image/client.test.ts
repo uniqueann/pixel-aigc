@@ -49,7 +49,7 @@ function jsonResponse(body: unknown, status = 200) {
   })
 }
 
-function context(fetchImpl: typeof fetch, sleep = vi.fn(async () => undefined)) {
+function context(fetchImpl: typeof fetch, sleep = vi.fn<() => Promise<void>>(async () => undefined)) {
   return { fetch: fetchImpl, sleep, now: () => 0, log: vi.fn(), requestId: 'req-1' }
 }
 
