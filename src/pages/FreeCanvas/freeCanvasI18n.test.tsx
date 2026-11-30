@@ -16,6 +16,7 @@ import { createImageAsset, createVideoAsset } from '@/editor/services/assetServi
 import { useEditorStore } from '@/editor/store'
 import type { EditorNode, GenerationJob } from '@/editor/types'
 import { useLocaleStore } from '@/i18n/store'
+import { i18n } from '@/i18n'
 import { useUserStore } from '@/store/useUserStore'
 import { Capability, type GenerationTask, type TextToImageTaskParams } from '@/types'
 import CanvasEmptyState from '@/features/free-canvas/CanvasEmptyState'
@@ -468,8 +469,32 @@ describe('FreeCanvas & Editor en-US i18n', () => {
     for (const element of panels) {
       const { container, unmount } = render(<App>{element}</App>)
       assertNoCjkInDom(container)
+      // 比例 key 不能带冒号：否则会被 i18next 当成命名空间分隔符，渲染成 "16" 之类的残缺文本。
+      if (element.key === 'rep') expect(container.textContent).toContain('Portrait 9:16')
       unmount()
     }
+  })
+
+  it('resolves aspect ratio labels to real copy instead of raw keys in both locales', async () => {
+    const ratios = ['1:1', '4:3', '3:4', '16:9', '9:16', '3:2', '2:3']
+    for (const ratio of ratios) {
+      const tooltip = getAspectRatioTooltip(ratio)
+      expect(tooltip).toContain(ratio)
+      expect(tooltip).not.toMatch(/^aspectRatios\./)
+    }
+    expect(getAspectRatioTooltip('1:1')).toBe('1:1 Square · Avatar / E-commerce Main')
+    expect(i18n.t('canvas:replication.ratios.9x16')).toBe('Portrait 9:16')
+
+    await useLocaleStore.getState().setLocale('zh-CN')
+    for (const ratio of ratios) {
+      const tooltip = getAspectRatioTooltip(ratio)
+      expect(tooltip).toContain(ratio)
+      expect(tooltip).not.toMatch(/^aspectRatios\./)
+    }
+    expect(getAspectRatioTooltip('1:1')).toBe('1:1 正方形 · 头像/电商主图')
+    expect(i18n.t('canvas:replication.ratios.9x16')).toBe('竖屏 9:16')
+    expect(i18n.t('canvas:replication.ratios.16x9')).toBe('横屏 16:9')
+    expect(i18n.t('canvas:replication.ratios.1x1')).toBe('方形 1:1')
   })
 
   it('renders CanvasAssetPicker and PersistenceGate recovery states in English without CJK', async () => {

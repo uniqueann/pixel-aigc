@@ -11,19 +11,19 @@ export interface ImageSizePreset {
 export function getAspectRatioTooltip(key: string): string {
   switch (key) {
     case '1:1':
-      return i18n.t('canvas:aspectRatios.1:1')
+      return i18n.t('canvas:aspectRatios.1x1')
     case '4:3':
-      return i18n.t('canvas:aspectRatios.4:3')
+      return i18n.t('canvas:aspectRatios.4x3')
     case '3:4':
-      return i18n.t('canvas:aspectRatios.3:4')
+      return i18n.t('canvas:aspectRatios.3x4')
     case '16:9':
-      return i18n.t('canvas:aspectRatios.16:9')
+      return i18n.t('canvas:aspectRatios.16x9')
     case '9:16':
-      return i18n.t('canvas:aspectRatios.9:16')
+      return i18n.t('canvas:aspectRatios.9x16')
     case '3:2':
-      return i18n.t('canvas:aspectRatios.3:2')
+      return i18n.t('canvas:aspectRatios.3x2')
     case '2:3':
-      return i18n.t('canvas:aspectRatios.2:3')
+      return i18n.t('canvas:aspectRatios.2x3')
     default:
       return key
   }
