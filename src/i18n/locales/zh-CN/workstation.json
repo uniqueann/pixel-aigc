@@ -420,7 +420,7 @@
       "presetCentered": "已按平台预设自动居中，边框不可拖拽",
       "idleAfterResult": "已生成结果 · 拖拽边框或输入更大尺寸继续扩图",
       "idleBeforeStart": "尚未扩图 · 拖拽边框或输入更大的目标尺寸",
-      "dragHint": "拖拽绿色边框的控制点调整扩图范围",
+      "dragHint": "拖拽绿色边框的控制点对称调整扩图范围",
       "limitSize": "已达单边 {{maxScale}} 倍上限",
       "limitPixels": "已达总像素上限",
       "resetTitle": "恢复到原图尺寸",

@@ -184,6 +184,8 @@ describe('通用设置外观模式切换', () => {
     expect(screen.getByText('浅色')).toBeTruthy()
     expect(screen.getByText('深色')).toBeTruthy()
     expect(screen.getByText('跟随系统')).toBeTruthy()
+    expect(screen.getByRole('button', { name: '关闭' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Close' })).toBeNull()
 
     // 切换到浅色
     fireEvent.click(screen.getByRole('radio', { name: /浅色/ }))
