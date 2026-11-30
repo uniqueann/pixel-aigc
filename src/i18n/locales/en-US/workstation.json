@@ -420,7 +420,7 @@
       "presetCentered": "Centered to platform preset; frame is locked",
       "idleAfterResult": "Result ready · Drag frame or enter larger dimensions to expand further",
       "idleBeforeStart": "Not expanded yet · Drag frame or enter larger target dimensions",
-      "dragHint": "Drag the green frame handles to adjust expansion area",
+      "dragHint": "Drag the green frame handles to expand symmetrically from the center",
       "limitSize": "Reached {{maxScale}}× per-side limit",
       "limitPixels": "Reached total pixel limit",
       "resetTitle": "Reset to original size",

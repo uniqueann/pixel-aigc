@@ -252,7 +252,8 @@ const OutpaintCanvas = forwardRef<OutpaintCanvasHandle, OutpaintCanvasProps>(fun
 
     const applyFreeFrame = () => {
       if (presetTargetSize) return modelRef.current
-      const size = modelSizeFromDisplay(frame.getScaledWidth(), frame.getScaledHeight(), displayScale)
+      // Fabric 的 getScaledWidth/Height 会把 strokeWidth(2px) 算进去，导致仅拖一轴时另一轴多出 ~8px。
+      const size = modelSizeFromDisplay(frame.width * frame.scaleX, frame.height * frame.scaleY, displayScale)
       const clamped = clampOutpaintTargetSize(source.width, source.height, size.width, size.height)
       const next = freeOutpaintGeometry(source.width, source.height, clamped.size.width, clamped.size.height)
       modelRef.current = next
@@ -282,10 +283,12 @@ const OutpaintCanvas = forwardRef<OutpaintCanvasHandle, OutpaintCanvasProps>(fun
       // 上限留在可视区内，保证 8 个控制点始终抓得到。
       const maximumWidth = OUTPAINT_VIEW_WIDTH - OUTPAINT_VIEW_PADDING * 2
       const maximumHeight = OUTPAINT_VIEW_HEIGHT - OUTPAINT_VIEW_PADDING * 2
-      if (frame.getScaledWidth() < minimumWidth) frame.scaleX = minimumWidth / frame.width
-      if (frame.getScaledHeight() < minimumHeight) frame.scaleY = minimumHeight / frame.height
-      if (frame.getScaledWidth() > maximumWidth) frame.scaleX = maximumWidth / frame.width
-      if (frame.getScaledHeight() > maximumHeight) frame.scaleY = maximumHeight / frame.height
+      const scaledWidth = frame.width * frame.scaleX
+      const scaledHeight = frame.height * frame.scaleY
+      if (scaledWidth < minimumWidth) frame.scaleX = minimumWidth / frame.width
+      if (scaledHeight < minimumHeight) frame.scaleY = minimumHeight / frame.height
+      if (scaledWidth > maximumWidth) frame.scaleX = maximumWidth / frame.width
+      if (scaledHeight > maximumHeight) frame.scaleY = maximumHeight / frame.height
       applyFreeFrame()
       frame.setCoords()
     })

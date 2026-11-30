@@ -23,7 +23,7 @@ import {
   WarningFilled,
 } from '@ant-design/icons'
 import { Button, Dropdown, Tooltip } from 'antd'
-import { ActiveSelection, Canvas, Circle, FabricImage, FabricText, Group, Line, Point, Rect, Shadow, Triangle, type FabricObject } from 'fabric'
+import { ActiveSelection, Canvas, Circle, FabricImage, FabricText, Group, Line, Point, Rect, Shadow, Triangle, util, type FabricObject } from 'fabric'
 import type { Asset, EditorNode, GenerationJob, GenerationNode, ImageNode, NodeId, VideoNode, ViewportState } from '@/editor/types'
 import { i18n } from '@/i18n'
 import type { TaskStatus } from '@/types'
@@ -271,18 +271,21 @@ function loadVideo(url: string, signal: AbortSignal) {
 }
 
 function readNodeTransform(object: FabricObject, node: EditorNode): NodeTransform {
-  // 组变换结束后才能读到画板坐标；调用方保证对象已脱离 ActiveSelection。
-  const position = object.getXY()
+  // calcTransformMatrix 在单选时等于自身矩阵，在 ActiveSelection 内自动合成组矩阵，
+  // 避免在 object:modified 回调内调用 discardActiveObject() 触发与 _finalizeCurrentTransform 的重入爆栈。
+  const matrix = object.calcTransformMatrix()
+  const topLeft = new Point(-object.width / 2, -object.height / 2).transform(matrix)
   if (object instanceof FabricImage) {
+    const { scaleX, scaleY, angle } = util.qrDecompose(matrix)
     return normalizeNodeTransform({
-      x: position.x,
-      y: position.y,
-      width: object.getScaledWidth(),
-      height: object.getScaledHeight(),
-      rotation: object.angle,
+      x: topLeft.x,
+      y: topLeft.y,
+      width: object.width * scaleX,
+      height: object.height * scaleY,
+      rotation: angle,
     })
   }
-  return normalizeNodeTransform({ x: position.x, y: position.y, width: node.width, height: node.height, rotation: node.rotation })
+  return normalizeNodeTransform({ x: topLeft.x, y: topLeft.y, width: node.width, height: node.height, rotation: node.rotation })
 }
 
 function generationAppearance(status: TaskStatus | undefined) {
@@ -992,8 +995,8 @@ const FreeCanvasStage = forwardRef<FreeCanvasStageHandle, FreeCanvasStageProps>(
     observer.observe(container)
 
     const reportSelection = () => {
-      // ⌥ 穿透手势期间由 mouse:down 决定选中谁，Fabric 的"点了空白"不能反过来清空选择。
-      if (altSelectingRef.current) return
+      // ⌥ 穿透手势或同步选区期间，不能把中间事件回写覆盖 store 里的选择集。
+      if (reconcilingObjectsRef.current || altSelectingRef.current) return
       styleActiveSelection(canvas, paletteRef.current.accent)
       canvas.requestRenderAll()
       const ids = canvas.getActiveObjects()
@@ -1025,12 +1028,7 @@ const FreeCanvasStage = forwardRef<FreeCanvasStageHandle, FreeCanvasStageProps>(
     canvas.on('object:modified', ({ target }) => {
       clearAlignmentGuides()
       if (target instanceof ActiveSelection) {
-        const objects = target.getObjects()
-        // 退出选择集会把组变换烘焙回子对象，之后才能读到画板坐标。
-        reconcilingObjectsRef.current = true
-        canvas.discardActiveObject()
-        reconcilingObjectsRef.current = false
-        const updates = objects.flatMap((object) => {
+        const updates = target.getObjects().flatMap((object) => {
           const nodeId = objectNodeIdsRef.current.get(object)
           const node = nodeId ? nodesByIdRef.current.get(nodeId) : undefined
           return nodeId && node ? [{ id: nodeId, transform: readNodeTransform(object, node) }] : []

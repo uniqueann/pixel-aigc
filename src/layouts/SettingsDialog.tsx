@@ -28,7 +28,7 @@ export default function SettingsDialog({
   onClose: () => void
   onSectionChange: (section: string) => void
 }) {
-  const { t } = useTranslation('settings')
+  const { t } = useTranslation(['settings', 'common'])
   const menuRef = useRef<HTMLDivElement>(null)
 
   const settingsItems = useMemo(() => [
@@ -52,6 +52,7 @@ export default function SettingsDialog({
       width={SETTINGS_MODAL_WIDTH}
       title={t('title')}
       centered
+      closable={{ 'aria-label': t('common:actions.close') }}
       className="settings-modal"
       wrapClassName="settings-modal-wrap"
       style={{ maxWidth: 'calc(100vw - 24px)' }}
@@ -80,7 +81,7 @@ export default function SettingsDialog({
 }
 
 function SettingsContent({ section }: { section: string }) {
-  const { t } = useTranslation('settings')
+  const { t } = useTranslation(['settings', 'common'])
   if (section === 'models' || section === 'personalization') return <><PersonalizationPanel /><ModelSettingsPanel /></>
   if (section === 'data') {
     return (
@@ -99,7 +100,7 @@ function SettingsContent({ section }: { section: string }) {
 }
 
 function LanguageSetting() {
-  const { t } = useTranslation('settings')
+  const { t } = useTranslation(['settings', 'common'])
   const locale = useLocaleStore(state => state.locale)
   const setLocale = useLocaleStore(state => state.setLocale)
   const [switching, setSwitching] = useState(false)
@@ -126,7 +127,7 @@ function LanguageSetting() {
 }
 
 function AppearanceSetting() {
-  const { t } = useTranslation('settings')
+  const { t } = useTranslation(['settings', 'common'])
   const mode = useThemeStore(state => state.mode)
   const resolvedTheme = useThemeStore(state => state.resolvedTheme)
   const setMode = useThemeStore(state => state.setMode)
@@ -179,7 +180,7 @@ function AppearanceSetting() {
 }
 
 function UsageDataSetting() {
-  const { t } = useTranslation('settings')
+  const { t } = useTranslation(['settings', 'common'])
   const account = useUserStore(state => state.account)
   const [saving, setSaving] = useState(false)
   const { message } = App.useApp()

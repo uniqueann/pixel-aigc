@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { ActiveSelection, Canvas, FabricText, Group, Line, Rect } from 'fabric'
+import { ActiveSelection, Canvas, FabricText, Group, Line, Point, Rect, util } from 'fabric'
 import { describe, expect, it } from 'vitest'
+import { freeOutpaintDisplayScale, modelSizeFromDisplay } from '@/pages/ImageWorkstation/utils/outpaintGeometry'
 
 describe('Fabric v7 几何与默认原点兼容', () => {
   it('显式指定 originX/originY 为 left/top 时，Rect 包围盒与坐标不变', () => {
@@ -89,5 +90,67 @@ describe('Fabric v7 几何与默认原点兼容', () => {
     expect(second.getXY().x).toBeCloseTo(290, 3)
     expect(second.getXY().y).toBeCloseTo(220, 3)
     void canvas.dispose()
+  })
+
+  it('在 object:modified 中不调用 discardActiveObject，用 calcTransformMatrix 读取 ActiveSelection 子对象不爆栈且坐标精确', () => {
+    const element = document.createElement('canvas')
+    const canvas = new Canvas(element, { width: 1000, height: 800 })
+    const first = new Rect({ left: 100, top: 80, originX: 'left', originY: 'top', width: 200, height: 100, scaleX: 0.5, scaleY: 0.5, angle: 15, strokeWidth: 0 })
+    const second = new Rect({ left: 320, top: 140, originX: 'left', originY: 'top', width: 120, height: 90, scaleX: 1, scaleY: 1, angle: 0, strokeWidth: 0 })
+    canvas.add(first, second)
+
+    const selection = new ActiveSelection([first, second], { canvas })
+    canvas.setActiveObject(selection)
+    selection.set({ left: (selection.left ?? 0) + 75, top: (selection.top ?? 0) - 30, scaleX: 1.5, scaleY: 1.5, angle: 25 })
+    selection.setCoords()
+
+    const predicted: Array<{ x: number; y: number; width: number; height: number; angle: number }> = []
+    canvas.on('object:modified', ({ target }) => {
+      if (!(target instanceof ActiveSelection)) return
+      for (const child of target.getObjects()) {
+        const matrix = child.calcTransformMatrix()
+        const topLeft = new Point(-child.width / 2, -child.height / 2).transform(matrix)
+        const { scaleX, scaleY, angle } = util.qrDecompose(matrix)
+        predicted.push({ x: topLeft.x, y: topLeft.y, width: child.width * scaleX, height: child.height * scaleY, angle })
+      }
+    })
+
+    const internal = canvas as unknown as { _currentTransform: unknown; _finalizeCurrentTransform: () => void }
+    internal._currentTransform = { target: selection, action: 'drag', actionPerformed: true }
+    internal._finalizeCurrentTransform()
+    internal._currentTransform = null
+
+    expect(predicted).toHaveLength(2)
+    expect(selection.size()).toBe(2)
+
+    canvas.discardActiveObject()
+    expect(canvas.getActiveObject()).toBeUndefined()
+
+    expect(predicted[0].x).toBeCloseTo(first.getXY().x, 3)
+    expect(predicted[0].y).toBeCloseTo(first.getXY().y, 3)
+    expect(predicted[0].width).toBeCloseTo(first.getScaledWidth(), 3)
+    expect(predicted[0].height).toBeCloseTo(first.getScaledHeight(), 3)
+    expect(predicted[0].angle).toBeCloseTo(first.angle, 3)
+
+    expect(predicted[1].x).toBeCloseTo(second.getXY().x, 3)
+    expect(predicted[1].y).toBeCloseTo(second.getXY().y, 3)
+    expect(predicted[1].width).toBeCloseTo(second.getScaledWidth(), 3)
+    expect(predicted[1].height).toBeCloseTo(second.getScaledHeight(), 3)
+    expect(predicted[1].angle).toBeCloseTo(second.angle, 3)
+
+    void canvas.dispose()
+  })
+
+  it('扩图边框按 width*scaleX / height*scaleY 换算像素，不受 strokeWidth=2 影响', () => {
+    const displayScale = freeOutpaintDisplayScale(1239, 900, 1239, 900)
+    const frame = new Rect({
+      width: 1239 * displayScale,
+      height: 900 * displayScale,
+      strokeWidth: 2,
+      scaleX: 1900 / 1239,
+      scaleY: 1,
+    })
+    const size = modelSizeFromDisplay(frame.width * frame.scaleX, frame.height * frame.scaleY, displayScale)
+    expect(size).toEqual({ width: 1900, height: 900 })
   })
 })
