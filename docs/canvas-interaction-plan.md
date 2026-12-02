@@ -1,5 +1,7 @@
 # 图片工作站画布交互实现方案
 
+> **状态注记（2026-12 核对）**：本方案已实现并随产品上线，下文设计与验收记录保留原始形态（第 13、14 节仅补充 2026-12 代码核对状态与后续演进说明）。
+
 给接手这部分开发的 agent/开发者：这份文档覆盖图片工作站里技术难度最高的两块——消除/重绘的蒙版涂抹、扩图的拖拽扩展框。目标是看完这份文档就能直接动手，不需要再回来问设计意图。
 
 ## 1. 背景与范围
@@ -376,17 +378,19 @@ async function handleGenerate() {
 
 ## 13. 验收标准
 
-- [ ] 消除模式：能涂抹、能擦除、能撤销/重做、点生成能导出正确的黑白蒙版（白=涂抹区域）
-- [ ] 重绘模式：在消除的基础上，能填写描述文本，生成参数里带上 `prompt`
-- [ ] 智能选区：点击图片上一点，mock 蒙版能正确画到画布上，且用户能在此基础上继续手动涂抹调整
-- [ ] 扩图：拖拽扩展框能自由缩放且不能缩小到比原图小；选平台预设能自动居中对齐；导出的蒙版几何位置正确（用几张不同宽高比的图测试）
-- [ ] 撤销栈上限生效（连续涂抹 25+ 笔不应导致内存持续增长）
-- [ ] 移动端触屏也能正常涂抹（`touch-action: none` 别漏加）
-- [ ] 生成按钮点击后任务状态能通过已有的 `useTaskPolling` 正确轮询并弹出完成/失败通知
+> 以下勾选状态基于 **2026-12 静态代码与现有单测核对**；未在本次文档同步中重新执行真机/浏览器端到端验收的条目均已如实标注。
+
+- [x] 消除模式：能涂抹、能擦除、能撤销/重做、点生成能导出正确的黑白蒙版（白=涂抹区域）——已实现，2026-12 核对（`MaskPaintCanvas.tsx`、`maskExport.ts`、`maskExport.test.ts`）
+- [x] 重绘模式：在消除的基础上，能填写描述文本，生成参数里带上 `prompt`——已实现，2026-12 核对（`ParamPanel.tsx`、`requestBuilders/inpaint.ts`、`services/api/repaint.ts`）
+- [x] 智能选区：点击图片上一点，mock 蒙版能正确画到画布上，且用户能在此基础上继续手动涂抹调整——已实现，2026-12 核对（`MaskPaintCanvas.tsx`、`services/api/smartSelect.ts`；现已接通真实后端 `/api/smart-select`，本地 Mock 模式保留降级）
+- [x] 扩图：拖拽扩展框能自由缩放且不能缩小到比原图小；选平台预设能自动居中对齐；导出的蒙版几何位置正确（用几张不同宽高比的图测试）——已实现，2026-12 核对（`OutpaintCanvas.tsx`、`outpaintGeometry.ts`、`outpaintGeometry.test.ts`）
+- [x] 撤销栈上限生效（连续涂抹 25+ 笔不应导致内存持续增长）——代码已实现，2026-12 核对（`MaskPaintCanvas.tsx` 以 `MAX_HISTORY = 20` 裁剪历史栈；本次未重跑浏览器内存压测）
+- [ ] 移动端触屏也能正常涂抹（`touch-action: none` 别漏加）——代码已实现，2026-12 核对（`MaskPaintCanvas.tsx`、`OutpaintCanvas.tsx` 与 `src/styles/global.css` 已设置 `touch-action: none`；本次文档核对未做移动端真机触屏实测）
+- [x] 生成按钮点击后任务状态能通过已有的 `useTaskPolling` 正确轮询并弹出完成/失败通知——已实现，2026-12 核对（`useImageWorkstationController.ts` 已接入 `useTaskPolling` 处理异步任务并统一提示；其中消除/重绘/扩图在云端现已演进为独立同步接口 `requestErase` / `requestRepaint` / `requestOutpaint`）
 
 ## 14. 已知依赖与开放问题
 
-- **`Capability.SmartSelect` 后端接口尚未实现**，本方案已经设计了 mock 降级路径，后端就绪后只需替换 `smartSelect.ts` 的函数体
-- **对象存储直传接口（`upload.ts`）尚未实现**，蒙版和图片目前只能传 dataURL，生产环境必须换成先上传拿 URL 的流程，否则请求体过大
-- **`Capability.Inpaint`/`Capability.Outpaint` 的真实 Provider 对接**（通义万相/自研模型等）在后端，不在本方案范围内，前端只需要保证 `createTask` 传参格式正确
-- **融合（multi-source）和打光（light-control）两种交互模式不在本方案覆盖范围**，需要另开方案
+- **【已实现，2026-12 核对】`Capability.SmartSelect` 后端接口**（原规划为“尚未实现”）：后端已在 `server/handler.ts`（`POST /api/smart-select`）、`server/segment/select.ts` 与 `server/segment/tencent-goods.ts`（腾讯云数据万象商品抠图/智能选区）实现并接入服务端限流（与 `README.md` 已完成列表一致）；前端 `src/services/api/smartSelect.ts` 已接通真实接口，仅本地 Mock 模式保留降级路径。
+- **【已实现，2026-12 核对】对象存储直传接口（`upload.ts`）**（原规划为“尚未实现，只能传 dataURL”）：服务端 `server/storage.ts` 已基于 R2 提供 `signUpload` / `putObject` / `signRead` 等对象存储接口，`server/task-inputs.ts` 提供 `POST /api/task-inputs` 签名直传与 `POST /api/task-inputs/fallback` 备用上传；前端 `src/services/api/upload.ts`（`uploadTaskInput`）已接入，消除/重绘/扩图的大图与蒙版按阈值走 R2 对象键（`sourceImageKey` / `maskImageKey`），小图仍允许内联传输。
+- **【已实现，2026-12 核对】`Capability.Inpaint`/`Capability.Outpaint` 的真实 Provider 对接**（原规划不在本方案范围内）：后端已通过 `server/bailian-erase.ts`、`server/bailian-repaint.ts`、`server/bailian-outpaint.ts` 接入百炼（DashScope）独立同步接口并受服务端限流保护。
+- **【已另行实现，2026-12 核对】融合（`multi-source`）和打光（`light-control`）两种交互模式**（原规划不在本方案覆盖范围）：现已在图片工作站另行实现并接入 `image_jobs`（见 `CanvasArea.tsx`、`RelightCompass.tsx` 与 `README.md`）。
