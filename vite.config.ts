@@ -20,6 +20,7 @@ export default defineConfig({
         landing: resolve(rootDir, 'index.html'),
         landingEn: resolve(rootDir, 'en/index.html'),
         notFound: resolve(rootDir, '404.html'),
+        localExport: resolve(rootDir, 'local-export.html'),
         app: resolve(rootDir, 'app.html'),
       },
       output: {

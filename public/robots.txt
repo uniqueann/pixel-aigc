@@ -3,6 +3,7 @@ Allow: /
 Allow: /assets/
 Disallow: /api/
 Disallow: /auth/
+Disallow: /local-export
 Disallow: /dashboard
 Disallow: /assets
 Disallow: /login

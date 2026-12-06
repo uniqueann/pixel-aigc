@@ -46,6 +46,7 @@ function main() {
     'index.html',
     'en/index.html',
     '404.html',
+    'local-export.html',
     'app.html',
     'robots.txt',
     'sitemap.xml',
@@ -57,6 +58,7 @@ function main() {
   const zhHtml = readDist('index.html')
   const enHtml = readDist('en/index.html')
   const notFoundHtml = readDist('404.html')
+  const localExportHtml = readDist('local-export.html')
   const appHtml = readDist('app.html')
 
   // 1. SEO & 内容合规校验
@@ -82,6 +84,30 @@ function main() {
 
   if (!notFoundHtml.includes('name="robots" content="noindex, nofollow"')) {
     throw new Error('dist/404.html: missing noindex meta')
+  }
+
+  if (!localExportHtml.includes('name="robots" content="noindex, nofollow"')) {
+    throw new Error('dist/local-export.html: missing noindex meta')
+  }
+  for (const forbiddenFont of ['NotoSansSC.woff2', 'NotoSans.woff2']) {
+    if (localExportHtml.includes(forbiddenFont)) {
+      throw new Error(`dist/local-export.html: contains forbidden font "${forbiddenFont}"`)
+    }
+  }
+  const localExportJsRefs = [...new Set([
+    ...extractAssetRefs(localExportHtml, /<script[^>]+src="([^"]+\.js)"/g),
+    ...extractAssetRefs(localExportHtml, /<link[^>]+rel="modulepreload"[^>]+href="([^"]+\.js)"/g),
+  ])]
+  if (localExportJsRefs.length === 0) {
+    throw new Error('dist/local-export.html did not reference any bundled JS file')
+  }
+  for (const ref of localExportJsRefs) {
+    const content = readDist(ref)
+    for (const bannedMarker of ['ActiveSelection', 'fabric', 'antd', 'papaparse', 'createClient']) {
+      if (content.includes(bannedMarker)) {
+        throw new Error(`Local export JS (${ref}) unexpectedly contains "${bannedMarker}"`)
+      }
+    }
   }
 
   // 2. 营销入口 JS / CSS 体积与纯净度校验

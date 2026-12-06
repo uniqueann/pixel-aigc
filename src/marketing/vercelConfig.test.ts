@@ -89,15 +89,17 @@ describe('vercel.json 路由、重定向与缓存配置', () => {
     }
   })
 
-  it('静态页 /en、/about、/privacy 与 /api 路由配置正确', () => {
+  it('静态页 /en、/about、/privacy、/local-export 与 /api 路由配置正确', () => {
     expect(rewrites).toContainEqual({ source: '/api/:path*', destination: '/api/entry?__route=:path*' })
     expect(rewrites).toContainEqual({ source: '/en', destination: '/en/index.html' })
     expect(rewrites).toContainEqual({ source: '/en/', destination: '/en/index.html' })
     expect(rewrites).toContainEqual({ source: '/about', destination: '/about.html' })
     expect(rewrites).toContainEqual({ source: '/privacy', destination: '/privacy.html' })
+    expect(rewrites).toContainEqual({ source: '/local-export', destination: '/local-export.html' })
+    expect(rewrites).toContainEqual({ source: '/local-export/', destination: '/local-export.html' })
   })
 
-  it('旧域名与 vercel 默认域名 308 重定向到规范域名，并放行预览域名与 /api /auth', () => {
+  it('旧域名与 vercel 默认域名 308 重定向到规范域名，并放行预览域名、恢复流程、旧域名导出与同源静态资源', () => {
     expect(redirects).toHaveLength(2)
     for (const host of ['aigc.contentup.cc', 'pixel-aigc.vercel.app']) {
       const rule = redirects.find(r => r.has?.some(h => h.type === 'host' && h.value === host))
@@ -108,8 +110,23 @@ describe('vercel.json 路由、重定向与缓存配置', () => {
       expect(re.test('/')).toBe(true)
       expect(re.test('/en')).toBe(true)
       expect(re.test('/dashboard')).toBe(true)
+      expect(re.test('/canvas')).toBe(true)
+      expect(re.test('/assets')).toBe(true)
+      expect(re.test('/login')).toBe(true)
+      expect(re.test('/reset-password-other')).toBe(true)
+      expect(re.test('/local-export-other')).toBe(true)
+
       expect(re.test('/api/me')).toBe(false)
       expect(re.test('/auth/callback')).toBe(false)
+      expect(re.test('/reset-password')).toBe(false)
+      expect(re.test('/reset-password/')).toBe(false)
+      expect(re.test('/local-export')).toBe(false)
+      expect(re.test('/local-export/')).toBe(false)
+      expect(re.test('/local-export.html')).toBe(false)
+      expect(re.test('/assets/app-abc123.js')).toBe(false)
+      expect(re.test('/brand/pixel-aigc-icon.svg')).toBe(false)
+      expect(re.test('/favicon.ico')).toBe(false)
+      expect(re.test('/manifest.webmanifest')).toBe(false)
     }
     expect(redirects.some(r => r.has?.some(h => h.value.includes('*-git-*')))).toBe(false)
   })
@@ -129,7 +146,7 @@ describe('SEO 静态文件（robots.txt、sitemap.xml、about.html、privacy.htm
     const robots = readProjectFile('public/robots.txt')
     expect(robots).toContain('Allow: /')
     expect(robots).toContain('Allow: /assets/')
-    for (const path of ['/api/', '/auth/', '/dashboard', '/assets', '/login', '/register', '/canvas', '/image-workstation', '/toolbox', '/ecommerce', '/email']) {
+    for (const path of ['/api/', '/auth/', '/local-export', '/dashboard', '/assets', '/login', '/register', '/canvas', '/image-workstation', '/toolbox', '/ecommerce', '/email']) {
       expect(robots).toContain(`Disallow: ${path}`)
     }
     expect(robots).toContain(`Sitemap: ${CANONICAL_ORIGIN}/sitemap.xml`)

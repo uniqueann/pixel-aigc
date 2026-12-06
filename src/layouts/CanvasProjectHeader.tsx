@@ -157,6 +157,7 @@ export function CanvasProjectMenu() {
             { key: 'save', disabled: !ready, label: menuLabel(t('nav:projectHeader.saveNow'), shortcut) },
             { key: 'export', disabled: !ready, label: t('nav:projectHeader.exportJson') },
             { key: 'import', disabled: !ready || unavailable, label: t('nav:projectHeader.importJson') },
+            { key: 'legacyExport', label: t('nav:projectHeader.exportLegacyDomain') },
             { type: 'divider' },
             { key: 'new', disabled: !ready || unavailable, label: t('nav:projectHeader.newProject') },
           ],
@@ -164,6 +165,7 @@ export function CanvasProjectMenu() {
             if (key === 'save') void run(flushProject)
             if (key === 'export') void run(exportProject)
             if (key === 'import') inputRef.current?.click()
+            if (key === 'legacyExport') window.open('https://aigc.contentup.cc/local-export', '_blank', 'noopener,noreferrer')
             if (key === 'new') modal.confirm({
               title: t('nav:projectHeader.newConfirmTitle'),
               content: t('nav:projectHeader.newConfirmContent'),

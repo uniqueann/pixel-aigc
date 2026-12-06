@@ -8,6 +8,8 @@ export const platformRewrites: { source: string; destination: string }[] = [
   { source: '/en/', destination: '/en/index.html' },
   { source: '/about', destination: '/about.html' },
   { source: '/privacy', destination: '/privacy.html' },
+  { source: '/local-export', destination: '/local-export.html' },
+  { source: '/local-export/', destination: '/local-export.html' },
   { source: '/login', destination: '/app.html' },
   { source: '/register', destination: '/app.html' },
   { source: '/verify-email', destination: '/app.html' },

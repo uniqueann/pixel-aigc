@@ -15,13 +15,13 @@
   ],
   "redirects": [
     {
-      "source": "/((?!api/|auth/).*)",
+      "source": "/((?!api/|auth/|reset-password$|reset-password/|local-export$|local-export/|local-export\\.html$|assets/|brand/|favicon\\.ico$|manifest\\.webmanifest$).*)",
       "has": [{ "type": "host", "value": "aigc.contentup.cc" }],
       "destination": "https://aigc.pixelsai.app/$1",
       "permanent": true
     },
     {
-      "source": "/((?!api/|auth/).*)",
+      "source": "/((?!api/|auth/|reset-password$|reset-password/|local-export$|local-export/|local-export\\.html$|assets/|brand/|favicon\\.ico$|manifest\\.webmanifest$).*)",
       "has": [{ "type": "host", "value": "pixel-aigc.vercel.app" }],
       "destination": "https://aigc.pixelsai.app/$1",
       "permanent": true
@@ -41,6 +41,8 @@
     { "source": "/en/", "destination": "/en/index.html" },
     { "source": "/about", "destination": "/about.html" },
     { "source": "/privacy", "destination": "/privacy.html" },
+    { "source": "/local-export", "destination": "/local-export.html" },
+    { "source": "/local-export/", "destination": "/local-export.html" },
     { "source": "/login", "destination": "/app.html" },
     { "source": "/register", "destination": "/app.html" },
     { "source": "/verify-email", "destination": "/app.html" },

@@ -54,6 +54,7 @@
     "saveNow": "立即保存",
     "exportJson": "导出 JSON",
     "importJson": "导入 JSON",
+    "exportLegacyDomain": "从旧域名导出本地项目",
     "newProject": "新建项目",
     "newConfirmTitle": "新建空白项目？",
     "newConfirmContent": "当前项目会保留本地存档；未同步的内容建议先导出 JSON。",

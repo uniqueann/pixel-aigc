@@ -118,6 +118,12 @@ describe('自由画布顶栏项目操作', () => {
     fireEvent.click(await screen.findByRole('menuitem', { name: '导入 JSON' }))
     expect(click).toHaveBeenCalledOnce()
 
+    const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null)
+    fireEvent.click(screen.getByRole('button', { name: '项目操作' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: '从旧域名导出本地项目' }))
+    expect(openSpy).toHaveBeenCalledWith('https://aigc.contentup.cc/local-export', '_blank', 'noopener,noreferrer')
+    openSpy.mockRestore()
+
     fireEvent.click(screen.getByRole('button', { name: '项目操作' }))
     fireEvent.click(await screen.findByRole('menuitem', { name: '新建项目' }))
     expect(await screen.findAllByText('新建空白项目？')).not.toHaveLength(0)

@@ -54,6 +54,7 @@
     "saveNow": "Save now",
     "exportJson": "Export JSON",
     "importJson": "Import JSON",
+    "exportLegacyDomain": "Export from legacy domain",
     "newProject": "New project",
     "newConfirmTitle": "Create a blank project?",
     "newConfirmContent": "Your current project remains saved locally. Export JSON first if unsynced changes matter.",
