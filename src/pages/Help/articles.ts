@@ -12,6 +12,7 @@ import { i18n } from '@/i18n'
 import { activeLocale } from '@/i18n/format'
 import zhHelp from '@/i18n/locales/zh-CN/help.json'
 import type { Locale } from '@/i18n/types'
+import { type HelpArticleSlug } from './slugs'
 
 export interface HelpArticle {
   slug: string
@@ -22,10 +23,9 @@ export interface HelpArticle {
 }
 
 type GroupId = keyof typeof zhHelp.groups
-type ArticleSlug = keyof typeof zhHelp.articles
 
 interface ArticleSpec {
-  slug: ArticleSlug
+  slug: HelpArticleSlug
   groupId: GroupId
   zhBody: string
 }

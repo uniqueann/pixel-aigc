@@ -10,7 +10,7 @@ import { CLEAR_IMAGE_MEMORY_SUCCESS_DURATION, clearImageMemoryFailureMessage } f
 import PreferencesSyncAlert from './PreferencesSyncAlert'
 
 const START_PAGE_KEYS = [
-  { value: '/', key: 'personalization.startPages.home' },
+  { value: '/dashboard', key: 'personalization.startPages.home' },
   { value: '/email', key: 'personalization.startPages.email' },
   { value: '/image-workstation', key: 'personalization.startPages.imageWorkstation' },
   { value: '/toolbox', key: 'personalization.startPages.toolbox' },

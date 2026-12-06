@@ -2,10 +2,10 @@ import { i18n } from '@/i18n'
 import { WORKSTATION_TOOLS } from '@/pages/ImageWorkstation/tools'
 import { TOOLBOX_TOOLS } from '@/pages/Toolbox/tools'
 import { CANVAS_MODES, VIDEO_REPLICATION_MODE } from '@/pages/FreeCanvas/modes'
-import { HELP_ARTICLES } from '@/pages/Help/articles'
+import { HELP_ARTICLE_SLUGS } from '@/pages/Help/slugs'
 
 const NAV_ROUTE_KEYS = {
-  '/': 'nav:routes.home',
+  '/dashboard': 'nav:routes.home',
   '/email': 'nav:routes.email',
   '/ecommerce': 'nav:routes.ecommerce',
   '/image-workstation': 'nav:routes.imageWorkstation',
@@ -23,7 +23,7 @@ export function getNavLabel(path: string): string {
 const WORKSTATION_SLUGS = new Set(WORKSTATION_TOOLS.map(t => t.slug))
 const TOOLBOX_SLUGS = new Set(TOOLBOX_TOOLS.map(t => t.slug))
 const CANVAS_SLUGS = new Set([...CANVAS_MODES, VIDEO_REPLICATION_MODE].map(m => m.slug))
-const HELP_SLUGS = new Set(HELP_ARTICLES.map(a => a.slug))
+const HELP_SLUGS = new Set<string>(HELP_ARTICLE_SLUGS)
 
 export function getSubRouteLabel(section: string, slug: string): string | undefined {
   if (section === 'image-workstation' && WORKSTATION_SLUGS.has(slug)) {

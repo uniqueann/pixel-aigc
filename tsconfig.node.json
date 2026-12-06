@@ -1,5 +1,6 @@
 {
   "compilerOptions": {
+    "target": "ES2022",
     "composite": true,
     "skipLibCheck": true,
     "module": "ESNext",
@@ -8,5 +9,13 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["vite.config.ts"]
+  "include": [
+    "vite.config.ts",
+    "scripts/vite-marketing-prerender.ts",
+    "src/marketing/render.ts",
+    "src/marketing/catalog.ts",
+    "src/marketing/copy.ts",
+    "shared/**/*.ts"
+  ],
+  "exclude": ["**/*.test.ts"]
 }

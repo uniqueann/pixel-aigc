@@ -5372,7 +5372,8 @@ body.sidebar-resizing * {
   color: var(--color-text-secondary) !important;
 }
 
-.free-canvas-loading {
+.free-canvas-loading,
+.route-loading-fallback {
   display: grid;
   height: 100%;
   min-height: 480px;

@@ -4,9 +4,32 @@
  */
 export const platformRewrites: { source: string; destination: string }[] = [
   { source: '/api/:path*', destination: '/api/entry?__route=:path*' },
+  { source: '/en', destination: '/en/index.html' },
+  { source: '/en/', destination: '/en/index.html' },
   { source: '/about', destination: '/about.html' },
   { source: '/privacy', destination: '/privacy.html' },
-  { source: '/((?!api/).*)', destination: '/index.html' },
+  { source: '/local-export', destination: '/local-export.html' },
+  { source: '/local-export/', destination: '/local-export.html' },
+  { source: '/login', destination: '/app.html' },
+  { source: '/register', destination: '/app.html' },
+  { source: '/verify-email', destination: '/app.html' },
+  { source: '/forgot-password', destination: '/app.html' },
+  { source: '/reset-password', destination: '/app.html' },
+  { source: '/auth/:path*', destination: '/app.html' },
+  { source: '/account-disabled', destination: '/app.html' },
+  { source: '/dashboard', destination: '/app.html' },
+  { source: '/email', destination: '/app.html' },
+  { source: '/ecommerce', destination: '/app.html' },
+  { source: '/ecommerce/:path*', destination: '/app.html' },
+  { source: '/image-workstation', destination: '/app.html' },
+  { source: '/image-workstation/:path*', destination: '/app.html' },
+  { source: '/toolbox', destination: '/app.html' },
+  { source: '/toolbox/:path*', destination: '/app.html' },
+  { source: '/canvas', destination: '/app.html' },
+  { source: '/canvas/:path*', destination: '/app.html' },
+  { source: '/assets', destination: '/app.html' },
+  { source: '/help', destination: '/app.html' },
+  { source: '/help/:path*', destination: '/app.html' },
 ]
 
 const NAMED_SEGMENT = /:([A-Za-z_][A-Za-z0-9_]*)/g

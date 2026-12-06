@@ -1,14 +1,35 @@
-import { RouterProvider } from 'react-router-dom'
-import AuthGate from '@/cloud/AuthGate'
-import { router } from '@/router'
-import AuthPages from '@/cloud/AuthPages'
-import PreferencesGate from '@/features/preferences/PreferencesGate'
+import { Suspense } from 'react'
+import PostLoginLoading from '@/components/brand/PostLoginLoading'
+import { lazyWithRetry } from '@/utils/lazyWithRetry'
+
+const AuthPages = lazyWithRetry(() => import('@/cloud/AuthPages'))
+const WorkbenchApp = lazyWithRetry(() => import('@/WorkbenchApp'))
+
+const AUTH_PATHS = new Set([
+  '/login',
+  '/register',
+  '/verify-email',
+  '/forgot-password',
+  '/auth/callback',
+  '/reset-password',
+  '/account-disabled',
+])
 
 export default function App() {
-  if (['/login','/register','/verify-email','/forgot-password','/auth/callback','/reset-password','/account-disabled'].includes(window.location.pathname)) return <AuthPages />
+  if (AUTH_PATHS.has(window.location.pathname)) {
+    return (
+      <Suspense fallback={<PostLoginLoading label="" />}>
+        <AuthPages />
+      </Suspense>
+    )
+  }
   if (new URLSearchParams(window.location.search).has('code')) {
     window.location.replace('/auth/callback' + window.location.search)
     return null
   }
-  return <AuthGate><PreferencesGate><RouterProvider router={router} /></PreferencesGate></AuthGate>
+  return (
+    <Suspense fallback={<PostLoginLoading label="" />}>
+      <WorkbenchApp />
+    </Suspense>
+  )
 }

@@ -60,7 +60,19 @@ describe('个性化配置边界', () => {
   it('上次访问只恢复有效工作台页面', () => {    const value = defaultPreferences(); value.workbench.startPage = 'last'; value.recent.page = '/toolbox/aspect-ratio'
     expect(resolveStartPage(value)).toBe('/toolbox/aspect-ratio')
     value.recent.page = '/unknown'
-    expect(resolveStartPage(value)).toBe('/')
+    expect(resolveStartPage(value)).toBe('/dashboard')
+  })
+  it('旧偏好里的根路径首页自动迁移到 /dashboard，不触发默认值回退', () => {
+    const legacy = {
+      ...defaultPreferences(),
+      workbench: { startPage: '/', rememberSidebar: false, assetsView: 'list' },
+      recent: { page: '/', assetsView: 'list', assetsSort: 'oldest' },
+    }
+    const normalized = normalizePreferences(legacy)
+    expect(normalized.workbench.startPage).toBe('/dashboard')
+    expect(normalized.workbench.rememberSidebar).toBe(false)
+    expect(normalized.recent.page).toBe('/dashboard')
+    expect(normalized.recent.assetsSort).toBe('oldest')
   })
   it('旧偏好缺少排序字段时整体仍然有效，不触发默认值回退', () => {
     const legacy = defaultPreferences()

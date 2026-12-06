@@ -69,7 +69,7 @@ describe('Creem 美元套餐下单', () => {
     const created = await createCreditCheckout(user, { orderId, packId: pack.id, provider: 'creem', expectedAmount: pack.USD, expectedCurrency: 'USD' })
     expect(created).toMatchObject({ provider: 'creem', currency: 'USD', amount: pack.USD, credits: pack.credits })
     expect(mocks.validate).toHaveBeenCalledWith('creem', 'prod_starter', pack.USD, 'USD')
-    expect(mocks.checkout).toHaveBeenCalledWith(row, user.email, `https://pay.example.com/?creditOrder=${orderId}`)
+    expect(mocks.checkout).toHaveBeenCalledWith(row, user.email, `https://pay.example.com/dashboard?creditOrder=${orderId}`)
   })
   it('Creem 未开放时不创建订单或支付链接', async () => {
     mocks.currency.mockReturnValue('USD')
