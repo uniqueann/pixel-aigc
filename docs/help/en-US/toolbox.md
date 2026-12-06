@@ -1,10 +1,10 @@
 # Toolbox Guide
 
-Toolbox handles single or batch product image preparation. Upload photos, adjust settings, and download results individually or as a ZIP package.
+Toolbox handles single or batch product image preparation. Upload photos, adjust settings, and download results individually or as a ZIP package. Local Watermark, Padding/Crop Aspect Ratio, and Pipeline runs consume **0 credits**.
 
 ## Background Removal
 
-Isolates the product on a transparent background. Includes **20 free images per calendar month** (Asia/Shanghai billing month), with credit pricing displayed before submission once free quota is used. See [Background Removal Guide](/help/bg-remove).
+Isolates the product on a transparent background. Includes **20 free images per calendar month** (resets monthly in Asia/Shanghai time), then **1 credit per image** thereafter; switching transparent/solid backgrounds runs locally for free. See [Background Removal Guide](/help/bg-remove).
 
 ## Watermark
 

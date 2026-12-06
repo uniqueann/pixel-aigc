@@ -19,6 +19,8 @@ export default defineConfig({
       input: {
         landing: resolve(rootDir, 'index.html'),
         landingEn: resolve(rootDir, 'en/index.html'),
+        pricing: resolve(rootDir, 'pricing/index.html'),
+        pricingEn: resolve(rootDir, 'en/pricing/index.html'),
         notFound: resolve(rootDir, '404.html'),
         localExport: resolve(rootDir, 'local-export.html'),
         app: resolve(rootDir, 'app.html'),

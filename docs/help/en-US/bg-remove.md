@@ -16,7 +16,7 @@ Background Removal cleanly isolates your product on a transparent background —
 
 ## Pricing
 
-Includes **20 free images every month** (the page displays your remaining monthly free count), then **1 credit per image**. Only successful cutouts are charged; failures never deduct quota or credits.
+Includes **20 free images every month** (resets on the 1st of each month in Asia/Shanghai time; the page displays your remaining free count), then **1 credit per image**. Only successful cutouts are charged; failures never deduct quota or credits, and switching between transparent PNG and solid backgrounds runs locally for free.
 
 ## Troubleshooting Quality Issues
 

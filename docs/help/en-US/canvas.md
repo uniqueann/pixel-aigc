@@ -24,9 +24,19 @@ Use **Add Image** to upload local images or import assets from **My Assets**. Se
 
 ## Video Generation
 
-Text-to-Video, Image-to-Video, and Video Replication activate automatically when corresponding backend models are enabled. Choose model, duration, resolution, and audio options, confirm credit cost, and submit. Note video retention deadlines in My Assets.
+Text-to-Video and Image-to-Video run on **Seedance 2.0 fast** and **MiniMax H3** when enabled in the active deployment. Select model, duration, resolution, and audio options, verify the credit cost, and submit.
 
-MiniMax H3 supports 768p (50 / 100 credits for 5s / 10s) and 2K (80 / 160 credits for 5s / 10s) with native audio; Seedance supports toggling audio. Image-to-Video uses your selected canvas image as the first frame and matches its ratio. Check live buttons for active model pricing.
+- **Seedance 2.0 fast**: 720p Text-to-Video and Image-to-Video (5s **50 credits** / 10s **100 credits**) with an optional audio toggle.
+- **MiniMax H3**: 768p (5s **50 credits** / 10s **100 credits**) and 2K (5s **80 credits** / 10s **160 credits**) with native audio.
+- Image-to-Video uses your selected canvas image as the first frame and matches its ratio. Generated videos remain stored in **My Assets** for 30 days.
+
+## Video Replication
+
+**Video Replication** sits alongside **Text to Image** and **Text / Image to Video** as the third top tab inside Free Canvas, letting you recreate a reference clip's camera pacing with your own product:
+
+1. **Choose Reference Video & Product Image**: Upload a 2–15s MP4 (up to 50 MB) or pick an existing canvas video via **Use as Replication Reference**, pair with an optional product image and instructions (uploaded reference videos are retained for 7 days).
+2. **Output Specs & Billing**: Renders 720p silent MP4 in `9:16`, `16:9`, or `1:1` across 4–15s duration, priced via a 3×3 matrix (reference `≤5s` / `≤10s` / `≤15s` × output `≤5s` / `≤10s` / `≤15s`) with a live upfront quote before submit.
+3. **Canvas Return**: Completed clips appear directly on the canvas (retained for 30 days) with **Reuse Settings** for fast iteration.
 
 ## Canvas Shortcuts & Layer Tools
 

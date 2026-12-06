@@ -13,6 +13,150 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://aigc.pixelsai.app/" />
   </url>
   <url>
+    <loc>https://aigc.pixelsai.app/pricing</loc>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aigc.pixelsai.app/pricing" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://aigc.pixelsai.app/en/pricing" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aigc.pixelsai.app/pricing" />
+  </url>
+  <url>
+    <loc>https://aigc.pixelsai.app/en/pricing</loc>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aigc.pixelsai.app/pricing" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://aigc.pixelsai.app/en/pricing" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aigc.pixelsai.app/pricing" />
+  </url>
+  <url>
+    <loc>https://aigc.pixelsai.app/help</loc>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aigc.pixelsai.app/help" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://aigc.pixelsai.app/en/help" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aigc.pixelsai.app/help" />
+  </url>
+  <url>
+    <loc>https://aigc.pixelsai.app/en/help</loc>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aigc.pixelsai.app/help" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://aigc.pixelsai.app/en/help" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aigc.pixelsai.app/help" />
+  </url>
+  <url>
+    <loc>https://aigc.pixelsai.app/help/quickstart</loc>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aigc.pixelsai.app/help/quickstart" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://aigc.pixelsai.app/en/help/quickstart" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aigc.pixelsai.app/help/quickstart" />
+  </url>
+  <url>
+    <loc>https://aigc.pixelsai.app/en/help/quickstart</loc>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aigc.pixelsai.app/help/quickstart" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://aigc.pixelsai.app/en/help/quickstart" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aigc.pixelsai.app/help/quickstart" />
+  </url>
+  <url>
+    <loc>https://aigc.pixelsai.app/help/credits</loc>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aigc.pixelsai.app/help/credits" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://aigc.pixelsai.app/en/help/credits" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aigc.pixelsai.app/help/credits" />
+  </url>
+  <url>
+    <loc>https://aigc.pixelsai.app/en/help/credits</loc>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aigc.pixelsai.app/help/credits" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://aigc.pixelsai.app/en/help/credits" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aigc.pixelsai.app/help/credits" />
+  </url>
+  <url>
+    <loc>https://aigc.pixelsai.app/help/ecommerce-suite</loc>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aigc.pixelsai.app/help/ecommerce-suite" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://aigc.pixelsai.app/en/help/ecommerce-suite" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aigc.pixelsai.app/help/ecommerce-suite" />
+  </url>
+  <url>
+    <loc>https://aigc.pixelsai.app/en/help/ecommerce-suite</loc>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aigc.pixelsai.app/help/ecommerce-suite" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://aigc.pixelsai.app/en/help/ecommerce-suite" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aigc.pixelsai.app/help/ecommerce-suite" />
+  </url>
+  <url>
+    <loc>https://aigc.pixelsai.app/help/bg-remove</loc>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aigc.pixelsai.app/help/bg-remove" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://aigc.pixelsai.app/en/help/bg-remove" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aigc.pixelsai.app/help/bg-remove" />
+  </url>
+  <url>
+    <loc>https://aigc.pixelsai.app/en/help/bg-remove</loc>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aigc.pixelsai.app/help/bg-remove" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://aigc.pixelsai.app/en/help/bg-remove" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aigc.pixelsai.app/help/bg-remove" />
+  </url>
+  <url>
+    <loc>https://aigc.pixelsai.app/help/workstation</loc>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aigc.pixelsai.app/help/workstation" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://aigc.pixelsai.app/en/help/workstation" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aigc.pixelsai.app/help/workstation" />
+  </url>
+  <url>
+    <loc>https://aigc.pixelsai.app/en/help/workstation</loc>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aigc.pixelsai.app/help/workstation" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://aigc.pixelsai.app/en/help/workstation" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aigc.pixelsai.app/help/workstation" />
+  </url>
+  <url>
+    <loc>https://aigc.pixelsai.app/help/toolbox</loc>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aigc.pixelsai.app/help/toolbox" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://aigc.pixelsai.app/en/help/toolbox" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aigc.pixelsai.app/help/toolbox" />
+  </url>
+  <url>
+    <loc>https://aigc.pixelsai.app/en/help/toolbox</loc>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aigc.pixelsai.app/help/toolbox" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://aigc.pixelsai.app/en/help/toolbox" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aigc.pixelsai.app/help/toolbox" />
+  </url>
+  <url>
+    <loc>https://aigc.pixelsai.app/help/canvas</loc>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aigc.pixelsai.app/help/canvas" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://aigc.pixelsai.app/en/help/canvas" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aigc.pixelsai.app/help/canvas" />
+  </url>
+  <url>
+    <loc>https://aigc.pixelsai.app/en/help/canvas</loc>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aigc.pixelsai.app/help/canvas" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://aigc.pixelsai.app/en/help/canvas" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aigc.pixelsai.app/help/canvas" />
+  </url>
+  <url>
+    <loc>https://aigc.pixelsai.app/help/email-assistant</loc>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aigc.pixelsai.app/help/email-assistant" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://aigc.pixelsai.app/en/help/email-assistant" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aigc.pixelsai.app/help/email-assistant" />
+  </url>
+  <url>
+    <loc>https://aigc.pixelsai.app/en/help/email-assistant</loc>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aigc.pixelsai.app/help/email-assistant" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://aigc.pixelsai.app/en/help/email-assistant" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aigc.pixelsai.app/help/email-assistant" />
+  </url>
+  <url>
+    <loc>https://aigc.pixelsai.app/help/faq</loc>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aigc.pixelsai.app/help/faq" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://aigc.pixelsai.app/en/help/faq" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aigc.pixelsai.app/help/faq" />
+  </url>
+  <url>
+    <loc>https://aigc.pixelsai.app/en/help/faq</loc>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aigc.pixelsai.app/help/faq" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://aigc.pixelsai.app/en/help/faq" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aigc.pixelsai.app/help/faq" />
+  </url>
+  <url>
+    <loc>https://aigc.pixelsai.app/help/contact</loc>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aigc.pixelsai.app/help/contact" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://aigc.pixelsai.app/en/help/contact" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aigc.pixelsai.app/help/contact" />
+  </url>
+  <url>
+    <loc>https://aigc.pixelsai.app/en/help/contact</loc>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aigc.pixelsai.app/help/contact" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://aigc.pixelsai.app/en/help/contact" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aigc.pixelsai.app/help/contact" />
+  </url>
+  <url>
     <loc>https://aigc.pixelsai.app/about</loc>
   </url>
   <url>

@@ -2,14 +2,39 @@
 
 ## What Are Credits?
 
-Credits are the usage balance in Pixel AIGC. All cloud AI generation and editing jobs deduct credits per action. Your current balance stays visible in the top header — click it anytime to view transaction history or top up.
+Credits are the usage balance in PixelsAI ([https://aigc.pixelsai.app](https://aigc.pixelsai.app)). Cloud AI generation and editing jobs deduct credits only for successful outputs. Your balance stays visible in the top header — click it anytime to review your credit ledger.
 
-New accounts automatically receive **30 welcome credits** to explore all features.
+New accounts automatically receive **30 welcome credits** to explore Image Studio, Free Canvas, E-Commerce Suite, and Email Assistant.
 
-## How Pricing Works
+## Free Starter Allowances & Zero-Credit Tools
 
-- **Image & Video Jobs** (Image Studio, Free Canvas, E-commerce Suite): Priced by selected **model and output resolution / duration**. Every generate button shows the exact credit cost before submission, and Free Canvas also displays an estimated total.
-- **Sync Utilities**: Erase and Inpaint cost **5 credits per run**; Outpaint bills by expansion passes (up to **10 credits** maximum shown before running); Background Removal includes **20 free images per month** and costs **1 credit per image** beyond the free quota.
+- **Registration Grant**: **30 starter credits** immediately after signup with no recurring monthly or annual subscription.
+- **Batch Background Removal**: **20 free cutouts every month** (resets on the 1st of each month in Asia/Shanghai time), then **1 credit per image**. Switching transparent PNG and solid background colors runs locally at 0 extra credits.
+- **0-Credit Local Utilities**: Browser-local Watermark, Aspect Ratio (Padding Fill / Smart Crop), Resize → Watermark Pipeline, and E-Commerce Suite layer editing, compliance precheck, and ZIP exports cost **0 credits**.
+
+## Image Model Credit Rates (Image Studio / Free Canvas / E-Commerce Suite)
+
+| Model | Family | Resolutions | Credits / Image (1K / 2K / 4K) | Max Refs |
+|---|---|---|---|---|
+| GPT Image 2 | OpenAI | 1K / 2K / 4K | 4 / 6 / 14 credits | Up to 16 |
+| GPT Image 2.6 | OpenAI | 1K / 2K / 4K | 10 / 18 / 32 credits | Up to 16 |
+| Qwen Image 3.0 | Qwen | 1K / 2K | 3 / 3 / — credits | Up to 3 |
+| Qwen Image 3.0 Pro | Qwen | 1K / 2K | 4 / 8 / — credits | Up to 3 |
+| Qwen Image 2.1 Pro | Qwen | 1K / 2K | 4 / 4 / — credits | Up to 10 |
+| Nano Banana 2.1 | Google | 1K / 2K / 4K | 4 / 6 / 14 credits | Up to 14 |
+
+> Note: GPT Image 2 4K supports `16:9`, `9:16`, `2:1`, `1:2`, `21:9`, and `9:21`; other ratios automatically generate and settle at 2K (6 credits).
+
+## Sync Tools, Video & Email Rates
+
+- **Image Studio Sync Tools**: Erase **5 credits/run**; Inpaint **5 credits/run**; Outpaint **5 credits** (1 pass) or **10 credits** (2 passes).
+- **Video Generation (Free Canvas)**:
+  - **Seedance 2.0 fast** (Text/Image-to-Video, 720p, optional audio toggle): 5s **50 credits**, 10s **100 credits**.
+  - **MiniMax H3** (Text/Image-to-Video, native audio): 768p 5s **50 credits** / 10s **100 credits**; 2K 5s **80 credits** / 10s **160 credits**.
+- **Video Replication (Free Canvas)**: Powered by **Seedance 2.0 Fast** (720p, `9:16` / `16:9` / `1:1`), priced across a 3×3 duration-tier matrix (reference `≤5s` / `≤10s` / `≤15s` × output `≤5s` / `≤10s` / `≤15s`) with live upfront quotes before submission.
+- **Email Assistant**: DeepSeek Flash **1 credit/message**; DeepSeek V4 Pro **3 credits/message**; Gemini 3.8 Flash **3 credits/message**.
+
+Try our interactive credit estimator on the [Pricing & Credit Calculator](/en/pricing) page.
 
 ## Reserve & Automatic Settlement
 
@@ -19,10 +44,9 @@ New accounts automatically receive **30 welcome credits** to explore all feature
 
 In short: if no result is produced, you are never charged.
 
-## Purchasing Packs & Refunds
+## Credit Packs & Refund Policy
 
-- Click your credit balance in the header to open top-up packs: **Starter Pack** (100 credits), **Standard Pack** (320 credits), and **Studio Pack** (1,150 credits).
-- Purchased credits never expire; welcome/bonus credits are not redeemable for cash.
+- In-app credit packs (**Starter Pack** 100 credits, **Standard Pack** 320 credits, and **Studio Pack** 1,150 credits) are available inside the workbench. Purchased credits never expire; welcome/bonus credits are not redeemable for cash.
 - Cash refunds require manual review, apply only to unused purchased credits, and return via the original payment method.
 - Automatic credits returned from failed jobs go directly back to your credit balance without requiring a refund request.
 

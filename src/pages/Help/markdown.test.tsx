@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, describe, expect, it } from 'vitest'
 import { Markdown } from '@/pages/Help/markdown'
 
@@ -84,5 +85,57 @@ describe('帮助文档 markdown 渲染器', () => {
     const paras = container.querySelectorAll('.help-article .ant-typography')
     expect(paras).toHaveLength(1)
     expect(paras[0].textContent).toBe('第一行 第二行')
+  })
+
+  it('Router 上下文中工作台路由走 RouterLink，公开计费页走整页跳转', () => {
+    let defaultPrevented = false
+    const captureClick = (event: MouseEvent) => {
+      defaultPrevented = event.defaultPrevented
+      event.preventDefault()
+    }
+    document.addEventListener('click', captureClick)
+
+    try {
+      render(
+        <MemoryRouter initialEntries={['/help/quickstart']}>
+          <Routes>
+            <Route
+              path="/help/quickstart"
+              element={(
+                <Markdown
+                  body={
+                    '- [定价页](/pricing)\n' +
+                    '- [English Pricing](/en/pricing)\n' +
+                    '- [积分指南](/help/credits)\n'
+                  }
+                />
+              )}
+            />
+            <Route path="/help/credits" element={<div data-testid="credits-route">credits-ok</div>} />
+            <Route path="*" element={<div data-testid="router-fallback">router-404</div>} />
+          </Routes>
+        </MemoryRouter>,
+      )
+
+      const pricingLink = screen.getByRole('link', { name: '定价页' })
+      expect(pricingLink.getAttribute('href')).toBe('/pricing')
+      expect(pricingLink.getAttribute('target')).toBeNull()
+      fireEvent.click(pricingLink)
+      expect(defaultPrevented).toBe(false)
+      expect(screen.queryByTestId('router-fallback')).toBeNull()
+
+      const enPricingLink = screen.getByRole('link', { name: 'English Pricing' })
+      expect(enPricingLink.getAttribute('href')).toBe('/en/pricing')
+      fireEvent.click(enPricingLink)
+      expect(defaultPrevented).toBe(false)
+      expect(screen.queryByTestId('router-fallback')).toBeNull()
+
+      const helpLink = screen.getByRole('link', { name: '积分指南' })
+      expect(helpLink.getAttribute('href')).toBe('/help/credits')
+      fireEvent.click(helpLink)
+      expect(screen.getByTestId('credits-route')).toBeTruthy()
+    } finally {
+      document.removeEventListener('click', captureClick)
+    }
   })
 })
