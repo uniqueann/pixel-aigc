@@ -163,6 +163,8 @@ export function computeWatermarkStamps(
   layout: TryWatermarkLayout,
   fontSize: number,
   textLength = 12,
+  angleDeg = 0,
+  measuredTextWidth?: number,
 ): WatermarkStamp[] {
   const safeW = Math.max(1, Math.round(width))
   const safeH = Math.max(1, Math.round(height))
@@ -171,7 +173,20 @@ export function computeWatermarkStamps(
   }
   if (layout === 'bottom-right') {
     const margin = Math.max(16, Math.round(Math.min(safeW, safeH) * 0.04))
-    return [{ x: safeW - margin, y: safeH - margin, textAlign: 'right', textBaseline: 'bottom' }]
+    const textW = Math.max(fontSize, measuredTextWidth ?? fontSize * Math.max(2, textLength * 0.65))
+    const textH = fontSize * 1.25
+    const rad = (angleDeg * Math.PI) / 180
+    const cos = Math.abs(Math.cos(rad))
+    const sin = Math.abs(Math.sin(rad))
+    const halfW = (textW * cos + textH * sin) / 2
+    const halfH = (textW * sin + textH * cos) / 2
+    const x = halfW * 2 >= safeW - margin * 2
+      ? Math.round(safeW / 2)
+      : Math.round(safeW - margin - halfW)
+    const y = halfH * 2 >= safeH - margin * 2
+      ? Math.round(safeH / 2)
+      : Math.round(safeH - margin - halfH)
+    return [{ x, y, textAlign: 'center', textBaseline: 'middle' }]
   }
 
   // Tile across expanded grid around canvas center so rotated stamps fill corners cleanly

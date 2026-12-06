@@ -117,5 +117,21 @@ describe('首次上传与欢迎状态', () => {
     trackFirstUpload(owner, 'repaint')
     await vi.waitFor(() => expect(mocks.request).toHaveBeenCalledTimes(2))
     expect(mocks.request.mock.calls[1][2]).toEqual({ event: 'first_upload', tool: 'repaint' })
+
+    // Even when browser policy throws on window.localStorage getter itself, first_upload still submits cleanly
+    owner = crypto.randomUUID()
+    useUserStore.setState({ userId: owner, account: { userId: owner, welcome: { ...welcome } } as AccountContext })
+    const origStorageDesc = Object.getOwnPropertyDescriptor(window, 'localStorage')
+    Object.defineProperty(window, 'localStorage', {
+      configurable: true,
+      get() { throw new DOMException('SecurityError', 'SecurityError') },
+    })
+    try {
+      trackFirstUpload(owner, 'watermark')
+      await vi.waitFor(() => expect(mocks.request).toHaveBeenCalledTimes(3))
+      expect(mocks.request.mock.calls[2][2]).toEqual({ event: 'first_upload', tool: 'watermark' })
+    } finally {
+      if (origStorageDesc) Object.defineProperty(window, 'localStorage', origStorageDesc)
+    }
   })
 })

@@ -144,13 +144,22 @@ export function sanitizeAttributionPayload(raw: unknown): ActivationAttribution 
   return Object.keys(clean).length > 0 ? clean : undefined
 }
 
+export function resolveDefaultAttributionStorage(): AttributionStorageRead | null {
+  try {
+    return typeof window !== 'undefined' ? window.localStorage : null
+  } catch {
+    return null
+  }
+}
+
 export function readStoredAttributionRecord(
-  storage: AttributionStorageRead | null | undefined = typeof window !== 'undefined' ? window.localStorage : null,
+  storage?: AttributionStorageRead | null,
   nowMs = Date.now(),
 ): StoredAttributionRecord | undefined {
-  if (!storage) return undefined
+  const resolved = storage === undefined ? resolveDefaultAttributionStorage() : storage
+  if (!resolved) return undefined
   try {
-    const raw = storage.getItem(ATTRIBUTION_STORAGE_KEY)
+    const raw = resolved.getItem(ATTRIBUTION_STORAGE_KEY)
     if (!raw) return undefined
     const parsed: unknown = JSON.parse(raw)
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return undefined
@@ -163,7 +172,7 @@ export function readStoredAttributionRecord(
       : recordedAt
     if (recordedAt === undefined || updatedAt === undefined) return undefined
     if (nowMs - updatedAt > ATTRIBUTION_TTL_MS || updatedAt > nowMs + 60_000) {
-      storage.removeItem?.(ATTRIBUTION_STORAGE_KEY)
+      resolved.removeItem?.(ATTRIBUTION_STORAGE_KEY)
       return undefined
     }
     const clean = sanitizeAttributionPayload(record)
@@ -179,7 +188,7 @@ export function readStoredAttributionRecord(
 }
 
 export function readStoredAttribution(
-  storage: AttributionStorageRead | null | undefined = typeof window !== 'undefined' ? window.localStorage : null,
+  storage?: AttributionStorageRead | null,
   nowMs = Date.now(),
 ): ActivationAttribution | undefined {
   const record = readStoredAttributionRecord(storage, nowMs)

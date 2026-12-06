@@ -50,11 +50,18 @@ describe('P2 纯本地试玩工具几何与水印核心计算 (tryCore)', () => 
     const centerStamps = computeWatermarkStamps(800, 600, 'center', 28)
     expect(centerStamps).toEqual([{ x: 400, y: 300, textAlign: 'center', textBaseline: 'middle' }])
 
-    const brStamps = computeWatermarkStamps(800, 600, 'bottom-right', 28)
-    expect(brStamps).toHaveLength(1)
-    expect(brStamps[0].textAlign).toBe('right')
-    expect(brStamps[0].x).toBeLessThan(800)
-    expect(brStamps[0].y).toBeLessThan(600)
+    const brFlat = computeWatermarkStamps(800, 600, 'bottom-right', 28, 12, 0, 200)
+    expect(brFlat).toHaveLength(1)
+    expect(brFlat[0]).toEqual({ x: 676, y: 559, textAlign: 'center', textBaseline: 'middle' })
+
+    // Rotated -28deg: rotated half-bounds keep full text inside 24px margin on 800x600 canvas
+    const brRotated = computeWatermarkStamps(800, 600, 'bottom-right', 30, 16, -28, 280)
+    expect(brRotated).toHaveLength(1)
+    const rad = (28 * Math.PI) / 180
+    const halfW = (280 * Math.cos(rad) + 37.5 * Math.sin(rad)) / 2
+    const halfH = (280 * Math.sin(rad) + 37.5 * Math.cos(rad)) / 2
+    expect(brRotated[0].x + halfW).toBeLessThanOrEqual(800 - 24 + 1)
+    expect(brRotated[0].y + halfH).toBeLessThanOrEqual(600 - 24 + 1)
 
     const tileStamps = computeWatermarkStamps(800, 600, 'tile', 28, 12)
     expect(tileStamps.length).toBeGreaterThanOrEqual(6)

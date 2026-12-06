@@ -139,11 +139,20 @@ function initTryPlayground(): void {
 
       const scaledFont = Math.max(14, Math.round(wmOpts.fontSize * (outW / 800)))
       const rad = (wmOpts.angle * Math.PI) / 180
-      const stamps = computeWatermarkStamps(outW, outH, wmOpts.layout, scaledFont, wmOpts.text.length)
 
       ctx.save()
       ctx.font = `600 ${scaledFont}px -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif`
       ctx.fillStyle = hexToRgba(wmOpts.color, wmOpts.opacity)
+      const measuredWidth = typeof ctx.measureText === 'function' ? ctx.measureText(wmOpts.text).width : undefined
+      const stamps = computeWatermarkStamps(
+        outW,
+        outH,
+        wmOpts.layout,
+        scaledFont,
+        wmOpts.text.length,
+        wmOpts.angle,
+        measuredWidth,
+      )
       for (const stamp of stamps) {
         ctx.save()
         ctx.translate(stamp.x, stamp.y)
