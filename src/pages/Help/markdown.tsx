@@ -4,13 +4,25 @@ import { Link as RouterLink, useInRouterContext } from 'react-router-dom'
 
 const { Title, Paragraph, Text, Link: TypographyLink } = Typography
 
+// Only SPA routes defined in src/router/index.tsx should stay inside client-side Router navigation.
+// Public marketing/pricing routes (/pricing, /en/pricing, /en/help/*) are separate HTML entries.
+const WORKBENCH_ROUTE_RE = /^\/(?:dashboard|email|ecommerce|image-workstation|toolbox|canvas|assets|help)(?:\/|[?#]|$)/
+
 function HelpLink({ href, children }: { href: string; children: ReactNode }) {
   const inRouter = useInRouterContext()
   const external = /^https?:\/\//.test(href)
-  if (!external && inRouter) {
+  if (!external && inRouter && WORKBENCH_ROUTE_RE.test(href)) {
     return <RouterLink to={href} className="ant-typography">{children}</RouterLink>
   }
-  return <TypographyLink href={href} target={external ? '_blank' : undefined} rel="noreferrer">{children}</TypographyLink>
+  return (
+    <TypographyLink
+      href={href}
+      target={external ? '_blank' : undefined}
+      rel={external ? 'noreferrer' : undefined}
+    >
+      {children}
+    </TypographyLink>
+  )
 }
 
 /**

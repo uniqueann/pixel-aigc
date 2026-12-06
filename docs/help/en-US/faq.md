@@ -10,7 +10,7 @@
 ## Credits & Billing
 
 - **Am I charged if a generation fails?** No. Credits are reserved upfront, settled only for successful outputs, and automatically refunded on failure or timeout.
-- **Where can I inspect exact credit rates?** Visit the interactive [Pricing & Credit Calculator](/pricing) or read [Credits & Billing Guide](/help/credits).
+- **Where can I inspect exact credit rates?** Visit the interactive [Pricing & Credit Calculator](/en/pricing) or read [Credits & Billing Guide](/help/credits).
 - **Do credits expire?** No — credits never expire and there are no monthly or annual subscriptions.
 - **Where do I view transactions?** Click your credit balance in the top bar → **Credit History**.
 - **Can I request a refund?** Cash refunds are reviewed manually for unused purchased credits only and returned to the original payment method. Bonus credits cannot be cashed out, and failed-task credit returns go straight back to your balance.

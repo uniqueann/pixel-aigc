@@ -17,4 +17,4 @@ We typically reply within 1–2 business days. For billing questions, please att
 ## Before You Reach Out
 
 - Check the [FAQ](/help/faq) first — most questions about charges, failures, and limits are answered there.
-- If a task failed, check **Credit History** to confirm whether credits were already automatically refunded, or check our [Pricing & Credit Calculator](/pricing).
+- If a task failed, check **Credit History** to confirm whether credits were already automatically refunded, or check our [Pricing & Credit Calculator](/en/pricing).

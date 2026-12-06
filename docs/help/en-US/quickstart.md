@@ -31,4 +31,4 @@ This chain is built right into **Toolbox → Pipeline**: configure sizing and wa
 - Credits are reserved on submit, **settled only for successful outputs**, and automatically refunded on failure or timeout.
 - Background Removal includes **20 free images per month** (resetting on the 1st of each month in Asia/Shanghai time), then 1 credit per image thereafter. Local Watermark, basic Aspect Ratio, Pipeline, and Suite ZIP exports cost **0 credits**.
 
-See [Credits & Billing Guide](/help/credits) for full rules, or open the interactive [Pricing & Credit Calculator](/pricing).
+See [Credits & Billing Guide](/help/credits) for full rules, or open the interactive [Pricing & Credit Calculator](/en/pricing).

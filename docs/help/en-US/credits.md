@@ -34,7 +34,7 @@ New accounts automatically receive **30 welcome credits** to explore Image Studi
 - **Video Replication (Free Canvas)**: Powered by **Seedance 2.0 Fast** (720p, `9:16` / `16:9` / `1:1`), priced across a 3×3 duration-tier matrix (reference `≤5s` / `≤10s` / `≤15s` × output `≤5s` / `≤10s` / `≤15s`) with live upfront quotes before submission.
 - **Email Assistant**: DeepSeek Flash **1 credit/message**; DeepSeek V4 Pro **3 credits/message**; Gemini 3.8 Flash **3 credits/message**.
 
-Try our interactive credit estimator on the [Pricing & Credit Calculator](/pricing) page.
+Try our interactive credit estimator on the [Pricing & Credit Calculator](/en/pricing) page.
 
 ## Reserve & Automatic Settlement
 
