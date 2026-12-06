@@ -12,6 +12,7 @@ import {
   checkCircleSvg,
   chevronDownSvg,
   escapeHtml,
+  renderBeforeAfterCompare,
   renderSeoHead,
   renderSiteFooter,
   renderSiteHeader,
@@ -74,50 +75,6 @@ export function renderLandingHead(locale: MarketingLocale, assetTags: RenderAsse
     includeCallbackFallback: true,
     assetTags,
   })
-}
-
-interface BeforeAfterOpts {
-  beforeSrc: string
-  afterSrc: string
-  beforeAlt: string
-  afterAlt: string
-  beforeLabel: string
-  afterLabel: string
-  sliderAria: string
-  width: number
-  height: number
-  checkerboard?: boolean
-  lazy?: boolean
-  initialPercent?: number
-}
-
-function renderBeforeAfterCompare(opts: BeforeAfterOpts): string {
-  const pct = opts.initialPercent ?? 52
-  const loadingAttr = opts.lazy ? ' loading="lazy" decoding="async"' : ' decoding="async"'
-  return `
-    <div class="ba-compare${opts.checkerboard ? ' is-checkerboard' : ''}" data-ba-compare style="--ba-pos: ${pct}%;">
-      <img class="ba-img-after" src="${escapeHtml(opts.afterSrc)}" alt="${escapeHtml(opts.afterAlt)}" width="${opts.width}" height="${opts.height}"${loadingAttr} />
-      <div class="ba-before-layer">
-        <img class="ba-img-before" src="${escapeHtml(opts.beforeSrc)}" alt="${escapeHtml(opts.beforeAlt)}" width="${opts.width}" height="${opts.height}"${loadingAttr} />
-      </div>
-      <span class="artboard-badge ba-label-before">${escapeHtml(opts.beforeLabel)}</span>
-      <span class="artboard-badge is-accent ba-label-after">${escapeHtml(opts.afterLabel)}</span>
-      <div class="ba-divider" aria-hidden="true"></div>
-      <button
-        type="button"
-        class="ba-handle"
-        data-ba-handle
-        role="slider"
-        aria-label="${escapeHtml(opts.sliderAria)}"
-        aria-valuemin="0"
-        aria-valuemax="100"
-        aria-valuenow="${pct}"
-        aria-valuetext="${escapeHtml(`${opts.beforeLabel} ${pct}%`)}"
-        data-ba-valuetext-prefix="${escapeHtml(opts.beforeLabel)}"
-      >
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 9-4 3 4 3"/><path d="m16 9 4 3-4 3"/></svg>
-      </button>
-    </div>`.trim()
 }
 
 function renderPreviewWorkstation(locale: MarketingLocale, copy: LandingLocaleCopy): string {
@@ -379,6 +336,7 @@ function renderShowcaseSection(locale: MarketingLocale, copy: LandingLocaleCopy)
               ${sc.suiteSlots.map(slot => `<span class="showcase-slot-pill"><strong class="tabular-num">${escapeHtml(slot.code)}</strong><span>${escapeHtml(slot.label)}</span></span>`).join('')}
             </div>
             <div class="showcase-suite-links">
+              <a class="btn-secondary" href="${locale === 'zh-CN' ? '/features/ecommerce-suite' : '/en/features/ecommerce-suite'}">${locale === 'zh-CN' ? '查看 7 槽位电商套图专题' : 'Explore 7-Slot Suite Workflow'}</a>
               <a class="btn-secondary" href="${pricingHref}">${escapeHtml(sc.pricingLinkLabel)}</a>
               <a class="ghost-link" href="${suiteGuideHref}">${escapeHtml(sc.guideLinkLabel)} →</a>
             </div>
@@ -493,8 +451,30 @@ function renderVideoAndEmailBlocks(locale: MarketingLocale, copy: LandingLocaleC
 }
 
 export function renderLandingBody(locale: MarketingLocale, assetTags: RenderAssetTags = {}): string {
+  const isZh = locale === 'zh-CN'
   const copy = LANDING_COPY[locale]
-  const pricingHref = locale === 'zh-CN' ? '/pricing' : '/en/pricing'
+  const pricingHref = isZh ? '/pricing' : '/en/pricing'
+  const featuresPrefix = isZh ? '/features' : '/en/features'
+  const tryHref = isZh ? '/try' : '/en/try'
+  const capLinks: Record<string, Array<{ label: string; href: string; cta?: string }>> = {
+    workstation: [
+      { label: isZh ? '商品图专题' : 'Product Photo Workflow', href: `${featuresPrefix}/ai-product-photo` },
+    ],
+    ecommerce: [
+      { label: isZh ? '7 槽位套图专题' : '7-Slot Suite Workflow', href: `${featuresPrefix}/ecommerce-suite` },
+    ],
+    canvas: [
+      { label: isZh ? '自由画布专题' : 'Free Canvas Workflow', href: `${featuresPrefix}/free-canvas` },
+      { label: isZh ? '视频复刻专题' : 'Video Replication', href: `${featuresPrefix}/video-replication` },
+    ],
+    toolbox: [
+      { label: isZh ? '抠图与工具箱专题' : 'Cutout & Toolbox', href: `${featuresPrefix}/bg-remove-toolbox` },
+      { label: isZh ? '免登录本地试玩' : 'Try Local Tools', href: tryHref, cta: 'landing-cap-try' },
+    ],
+    email: [
+      { label: isZh ? '外贸邮件专题' : 'Email Assistant Workflow', href: `${featuresPrefix}/email-assistant` },
+    ],
+  }
   const shellOpts = {
     locale,
     activeNav: 'home' as const,
@@ -517,11 +497,13 @@ export function renderLandingBody(locale: MarketingLocale, assetTags: RenderAsse
                 class="btn-primary btn-lg"
                 href="/register"
                 data-auth-cta
+                data-cta="landing-hero-register"
                 data-guest-href="/register"
                 data-guest-label="${escapeHtml(copy.hero.primaryCtaGuest)}"
                 data-authed-href="/dashboard"
                 data-authed-label="${escapeHtml(copy.hero.primaryCtaAuthed)}"
               ><span>${escapeHtml(copy.hero.primaryCtaGuest)}</span>${arrowRightSvg()}</a>
+              <a class="btn-secondary btn-lg" href="${tryHref}" data-cta="landing-hero-try">${isZh ? '免登录试玩本地工具' : 'Try Local Tools Free'}</a>
               <a class="btn-secondary btn-lg" href="${pricingHref}">${escapeHtml(copy.hero.secondaryCta)}</a>
             </div>
             <ul class="hero-guarantees">
@@ -567,9 +549,14 @@ export function renderLandingBody(locale: MarketingLocale, assetTags: RenderAsse
 
       <section class="section-band" id="capabilities">
         <div class="container">
-          <div class="section-head">
-            <h2>${escapeHtml(copy.capabilitiesSection.title)}</h2>
-            <p>${escapeHtml(copy.capabilitiesSection.lead)}</p>
+          <div class="section-head-row">
+            <div class="section-head">
+              <h2>${escapeHtml(copy.capabilitiesSection.title)}</h2>
+              <p>${escapeHtml(copy.capabilitiesSection.lead)}</p>
+            </div>
+            <div class="cap-head-actions">
+              <a class="btn-secondary" href="${featuresPrefix}">${isZh ? '全部 6 大场景专题' : 'All 6 Feature Guides'} ${arrowRightSvg()}</a>
+            </div>
           </div>
           <div class="cap-bento">
             ${copy.capabilitiesSection.items.map(cap => `
@@ -582,7 +569,12 @@ export function renderLandingBody(locale: MarketingLocale, assetTags: RenderAsse
                 <ul class="cap-chips">
                   ${cap.items.map(item => `<li>${escapeHtml(item)}</li>`).join('')}
                 </ul>
-                <p class="cap-foot">${escapeHtml(cap.footnote)}</p>
+                <div class="cap-foot-row">
+                  <p class="cap-foot">${escapeHtml(cap.footnote)}</p>
+                  <div class="cap-links">
+                    ${(capLinks[cap.id] ?? []).map(link => `<a class="cap-feature-link" href="${link.href}"${link.cta ? ` data-cta="${link.cta}"` : ''}>${escapeHtml(link.label)} ${arrowRightSvg()}</a>`).join('')}
+                  </div>
+                </div>
               </article>
             `).join('')}
           </div>
@@ -681,13 +673,15 @@ export function renderLandingBody(locale: MarketingLocale, assetTags: RenderAsse
               class="btn-primary btn-lg"
               href="/register"
               data-auth-cta
+              data-cta="landing-bottom-register"
               data-guest-href="/register"
               data-guest-label="${escapeHtml(copy.bottomCta.primaryGuest)}"
               data-authed-href="/dashboard"
               data-authed-label="${escapeHtml(copy.bottomCta.primaryAuthed)}"
             >${escapeHtml(copy.bottomCta.primaryGuest)}</a>
+            <a class="btn-secondary btn-lg" href="${tryHref}" data-cta="landing-bottom-try">${isZh ? '免费试用本地工具' : 'Try Local Tools'}</a>
             <a class="btn-secondary btn-lg" href="${pricingHref}">${escapeHtml(copy.hero.secondaryCta)}</a>
-            <a class="btn-secondary btn-lg" href="/login" data-auth-guest-only>${escapeHtml(copy.bottomCta.secondary)}</a>
+            <a class="btn-secondary btn-lg" href="/login" data-auth-guest-only data-cta="landing-bottom-login">${escapeHtml(copy.bottomCta.secondary)}</a>
           </div>
         </div>
       </section>
@@ -734,6 +728,8 @@ export function renderNotFoundBody(assetTags: RenderAssetTags = {}): string {
         <div class="not-found-actions">
           <a class="btn-primary btn-lg" href="/">返回中文首页</a>
           <a class="btn-secondary btn-lg" href="/en">English Home</a>
+          <a class="btn-secondary btn-lg" href="/features">场景专题</a>
+          <a class="btn-secondary btn-lg" href="/try">免登录本地试玩</a>
           <a class="btn-secondary btn-lg" href="/pricing">计费与积分</a>
           <a class="btn-secondary btn-lg" href="/help">帮助中心</a>
           <a class="btn-secondary btn-lg" href="/dashboard">进入工作台</a>

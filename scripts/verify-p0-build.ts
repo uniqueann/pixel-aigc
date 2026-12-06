@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import zlib from 'node:zlib'
+import { FEATURE_SLUGS } from '../src/marketing/featureSlugs.js'
 import { HELP_ARTICLE_SLUGS } from '../src/pages/Help/slugs.js'
 
 const DIST_DIR = path.resolve(process.cwd(), 'dist')
@@ -18,6 +19,7 @@ interface PublicPageSpec {
   pairedEn?: string
   pairedDefault?: string
   expectedOgImage: string
+  kind: 'landing' | 'features-index' | 'feature-detail' | 'try' | 'pricing' | 'help-index' | 'help-article' | 'static'
 }
 
 interface VercelConfig {
@@ -50,7 +52,6 @@ function measureFile(relPath: string): { raw: number; gzip: number } {
 
 function readPngDimensions(relPath: string): { width: number; height: number } {
   const buf = fs.readFileSync(path.join(DIST_DIR, relPath))
-  // PNG signature (8B) + IHDR length (4B) + "IHDR" (4B) + width (4B BE) + height (4B BE)
   if (buf.length < 24 || buf.toString('ascii', 12, 16) !== 'IHDR') {
     throw new Error(`dist/${relPath} is not a valid PNG file`)
   }
@@ -89,6 +90,7 @@ function buildPublicPagesList(): PublicPageSpec[] {
       pairedEn: `${CANONICAL_ORIGIN}/en`,
       pairedDefault: `${CANONICAL_ORIGIN}/`,
       expectedOgImage: `${CANONICAL_ORIGIN}/brand/og-zh.png`,
+      kind: 'landing',
     },
     {
       relPath: 'en/index.html',
@@ -98,6 +100,47 @@ function buildPublicPagesList(): PublicPageSpec[] {
       pairedEn: `${CANONICAL_ORIGIN}/en`,
       pairedDefault: `${CANONICAL_ORIGIN}/`,
       expectedOgImage: `${CANONICAL_ORIGIN}/brand/og-en.png`,
+      kind: 'landing',
+    },
+    {
+      relPath: 'features/index.html',
+      canonical: `${CANONICAL_ORIGIN}/features`,
+      locale: 'zh-CN',
+      pairedZh: `${CANONICAL_ORIGIN}/features`,
+      pairedEn: `${CANONICAL_ORIGIN}/en/features`,
+      pairedDefault: `${CANONICAL_ORIGIN}/features`,
+      expectedOgImage: `${CANONICAL_ORIGIN}/brand/og-zh.png`,
+      kind: 'features-index',
+    },
+    {
+      relPath: 'en/features/index.html',
+      canonical: `${CANONICAL_ORIGIN}/en/features`,
+      locale: 'en',
+      pairedZh: `${CANONICAL_ORIGIN}/features`,
+      pairedEn: `${CANONICAL_ORIGIN}/en/features`,
+      pairedDefault: `${CANONICAL_ORIGIN}/features`,
+      expectedOgImage: `${CANONICAL_ORIGIN}/brand/og-en.png`,
+      kind: 'features-index',
+    },
+    {
+      relPath: 'try/index.html',
+      canonical: `${CANONICAL_ORIGIN}/try`,
+      locale: 'zh-CN',
+      pairedZh: `${CANONICAL_ORIGIN}/try`,
+      pairedEn: `${CANONICAL_ORIGIN}/en/try`,
+      pairedDefault: `${CANONICAL_ORIGIN}/try`,
+      expectedOgImage: `${CANONICAL_ORIGIN}/brand/og-zh.png`,
+      kind: 'try',
+    },
+    {
+      relPath: 'en/try/index.html',
+      canonical: `${CANONICAL_ORIGIN}/en/try`,
+      locale: 'en',
+      pairedZh: `${CANONICAL_ORIGIN}/try`,
+      pairedEn: `${CANONICAL_ORIGIN}/en/try`,
+      pairedDefault: `${CANONICAL_ORIGIN}/try`,
+      expectedOgImage: `${CANONICAL_ORIGIN}/brand/og-en.png`,
+      kind: 'try',
     },
     {
       relPath: 'pricing/index.html',
@@ -107,6 +150,7 @@ function buildPublicPagesList(): PublicPageSpec[] {
       pairedEn: `${CANONICAL_ORIGIN}/en/pricing`,
       pairedDefault: `${CANONICAL_ORIGIN}/pricing`,
       expectedOgImage: `${CANONICAL_ORIGIN}/brand/og-zh.png`,
+      kind: 'pricing',
     },
     {
       relPath: 'en/pricing/index.html',
@@ -116,6 +160,7 @@ function buildPublicPagesList(): PublicPageSpec[] {
       pairedEn: `${CANONICAL_ORIGIN}/en/pricing`,
       pairedDefault: `${CANONICAL_ORIGIN}/pricing`,
       expectedOgImage: `${CANONICAL_ORIGIN}/brand/og-en.png`,
+      kind: 'pricing',
     },
     {
       relPath: 'help/index.html',
@@ -125,6 +170,7 @@ function buildPublicPagesList(): PublicPageSpec[] {
       pairedEn: `${CANONICAL_ORIGIN}/en/help`,
       pairedDefault: `${CANONICAL_ORIGIN}/help`,
       expectedOgImage: `${CANONICAL_ORIGIN}/brand/og-zh.png`,
+      kind: 'help-index',
     },
     {
       relPath: 'en/help/index.html',
@@ -134,20 +180,50 @@ function buildPublicPagesList(): PublicPageSpec[] {
       pairedEn: `${CANONICAL_ORIGIN}/en/help`,
       pairedDefault: `${CANONICAL_ORIGIN}/help`,
       expectedOgImage: `${CANONICAL_ORIGIN}/brand/og-en.png`,
+      kind: 'help-index',
     },
     {
       relPath: 'about.html',
       canonical: `${CANONICAL_ORIGIN}/about`,
       locale: 'zh-CN',
       expectedOgImage: `${CANONICAL_ORIGIN}/brand/og-zh.png`,
+      kind: 'static',
     },
     {
       relPath: 'privacy.html',
       canonical: `${CANONICAL_ORIGIN}/privacy`,
       locale: 'zh-CN',
       expectedOgImage: `${CANONICAL_ORIGIN}/brand/og-zh.png`,
+      kind: 'static',
     },
   ]
+
+  for (const slug of FEATURE_SLUGS) {
+    const zhUrl = `${CANONICAL_ORIGIN}/features/${slug}`
+    const enUrl = `${CANONICAL_ORIGIN}/en/features/${slug}`
+    pages.push(
+      {
+        relPath: `features/${slug}/index.html`,
+        canonical: zhUrl,
+        locale: 'zh-CN',
+        pairedZh: zhUrl,
+        pairedEn: enUrl,
+        pairedDefault: zhUrl,
+        expectedOgImage: `${CANONICAL_ORIGIN}/brand/og-zh.png`,
+        kind: 'feature-detail',
+      },
+      {
+        relPath: `en/features/${slug}/index.html`,
+        canonical: enUrl,
+        locale: 'en',
+        pairedZh: zhUrl,
+        pairedEn: enUrl,
+        pairedDefault: zhUrl,
+        expectedOgImage: `${CANONICAL_ORIGIN}/brand/og-en.png`,
+        kind: 'feature-detail',
+      },
+    )
+  }
 
   for (const slug of HELP_ARTICLE_SLUGS) {
     const zhUrl = `${CANONICAL_ORIGIN}/help/${slug}`
@@ -161,6 +237,7 @@ function buildPublicPagesList(): PublicPageSpec[] {
         pairedEn: enUrl,
         pairedDefault: zhUrl,
         expectedOgImage: `${CANONICAL_ORIGIN}/brand/og-zh.png`,
+        kind: 'help-article',
       },
       {
         relPath: `en/help/${slug}/index.html`,
@@ -170,6 +247,7 @@ function buildPublicPagesList(): PublicPageSpec[] {
         pairedEn: enUrl,
         pairedDefault: zhUrl,
         expectedOgImage: `${CANONICAL_ORIGIN}/brand/og-en.png`,
+        kind: 'help-article',
       },
     )
   }
@@ -195,6 +273,10 @@ function resolveInternalRoute(
 
 function main() {
   const publicPages = buildPublicPagesList()
+  if (publicPages.length !== 44) {
+    throw new Error(`Expected exactly 44 public pages, got ${publicPages.length}`)
+  }
+
   const showcaseFiles = [
     'brand/showcase/studio-before.webp',
     'brand/showcase/studio-after.webp',
@@ -236,7 +318,7 @@ function main() {
     }
   }
 
-  // 2. Vercel routing compliance
+  // 2. Vercel routing compliance + native 404 guarantee
   const vercel = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), 'vercel.json'), 'utf8')) as VercelConfig
   const rewrites = vercel.rewrites ?? []
   const redirects = vercel.redirects ?? []
@@ -259,9 +341,20 @@ function main() {
     }
   }
   const rewriteRegexes = rewrites.map(r => compileVercelSource(r.source))
+  for (const missingPath of [
+    '/features/non-existent-slug',
+    '/en/features/non-existent-slug',
+    '/try/non-existent',
+    '/non-existent-p2-check',
+  ]) {
+    if (rewriteRegexes.some(re => re.test(missingPath))) {
+      throw new Error(`vercel.json unexpectedly rewrites unknown path ${missingPath}`)
+    }
+  }
 
-  // 3. SEO, JSON-LD, compliance & dead-link check across ALL 28 public HTML files
-  const allMarketingJsRefs = new Set<string>()
+  // 3. SEO, JSON-LD, compliance & dead-link check across ALL 44 public HTML files
+  const sharedMarketingJsRefs = new Set<string>()
+  const tryPageJsRefs = new Set<string>()
   for (const page of publicPages) {
     const html = readDist(page.relPath)
     if (!html.includes(`name="google-site-verification" content="${GOOGLE_SITE_VERIFICATION}"`)) {
@@ -295,8 +388,22 @@ function main() {
     if (ldMatches.length === 0) {
       throw new Error(`dist/${page.relPath}: missing JSON-LD script block`)
     }
-    for (const m of ldMatches) {
-      JSON.parse(m[1])
+    const parsedLds = ldMatches.map(m => JSON.parse(m[1]) as Record<string, unknown>)
+    if (page.kind === 'feature-detail') {
+      const graph = (parsedLds[0]?.['@graph'] as Array<Record<string, unknown>> | undefined) ?? []
+      for (const requiredType of ['SoftwareApplication', 'BreadcrumbList', 'FAQPage']) {
+        if (!graph.some(n => n['@type'] === requiredType)) {
+          throw new Error(`dist/${page.relPath}: missing JSON-LD node ${requiredType}`)
+        }
+      }
+    }
+    if (page.kind === 'try') {
+      const graph = (parsedLds[0]?.['@graph'] as Array<Record<string, unknown>> | undefined) ?? []
+      for (const requiredType of ['SoftwareApplication', 'FAQPage']) {
+        if (!graph.some(n => n['@type'] === requiredType)) {
+          throw new Error(`dist/${page.relPath}: missing JSON-LD node ${requiredType}`)
+        }
+      }
     }
 
     for (const forbidden of [
@@ -320,17 +427,41 @@ function main() {
       }
     }
 
-    if (page.relPath !== 'about.html' && page.relPath !== 'privacy.html') {
-      for (const jsRef of [
+    if (page.kind !== 'static') {
+      const pageJsRefs = [
         ...extractAssetRefs(html, /<script[^>]+src="([^"]+\.js)"/g),
         ...extractAssetRefs(html, /<link[^>]+rel="modulepreload"[^>]+href="([^"]+\.js)"/g),
-      ]) {
-        allMarketingJsRefs.add(jsRef)
+      ]
+      if (page.kind === 'try') {
+        for (const ref of pageJsRefs) tryPageJsRefs.add(ref)
+      } else {
+        for (const ref of pageJsRefs) {
+          if (ref.includes('tryTool')) {
+            throw new Error(`dist/${page.relPath}: non-/try page unexpectedly loads ${ref}`)
+          }
+          sharedMarketingJsRefs.add(ref)
+        }
       }
     }
   }
 
-  // 4. 404 & local-export checks
+  // 4. Sitemap & robots.txt verification (exact 44 public URLs)
+  const sitemapXml = readDist('sitemap.xml')
+  const sitemapLocs = [...sitemapXml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1])
+  if (sitemapLocs.length !== 44) {
+    throw new Error(`dist/sitemap.xml must contain exactly 44 <loc> entries, got ${sitemapLocs.length}`)
+  }
+  const expectedSet = new Set(publicPages.map(p => p.canonical))
+  if (new Set(sitemapLocs).size !== 44 || !sitemapLocs.every(loc => expectedSet.has(loc))) {
+    throw new Error('dist/sitemap.xml <loc> URLs do not match the 44 canonical public pages')
+  }
+
+  const robotsTxt = readDist('robots.txt')
+  if (robotsTxt.includes('Disallow: /features') || robotsTxt.includes('Disallow: /try')) {
+    throw new Error('dist/robots.txt must allow /features/ and /try')
+  }
+
+  // 5. 404 & local-export checks
   const notFoundHtml = readDist('404.html')
   const localExportHtml = readDist('local-export.html')
   const appHtml = readDist('app.html')
@@ -362,8 +493,8 @@ function main() {
     }
   }
 
-  // 5. Marketing entry JS / CSS purity & < 50 KB gzip budget
-  const marketingJsRefs = [...allMarketingJsRefs]
+  // 6. Marketing entry JS / tryTool JS purity & < 50 KB gzip budgets
+  const marketingJsRefs = [...sharedMarketingJsRefs]
   if (marketingJsRefs.length === 0) {
     throw new Error('Marketing HTML pages did not reference any bundled JS file')
   }
@@ -382,7 +513,31 @@ function main() {
     marketingJsGzip += gzip
   }
   if (marketingJsGzip >= MAX_MARKETING_JS_GZIP_BYTES) {
-    throw new Error(`Marketing entry JS exceeds 50 KB gzip limit: ${formatKb(marketingJsGzip)}`)
+    throw new Error(`Shared marketing JS exceeds 50 KB gzip limit: ${formatKb(marketingJsGzip)}`)
+  }
+
+  const tryDedicatedJsRefs = [...tryPageJsRefs].filter(ref => !sharedMarketingJsRefs.has(ref))
+  if (tryDedicatedJsRefs.length === 0) {
+    throw new Error('/try pages did not emit a dedicated tryTool JS chunk')
+  }
+  let tryOnlyJsRaw = 0
+  let tryOnlyJsGzip = 0
+  for (const ref of tryDedicatedJsRefs) {
+    const content = readDist(ref)
+    for (const bannedMarker of ['ActiveSelection', 'fabric', 'antd', 'papaparse', 'createClient', 'ZodError']) {
+      if (content.includes(bannedMarker)) {
+        throw new Error(`/try dedicated JS (${ref}) unexpectedly contains "${bannedMarker}"`)
+      }
+    }
+    const { raw, gzip } = measureFile(ref)
+    tryOnlyJsRaw += raw
+    tryOnlyJsGzip += gzip
+  }
+  if (tryOnlyJsGzip >= MAX_MARKETING_JS_GZIP_BYTES) {
+    throw new Error(`/try dedicated JS exceeds 50 KB gzip limit: ${formatKb(tryOnlyJsGzip)}`)
+  }
+  if (marketingJsGzip + tryOnlyJsGzip >= MAX_MARKETING_JS_GZIP_BYTES) {
+    throw new Error(`/try combined JS exceeds 50 KB gzip limit: ${formatKb(marketingJsGzip + tryOnlyJsGzip)}`)
   }
 
   const zhHtml = readDist('index.html')
@@ -395,7 +550,7 @@ function main() {
     marketingCssGzip += gzip
   }
 
-  // 6. Workbench app.html entry chunk purity
+  // 7. Workbench app.html entry chunk purity
   const appEntryJsRefs = extractAssetRefs(appHtml, /<script[^>]+type="module"[^>]+src="([^"]+\.js)"/g)
   if (appEntryJsRefs.length === 0) {
     throw new Error('dist/app.html did not reference any module entry script')
@@ -432,10 +587,14 @@ function main() {
     throw new Error('Expected separate vendor-fabric-*.js chunk in dist/assets')
   }
 
-  console.log('\nP1 Build Verification Summary:')
-  console.log(`  Public HTML pages:   ${publicPages.length} verified`)
+  console.log('\nP2 Build Verification Summary:')
+  console.log(`  Public HTML pages:   ${publicPages.length} verified (sitemap: ${sitemapLocs.length})`)
   console.log(`  dist/index.html:     ${formatKb(measureFile('index.html').raw)} | gzip: ${formatKb(measureFile('index.html').gzip)}`)
   console.log(`  dist/en/index.html:  ${formatKb(measureFile('en/index.html').raw)} | gzip: ${formatKb(measureFile('en/index.html').gzip)}`)
+  console.log(`  dist/features/index: ${formatKb(measureFile('features/index.html').raw)} | gzip: ${formatKb(measureFile('features/index.html').gzip)}`)
+  console.log(`  dist/en/features/ix: ${formatKb(measureFile('en/features/index.html').raw)} | gzip: ${formatKb(measureFile('en/features/index.html').gzip)}`)
+  console.log(`  dist/try/index:      ${formatKb(measureFile('try/index.html').raw)} | gzip: ${formatKb(measureFile('try/index.html').gzip)}`)
+  console.log(`  dist/en/try/index:   ${formatKb(measureFile('en/try/index.html').raw)} | gzip: ${formatKb(measureFile('en/try/index.html').gzip)}`)
   console.log(`  dist/pricing/index:  ${formatKb(measureFile('pricing/index.html').raw)} | gzip: ${formatKb(measureFile('pricing/index.html').gzip)}`)
   console.log(`  dist/en/pricing/idx: ${formatKb(measureFile('en/pricing/index.html').raw)} | gzip: ${formatKb(measureFile('en/pricing/index.html').gzip)}`)
   console.log(`  dist/help/index:     ${formatKb(measureFile('help/index.html').raw)} | gzip: ${formatKb(measureFile('help/index.html').gzip)}`)
@@ -443,12 +602,13 @@ function main() {
   console.log(`  dist/404.html:       ${formatKb(measureFile('404.html').raw)} | gzip: ${formatKb(measureFile('404.html').gzip)}`)
   console.log(`  dist/app.html:       ${formatKb(measureFile('app.html').raw)} | gzip: ${formatKb(measureFile('app.html').gzip)}`)
   console.log(`  Marketing JS:        ${formatKb(marketingJsRaw)} | gzip: ${formatKb(marketingJsGzip)} (${marketingJsRefs.join(', ')})`)
+  console.log(`  Try Local JS:        ${formatKb(tryOnlyJsRaw)} | gzip: ${formatKb(tryOnlyJsGzip)} (${tryDedicatedJsRefs.join(', ')})`)
   console.log(`  Marketing CSS:       ${formatKb(marketingCssRaw)} | gzip: ${formatKb(marketingCssGzip)} (${marketingCssRefs.join(', ')})`)
   console.log(`  App Entry JS:        ${formatKb(appEntryJsRaw)} | gzip: ${formatKb(appEntryJsGzip)} (${appEntryJsRefs.join(', ')})`)
   console.log(`  App Entry CSS:       ${formatKb(appCssRaw)} | gzip: ${formatKb(appCssGzip)} (${appCssRefs.join(', ')})`)
   console.log(`  OG zh / en:          ${formatKb(measureFile('brand/og-zh.png').raw)} / ${formatKb(measureFile('brand/og-en.png').raw)}`)
   console.log('  Vendor chunks:       ' + distAssets.filter(f => f.startsWith('vendor-') && f.endsWith('.js')).sort().join(', '))
-  console.log('All P1 build artifact assertions passed.')
+  console.log('All P2 build artifact assertions passed.')
 }
 
 main()

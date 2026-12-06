@@ -84,6 +84,8 @@ export function renderHelpIndexBody(
   const isZh = locale === 'zh-CN'
   const switchLangHref = isZh ? '/en/help' : '/help'
   const pricingHref = isZh ? '/pricing' : '/en/pricing'
+  const featuresHref = isZh ? '/features' : '/en/features'
+  const tryHref = isZh ? '/try' : '/en/try'
   const quickstartHref = isZh ? '/help/quickstart' : '/en/help/quickstart'
   const shellOpts = {
     locale,
@@ -117,6 +119,8 @@ export function renderHelpIndexBody(
             </label>
             <div class="help-index-quick">
               <a class="btn-primary" href="${quickstartHref}"><span>${isZh ? '从快速上手开始' : 'Start with Quick Start'}</span>${arrowRightSvg()}</a>
+              <a class="btn-secondary" href="${featuresHref}">${isZh ? '场景专题' : 'Features'}</a>
+              <a class="btn-secondary" href="${tryHref}" data-cta="help-index-try">${isZh ? '免费试玩' : 'Try Local'}</a>
               <a class="btn-secondary" href="${pricingHref}">${isZh ? '查看透明积分表' : 'Pricing & Calculator'}</a>
             </div>
           </div>
@@ -234,6 +238,35 @@ export function renderHelpArticleHead(
   })
 }
 
+function relatedWorkflowLinksForHelp(slug: string, isZh: boolean): Array<{ label: string; href: string; cta?: string }> {
+  const f = isZh ? '/features' : '/en/features'
+  const t = isZh ? '/try' : '/en/try'
+  switch (slug) {
+    case 'workstation':
+      return [{ label: isZh ? 'AI 商品图与棚拍精修专题' : 'AI Product Photo Workflow', href: `${f}/ai-product-photo` }]
+    case 'ecommerce-suite':
+      return [{ label: isZh ? '7 槽位电商套图工作台专题' : '7-Slot E-Commerce Suite Workflow', href: `${f}/ecommerce-suite` }]
+    case 'bg-remove':
+    case 'toolbox':
+      return [
+        { label: isZh ? '智能抠图与批量工具箱专题' : 'Cutout & Batch Toolbox Workflow', href: `${f}/bg-remove-toolbox` },
+        { label: isZh ? '免登录本地试玩水印与转比例' : 'Try Local Watermark & Resize Free', href: t, cta: 'help-article-try' },
+      ]
+    case 'canvas':
+      return [
+        { label: isZh ? '自由画布生图生视频专题' : 'Free Canvas Workflow', href: `${f}/free-canvas` },
+        { label: isZh ? '720p 短视频复刻专题' : 'Video Replication Workflow', href: `${f}/video-replication` },
+      ]
+    case 'email-assistant':
+      return [{ label: isZh ? '跨境外贸邮件助手专题' : 'Email Assistant Workflow', href: `${f}/email-assistant` }]
+    default:
+      return [
+        { label: isZh ? '浏览 6 大场景专题' : 'Explore 6 Workflows', href: f },
+        { label: isZh ? '免登录本地试玩' : 'Try Local Tools', href: t, cta: 'help-article-try' },
+      ]
+  }
+}
+
 export function renderHelpArticleBody(
   locale: MarketingLocale,
   catalog: HelpLocaleCatalog,
@@ -248,6 +281,7 @@ export function renderHelpArticleBody(
   const currentIdx = catalog.articles.findIndex(a => a.slug === article.slug)
   const prevArticle = currentIdx > 0 ? catalog.articles[currentIdx - 1] : undefined
   const nextArticle = currentIdx >= 0 && currentIdx < catalog.articles.length - 1 ? catalog.articles[currentIdx + 1] : undefined
+  const workflowLinks = relatedWorkflowLinksForHelp(article.slug, isZh)
 
   const shellOpts = {
     locale,
@@ -325,6 +359,13 @@ export function renderHelpArticleBody(
             ` : '<div></div>'}
           </nav>
 
+          <div class="help-related-bar" aria-label="${isZh ? '相关场景专题' : 'Related workflow pages'}">
+            <span class="help-related-label">${isZh ? '相关场景专题' : 'Related Workflows'}</span>
+            <div class="help-related-links">
+              ${workflowLinks.map(item => `<a class="jump-pill" href="${item.href}"${item.cta ? ` data-cta="${item.cta}"` : ''}>${escapeHtml(item.label)} →</a>`).join('')}
+            </div>
+          </div>
+
           <div class="help-cta-strip">
             <div>
               <strong>${isZh ? '准备开始实操？' : 'Ready to try this inside the studio?'}</strong>
@@ -335,6 +376,7 @@ export function renderHelpArticleBody(
                 class="btn-primary"
                 href="/register"
                 data-auth-cta
+                data-cta="help-article-register"
                 data-guest-href="/register"
                 data-guest-label="${isZh ? '免费注册' : 'Get Started'}"
                 data-authed-href="/dashboard"

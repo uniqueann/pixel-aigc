@@ -27,6 +27,9 @@ function rewriteHref(href: string, locale: MarketingLocale): string {
   if (locale !== 'en') return href
   if (href === '/help' || href === '/help/') return '/en/help'
   if (href.startsWith('/help/')) return `/en${href}`
+  if (href === '/features' || href === '/features/') return '/en/features'
+  if (href.startsWith('/features/')) return `/en${href}`
+  if (href === '/try' || href === '/try/') return '/en/try'
   if (href === '/pricing' || href === '/pricing/') return '/en/pricing'
   if (href === '/') return '/en'
   return href

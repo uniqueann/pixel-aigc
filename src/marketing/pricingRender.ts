@@ -554,6 +554,8 @@ export function renderPricingBody(locale: MarketingLocale, assetTags: RenderAsse
   const copy = PRICING_COPY[locale]
   const switchLangHref = isZh ? '/en/pricing' : '/pricing'
   const helpCreditsHref = isZh ? '/help/credits' : '/en/help/credits'
+  const featuresPrefix = isZh ? '/features' : '/en/features'
+  const tryHref = isZh ? '/try' : '/en/try'
   const calcPayload = buildPricingCalculatorPayload(locale)
   const defaultEstimate = computePricingEstimate(calcPayload, {
     category: 'image',
@@ -584,11 +586,13 @@ export function renderPricingBody(locale: MarketingLocale, assetTags: RenderAsse
               class="btn-primary btn-lg"
               href="/register"
               data-auth-cta
+              data-cta="pricing-hero-register"
               data-guest-href="/register"
               data-guest-label="${escapeHtml(copy.hero.ctaGuest)}"
               data-authed-href="/dashboard"
               data-authed-label="${escapeHtml(copy.hero.ctaAuthed)}"
             ><span>${escapeHtml(copy.hero.ctaGuest)}</span>${arrowRightSvg()}</a>
+            <a class="btn-secondary btn-lg" href="${tryHref}" data-cta="pricing-hero-try">${isZh ? '免登录试用 0 积分工具' : 'Try 0-Credit Local Tools'}</a>
             <a class="btn-secondary btn-lg" href="${helpCreditsHref}">${escapeHtml(copy.hero.helpLinkLabel)}</a>
           </div>
           <nav class="jump-pills" aria-label="${isZh ? '页面章节跳转' : 'Page sections'}">
@@ -678,6 +682,7 @@ export function renderPricingBody(locale: MarketingLocale, assetTags: RenderAsse
                   class="btn-primary btn-lg calc-cta"
                   href="/register"
                   data-auth-cta
+                  data-cta="pricing-calc-register"
                   data-guest-href="/register"
                   data-guest-label="${escapeHtml(copy.calculatorSection.ctaGuest)}"
                   data-authed-href="/dashboard"
@@ -765,7 +770,10 @@ export function renderPricingBody(locale: MarketingLocale, assetTags: RenderAsse
           </div>
 
           <div class="zero-tools-panel">
-            <h3>${escapeHtml(copy.syncSection.zeroHeading)}</h3>
+            <div class="zero-tools-head-row">
+              <h3>${escapeHtml(copy.syncSection.zeroHeading)}</h3>
+              <a class="cap-feature-link" href="${tryHref}" data-cta="pricing-zero-try">${isZh ? '免登录立即试用本地水印与转比例' : 'Try local Watermark & Resize now'} ${arrowRightSvg()}</a>
+            </div>
             <div class="zero-tools-grid">
               ${copy.syncSection.zeroItems.map(item => `
                 <article class="zero-tool-card">
@@ -855,7 +863,7 @@ export function renderPricingBody(locale: MarketingLocale, assetTags: RenderAsse
                 </tbody>
               </table>
             </div>
-            <p class="model-footnote">${escapeHtml(copy.videoSection.repFoot)}</p>
+            <p class="model-footnote">${escapeHtml(copy.videoSection.repFoot)} <a class="inline-accent-link" href="${featuresPrefix}/video-replication">${isZh ? '查看视频复刻工作流专题 →' : 'Read Video Replication workflow →'}</a></p>
           </div>
         </div>
       </section>
@@ -932,11 +940,13 @@ export function renderPricingBody(locale: MarketingLocale, assetTags: RenderAsse
               class="btn-primary btn-lg"
               href="/register"
               data-auth-cta
+              data-cta="pricing-bottom-register"
               data-guest-href="/register"
               data-guest-label="${escapeHtml(copy.bottomCta.primaryGuest)}"
               data-authed-href="/dashboard"
               data-authed-label="${escapeHtml(copy.bottomCta.primaryAuthed)}"
             >${escapeHtml(copy.bottomCta.primaryGuest)}</a>
+            <a class="btn-secondary btn-lg" href="${featuresPrefix}">${isZh ? '浏览场景专题' : 'Explore Features'}</a>
             <a class="btn-secondary btn-lg" href="${helpCreditsHref}">${escapeHtml(copy.bottomCta.secondaryHelp)}</a>
           </div>
         </div>

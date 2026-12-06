@@ -1,8 +1,9 @@
 import { BG_REMOVE_MONTHLY_FREE, INITIAL_CREDITS, syncCreditPrice } from '../../shared/billing.js'
-import { SUITE_LIMITS } from '../../shared/ecommerce-suite.js'
+import { SUITE_LIMITS, SUITE_SLOT_KEYS } from '../../shared/ecommerce-suite.js'
 import { EMAIL_LANGUAGE_OPTIONS, EMAIL_MODELS } from '../../shared/email-models.js'
 import { IMAGE_MODEL_PROFILES, type ImageModelVendor } from '../../shared/image-models.js'
 import { MAX_EXPAND_PASSES } from '../../shared/outpaint.js'
+import { PLATFORM_SIZE_PRESETS } from '../../shared/platform-sizes.js'
 import {
   VIDEO_MODELS,
   VIDEO_REPLICATION_PROFILE,
@@ -15,6 +16,7 @@ import {
   VIDEO_REFERENCE_MAX_BYTES,
   VIDEO_REFERENCE_RETENTION_MS,
   VIDEO_REPLICATION_RATIOS,
+  VIDEO_REPLICATION_SIZES,
 } from '../../shared/video-replication.js'
 import type { PricingCalculatorPayload } from './calculator.js'
 
@@ -236,7 +238,10 @@ export const MARKETING_CATALOG = {
   },
   syncTools: SYNC_TOOLS,
   ecommerceSlots: SUITE_LIMITS.slots,
+  ecommerceSlotKeys: SUITE_SLOT_KEYS,
+  platformPresets: PLATFORM_SIZE_PRESETS,
   emailLanguageCount: EMAIL_LANGUAGE_OPTIONS.length,
+  emailLanguages: EMAIL_LANGUAGE_OPTIONS,
   emailModels: EMAIL_MODELS.map((model): MarketingEmailModel => ({
     id: model.id,
     label: model.label,
@@ -250,6 +255,7 @@ export const MARKETING_CATALOG = {
     label: VIDEO_REPLICATION_PROFILE.label,
     resolution: VIDEO_REPLICATION_PROFILE.resolution.toUpperCase(),
     ratios: VIDEO_REPLICATION_RATIOS,
+    sizes: VIDEO_REPLICATION_SIZES,
     maxBytesMb: Math.round(VIDEO_REFERENCE_MAX_BYTES / 1_000_000),
     refRetentionDays: Math.round(VIDEO_REFERENCE_RETENTION_MS / 86_400_000),
     outputRetentionDays: Math.round(VIDEO_RETENTION_MS / 86_400_000),

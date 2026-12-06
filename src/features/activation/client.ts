@@ -1,4 +1,5 @@
 import { UPLOAD_TOOLS, type UploadTool, type WelcomePatch, type WelcomeState } from '@shared/activation'
+import { readStoredAttribution } from '@shared/attribution'
 import { authEnabled, cloudRequest } from '@/cloud/client'
 import { useUserStore } from '@/store/useUserStore'
 
@@ -69,7 +70,11 @@ export async function flushUploadEvent(owner: string) {
   if (!tool) return
   uploading.add(requestKey)
   try {
-    await cloudRequest('/activation/events', 'POST', { event: 'first_upload', tool }, { expectedUserId: owner, timeoutMs: 10000 })
+    const attribution = readStoredAttribution()
+    const payload = attribution
+      ? { event: 'first_upload' as const, tool, attribution }
+      : { event: 'first_upload' as const, tool }
+    await cloudRequest('/activation/events', 'POST', payload, { expectedUserId: owner, timeoutMs: 10000 })
     if (useUserStore.getState().userId !== owner) return
     uploaded.add(requestKey)
     pendingUploads.delete(requestKey)

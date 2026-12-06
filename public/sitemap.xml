@@ -13,6 +13,102 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://aigc.pixelsai.app/" />
   </url>
   <url>
+    <loc>https://aigc.pixelsai.app/features</loc>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aigc.pixelsai.app/features" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://aigc.pixelsai.app/en/features" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aigc.pixelsai.app/features" />
+  </url>
+  <url>
+    <loc>https://aigc.pixelsai.app/en/features</loc>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aigc.pixelsai.app/features" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://aigc.pixelsai.app/en/features" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aigc.pixelsai.app/features" />
+  </url>
+  <url>
+    <loc>https://aigc.pixelsai.app/features/ai-product-photo</loc>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aigc.pixelsai.app/features/ai-product-photo" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://aigc.pixelsai.app/en/features/ai-product-photo" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aigc.pixelsai.app/features/ai-product-photo" />
+  </url>
+  <url>
+    <loc>https://aigc.pixelsai.app/en/features/ai-product-photo</loc>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aigc.pixelsai.app/features/ai-product-photo" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://aigc.pixelsai.app/en/features/ai-product-photo" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aigc.pixelsai.app/features/ai-product-photo" />
+  </url>
+  <url>
+    <loc>https://aigc.pixelsai.app/features/ecommerce-suite</loc>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aigc.pixelsai.app/features/ecommerce-suite" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://aigc.pixelsai.app/en/features/ecommerce-suite" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aigc.pixelsai.app/features/ecommerce-suite" />
+  </url>
+  <url>
+    <loc>https://aigc.pixelsai.app/en/features/ecommerce-suite</loc>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aigc.pixelsai.app/features/ecommerce-suite" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://aigc.pixelsai.app/en/features/ecommerce-suite" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aigc.pixelsai.app/features/ecommerce-suite" />
+  </url>
+  <url>
+    <loc>https://aigc.pixelsai.app/features/bg-remove-toolbox</loc>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aigc.pixelsai.app/features/bg-remove-toolbox" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://aigc.pixelsai.app/en/features/bg-remove-toolbox" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aigc.pixelsai.app/features/bg-remove-toolbox" />
+  </url>
+  <url>
+    <loc>https://aigc.pixelsai.app/en/features/bg-remove-toolbox</loc>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aigc.pixelsai.app/features/bg-remove-toolbox" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://aigc.pixelsai.app/en/features/bg-remove-toolbox" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aigc.pixelsai.app/features/bg-remove-toolbox" />
+  </url>
+  <url>
+    <loc>https://aigc.pixelsai.app/features/free-canvas</loc>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aigc.pixelsai.app/features/free-canvas" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://aigc.pixelsai.app/en/features/free-canvas" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aigc.pixelsai.app/features/free-canvas" />
+  </url>
+  <url>
+    <loc>https://aigc.pixelsai.app/en/features/free-canvas</loc>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aigc.pixelsai.app/features/free-canvas" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://aigc.pixelsai.app/en/features/free-canvas" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aigc.pixelsai.app/features/free-canvas" />
+  </url>
+  <url>
+    <loc>https://aigc.pixelsai.app/features/video-replication</loc>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aigc.pixelsai.app/features/video-replication" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://aigc.pixelsai.app/en/features/video-replication" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aigc.pixelsai.app/features/video-replication" />
+  </url>
+  <url>
+    <loc>https://aigc.pixelsai.app/en/features/video-replication</loc>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aigc.pixelsai.app/features/video-replication" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://aigc.pixelsai.app/en/features/video-replication" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aigc.pixelsai.app/features/video-replication" />
+  </url>
+  <url>
+    <loc>https://aigc.pixelsai.app/features/email-assistant</loc>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aigc.pixelsai.app/features/email-assistant" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://aigc.pixelsai.app/en/features/email-assistant" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aigc.pixelsai.app/features/email-assistant" />
+  </url>
+  <url>
+    <loc>https://aigc.pixelsai.app/en/features/email-assistant</loc>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aigc.pixelsai.app/features/email-assistant" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://aigc.pixelsai.app/en/features/email-assistant" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aigc.pixelsai.app/features/email-assistant" />
+  </url>
+  <url>
+    <loc>https://aigc.pixelsai.app/try</loc>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aigc.pixelsai.app/try" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://aigc.pixelsai.app/en/try" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aigc.pixelsai.app/try" />
+  </url>
+  <url>
+    <loc>https://aigc.pixelsai.app/en/try</loc>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aigc.pixelsai.app/try" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://aigc.pixelsai.app/en/try" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://aigc.pixelsai.app/try" />
+  </url>
+  <url>
     <loc>https://aigc.pixelsai.app/pricing</loc>
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://aigc.pixelsai.app/pricing" />
     <xhtml:link rel="alternate" hreflang="en" href="https://aigc.pixelsai.app/en/pricing" />

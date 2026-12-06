@@ -111,4 +111,29 @@ describe('新用户事件数据库验收', () => {
     await expect(asUser(user, 'local', () => query("select aigc.record_first_upload('bg-remove')"))).rejects.toThrow('使用事件无效')
     expect((await query("select has_function_privilege('anon','aigc.record_first_upload(text)','EXECUTE') as allowed"))[0].allowed).toBe(false)
   })
+  it('P2 迁移后支持记录已清洗归因 JSONB，尊重统计开关并保持 RLS 与权限隔离', async () => {
+    await db.exec(readFileSync('supabase/migrations/20261207090000_activation_attribution.sql', 'utf8'))
+    const user = await member()
+    const attr = { utmSource: 'google', utmCampaign: 'p2_test', landingPath: '/try', usedLocalTrial: true, lastCta: 'try-export-register' }
+    await asUser(user, 'local', async () => {
+      const [fnCheck] = await query("select to_regprocedure('aigc.record_first_upload_with_attribution(text,jsonb)') is not null as ready")
+      expect(fnCheck.ready).toBe(true)
+      const [first] = await query("select aigc.record_first_upload_with_attribution('bg-remove', $1::jsonb) as recorded", [JSON.stringify(attr)])
+      expect(first.recorded).toBe(true)
+      const [dup] = await query("select aigc.record_first_upload_with_attribution('watermark', $1::jsonb) as recorded", [JSON.stringify({ utmSource: 'bing' })])
+      expect(dup.recorded).toBe(false)
+    })
+    const [row] = await query("select tool, attribution from aigc.user_activation_events where user_id=$1 and scope='local' and event='first_upload'", [user])
+    expect(row.tool).toBe('bg-remove')
+    expect(row.attribution).toEqual(attr)
+
+    const optedOut = await member()
+    await asUser(optedOut, 'local', async () => {
+      await query("insert into aigc.user_welcome_state(user_id,scope,analytics_enabled) values($1,'local',false)", [optedOut])
+      const [res] = await query("select aigc.record_first_upload_with_attribution('bg-remove', $1::jsonb) as recorded", [JSON.stringify(attr)])
+      expect(res.recorded).toBe(false)
+    })
+    expect(await events(optedOut)).toEqual([])
+    expect((await query("select has_function_privilege('anon','aigc.record_first_upload_with_attribution(text,jsonb)','EXECUTE') as allowed"))[0].allowed).toBe(false)
+  })
 })

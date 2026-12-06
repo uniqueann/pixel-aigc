@@ -30,8 +30,29 @@ export async function handleActivationRoute(user: Awaited<ReturnType<typeof auth
   return withIdentity(user.id, user.email, async sql => {
     await requireActive(sql, user.id)
     if (event) {
-      const [row] = await sql`select aigc.record_first_upload(${event.tool}) as recorded`
-      return { recorded: row.recorded === true }
+      let recorded: boolean
+      if (event.attribution) {
+        const [fn] = await sql`select to_regprocedure('aigc.record_first_upload_with_attribution(text,jsonb)') is not null as ready`
+        if (fn?.ready === true) {
+          const [row] = await sql`select aigc.record_first_upload_with_attribution(${event.tool}, ${JSON.stringify(event.attribution)}::jsonb) as recorded`
+          recorded = row?.recorded === true
+        } else {
+          const [row] = await sql`select aigc.record_first_upload(${event.tool}) as recorded`
+          recorded = row?.recorded === true
+        }
+      } else {
+        const [row] = await sql`select aigc.record_first_upload(${event.tool}) as recorded`
+        recorded = row?.recorded === true
+      }
+      if (recorded && event.attribution) {
+        console.info(JSON.stringify({
+          evt: 'activation-first-upload',
+          userId: user.id,
+          tool: event.tool,
+          attribution: event.attribution,
+        }))
+      }
+      return { recorded }
     }
     if (patch) {
       await sql`insert into aigc.user_welcome_state(user_id,scope,credit_notice_seen,starter_card_dismissed,analytics_enabled)

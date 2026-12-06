@@ -106,6 +106,8 @@ describe('帮助文档 markdown 渲染器', () => {
                   body={
                     '- [定价页](/pricing)\n' +
                     '- [English Pricing](/en/pricing)\n' +
+                    '- [视频复刻专题](/features/video-replication)\n' +
+                    '- [本地试玩](/try)\n' +
                     '- [积分指南](/help/credits)\n'
                   }
                 />
@@ -127,6 +129,18 @@ describe('帮助文档 markdown 渲染器', () => {
       const enPricingLink = screen.getByRole('link', { name: 'English Pricing' })
       expect(enPricingLink.getAttribute('href')).toBe('/en/pricing')
       fireEvent.click(enPricingLink)
+      expect(defaultPrevented).toBe(false)
+      expect(screen.queryByTestId('router-fallback')).toBeNull()
+
+      const featureLink = screen.getByRole('link', { name: '视频复刻专题' })
+      expect(featureLink.getAttribute('href')).toBe('/features/video-replication')
+      fireEvent.click(featureLink)
+      expect(defaultPrevented).toBe(false)
+      expect(screen.queryByTestId('router-fallback')).toBeNull()
+
+      const tryLink = screen.getByRole('link', { name: '本地试玩' })
+      expect(tryLink.getAttribute('href')).toBe('/try')
+      fireEvent.click(tryLink)
       expect(defaultPrevented).toBe(false)
       expect(screen.queryByTestId('router-fallback')).toBeNull()
 

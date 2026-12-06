@@ -72,6 +72,8 @@ describe('P1 公开双语透明计费页 (/pricing & /en/pricing)', () => {
     expect(html).toContain(String(BG_REMOVE_MONTHLY_FREE))
     expect(html).toContain(String(syncCreditPrice('erase')))
     expect(html).toContain(String(syncCreditPrice('outpaint', 2)))
+    expect(html).toContain(`href="${locale === 'zh-CN' ? '/try' : '/en/try'}"`)
+    expect(html).toContain(`href="${locale === 'zh-CN' ? '/features/video-replication' : '/en/features/video-replication'}"`)
 
     // Embedded calculator JSON payload present and parseable
     const calcMatch = html.match(/<script id="pricing-calc-data" type="application\/json">([\s\S]*?)<\/script>/)

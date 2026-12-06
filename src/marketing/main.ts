@@ -1,3 +1,4 @@
+import { initAttributionTracking } from './attribution.js'
 import {
   clampQuantity,
   computePricingEstimate,
@@ -722,6 +723,7 @@ function initMobileMenu(): void {
   })
 }
 
+initAttributionTracking()
 initThemeToggle()
 initLanguagePersistence()
 initAuthCtaState()
