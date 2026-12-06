@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "npm run typecheck:server && tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json && vite build",
+    "build": "npm run typecheck:server && tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json && vite build && tsx scripts/verify-p0-build.ts",
     "test": "vitest run",
     "check:ecommerce-suite:phase-one": "tsx scripts/check-ecommerce-suite-phase-one.ts",
     "test:task-center:postgres": "tsx scripts/task-center-postgres-check.ts",

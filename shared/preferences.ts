@@ -8,7 +8,7 @@ export const COUNT_TOOLS = ['smart-edit', 'relight', 'variation', 'fusion', 'ret
 export type CountTool = typeof COUNT_TOOLS[number]
 export const WORKSTATION_SLUGS = [...COUNT_TOOLS, 'remove', 'repaint', 'outpaint'] as const
 export const TOOLBOX_SLUGS = ['bg-remove', 'watermark', 'aspect-ratio', 'pipeline'] as const
-export const START_PAGES = ['/', '/email', '/image-workstation', '/toolbox', '/canvas', '/assets', 'last'] as const
+export const START_PAGES = ['/dashboard', '/email', '/image-workstation', '/toolbox', '/canvas', '/assets', 'last'] as const
 export type AssetViewMode = 'grid' | 'list'
 
 export function isPreferencePage(path: string): boolean {
@@ -95,10 +95,10 @@ export const preferencesRequestSchema = z.object({
 export function defaultPreferences(): PersonalizationPreferences {
   return {
     version: 1,
-    workbench: { startPage: '/', rememberSidebar: true, assetsView: 'remember' },
+    workbench: { startPage: '/dashboard', rememberSidebar: true, assetsView: 'remember' },
     image: { counts: { 'smart-edit': 1, relight: 2, variation: 2, fusion: 1, retouch: 1 }, resolution: '2k', rememberParameters: true, lastUsed: {} },
     email: { language: 'zh', operation: 'reply', polishStyles: ['clear'] },
-    recent: { page: '/', assetsView: 'grid', assetsSort: 'newest' },
+    recent: { page: '/dashboard', assetsView: 'grid', assetsSort: 'newest' },
   }
 }
 
@@ -135,12 +135,34 @@ export function applyPreferencesPatch(base: PersonalizationPreferences, patch: P
   return preferencesSchema.parse(merged)
 }
 
+function migrateLegacyRootPages(value: unknown): unknown {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return value
+  const record = value as Record<string, unknown>
+  let next: Record<string, unknown> | undefined
+  if (record.workbench && typeof record.workbench === 'object' && !Array.isArray(record.workbench)) {
+    const workbench = record.workbench as Record<string, unknown>
+    if (workbench.startPage === '/') {
+      next ??= { ...record }
+      next.workbench = { ...workbench, startPage: '/dashboard' }
+    }
+  }
+  if (record.recent && typeof record.recent === 'object' && !Array.isArray(record.recent)) {
+    const recent = record.recent as Record<string, unknown>
+    if (recent.page === '/') {
+      next ??= { ...record }
+      next.recent = { ...recent, page: '/dashboard' }
+    }
+  }
+  return next ?? value
+}
+
 export function normalizePreferences(value: unknown): PersonalizationPreferences {
-  const parsed = preferencesSchema.safeParse(value)
+  const parsed = preferencesSchema.safeParse(migrateLegacyRootPages(value))
   return parsed.success ? parsed.data : defaultPreferences()
 }
 
 export function resolveStartPage(preferences: PersonalizationPreferences): string {
-  const target = preferences.workbench.startPage === 'last' ? preferences.recent.page : preferences.workbench.startPage
-  return isPreferencePage(target) ? target : '/'
+  const raw = preferences.workbench.startPage === 'last' ? preferences.recent.page : preferences.workbench.startPage
+  const target = raw === '/' ? '/dashboard' : raw
+  return isPreferencePage(target) ? target : '/dashboard'
 }

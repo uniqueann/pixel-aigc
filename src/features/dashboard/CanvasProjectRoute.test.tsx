@@ -23,7 +23,7 @@ vi.mock('@/pages/FreeCanvas', () => ({ default: () => <p>画布内容</p> }))
 const OWNER = '11111111-1111-4111-8111-111111111111'
 function Navigation() {
   const location = useLocation(), navigate = useNavigate()
-  return <><output data-testid="canvas-url">{location.pathname + location.search}</output><button onClick={() => navigate('/')}>离开画布</button></>
+  return <><output data-testid="canvas-url">{location.pathname + location.search}</output><button onClick={() => navigate('/dashboard')}>离开画布</button></>
 }
 function PhaseGate() {
   const phase = usePersistenceStore(state => state.phase), epoch = usePersistenceStore(state => state.epoch)
@@ -31,7 +31,7 @@ function PhaseGate() {
 }
 function mount(id = '其他') {
   return render(<StrictMode><MemoryRouter initialEntries={[`/canvas/text-to-image?projectId=${id}&projectSource=local`]}><Navigation /><Routes>
-    <Route path="/canvas/:mode" element={<PhaseGate />} /><Route path="/" element={<p>首页</p>} />
+    <Route path="/canvas/:mode" element={<PhaseGate />} /><Route path="/dashboard" element={<p>首页</p>} />
   </Routes></MemoryRouter></StrictMode>)
 }
 beforeEach(() => {

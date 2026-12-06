@@ -111,7 +111,7 @@ export async function createCreditCheckout(user: BillingUser, input: unknown) {
   if (prior) return reuse(prior)
   if(parsed.expectedAmount!==pack[currency] || parsed.expectedCurrency!==currency) throw new HttpError(409,'充值价格已更新，请刷新套餐后重新购买','PRICE_CHANGED')
   if (!configuredProviders(pack.id).includes(parsed.provider)) throw new HttpError(503, '充值通道尚未开放', 'PAYMENT_UNCONFIGURED')
-  const id = productId(parsed.provider, pack.id)!, returnUrl = `${publicOrigin()}/?creditOrder=${parsed.orderId}`
+  const id = productId(parsed.provider, pack.id)!, returnUrl = `${publicOrigin()}/dashboard?creditOrder=${parsed.orderId}`
   await validateProduct(parsed.provider,id,pack[currency],currency)
   const quoted = code ? await withSyncLimit(user, 'payment_discount', async () =>
     quoteProviderDiscount(await readProviderDiscount(parsed.provider, { code }), id, pack[currency])) : null

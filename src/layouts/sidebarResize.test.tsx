@@ -45,6 +45,7 @@ function renderLayout() {
       <MemoryRouter initialEntries={['/toolbox/bg-remove']}>
         <Routes>
           <Route path="/" element={<MainLayout />}>
+            <Route path="dashboard" element={<div>工作台首页</div>} />
             <Route path="toolbox/:tool" element={<div>工具箱页</div>} />
           </Route>
         </Routes>

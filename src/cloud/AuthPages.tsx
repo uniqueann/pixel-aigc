@@ -247,7 +247,7 @@ export default function AuthPages() {
         const { error: resultError } = await client.auth.updateUser({ password })
         if (resultError) throw resultError
         sessionStorage.removeItem('pixel-aigc-recovery')
-        window.location.replace('/')
+        window.location.replace('/dashboard')
       }
     }, submitFallback)
   }

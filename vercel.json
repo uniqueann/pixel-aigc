@@ -13,10 +13,53 @@
     { "path": "/api/internal/image-jobs-sweep", "schedule": "5 1 * * *" },
     { "path": "/api/internal/credit-payments-reconcile", "schedule": "10 1 * * *" }
   ],
+  "redirects": [
+    {
+      "source": "/((?!api/|auth/).*)",
+      "has": [{ "type": "host", "value": "aigc.contentup.cc" }],
+      "destination": "https://aigc.pixelsai.app/$1",
+      "permanent": true
+    },
+    {
+      "source": "/((?!api/|auth/).*)",
+      "has": [{ "type": "host", "value": "pixel-aigc.vercel.app" }],
+      "destination": "https://aigc.pixelsai.app/$1",
+      "permanent": true
+    }
+  ],
+  "headers": [
+    {
+      "source": "/assets/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+      ]
+    }
+  ],
   "rewrites": [
     { "source": "/api/:path*", "destination": "/api/entry?__route=:path*" },
+    { "source": "/en", "destination": "/en/index.html" },
+    { "source": "/en/", "destination": "/en/index.html" },
     { "source": "/about", "destination": "/about.html" },
     { "source": "/privacy", "destination": "/privacy.html" },
-    { "source": "/((?!api/).*)", "destination": "/index.html" }
+    { "source": "/login", "destination": "/app.html" },
+    { "source": "/register", "destination": "/app.html" },
+    { "source": "/verify-email", "destination": "/app.html" },
+    { "source": "/forgot-password", "destination": "/app.html" },
+    { "source": "/reset-password", "destination": "/app.html" },
+    { "source": "/auth/:path*", "destination": "/app.html" },
+    { "source": "/account-disabled", "destination": "/app.html" },
+    { "source": "/dashboard", "destination": "/app.html" },
+    { "source": "/email", "destination": "/app.html" },
+    { "source": "/ecommerce", "destination": "/app.html" },
+    { "source": "/ecommerce/:path*", "destination": "/app.html" },
+    { "source": "/image-workstation", "destination": "/app.html" },
+    { "source": "/image-workstation/:path*", "destination": "/app.html" },
+    { "source": "/toolbox", "destination": "/app.html" },
+    { "source": "/toolbox/:path*", "destination": "/app.html" },
+    { "source": "/canvas", "destination": "/app.html" },
+    { "source": "/canvas/:path*", "destination": "/app.html" },
+    { "source": "/assets", "destination": "/app.html" },
+    { "source": "/help", "destination": "/app.html" },
+    { "source": "/help/:path*", "destination": "/app.html" }
   ]
 }

@@ -1,14 +1,32 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="google-site-verification" content="XI55njDX2gu9wrLq5PrFZczEwzv1jG_eaftykFcm1Zs" />
-    <meta name="description" content="ContentUp Pixel AIGC 是 ContentUp 的 AI 创作工作台，提供电商图片创作、邮件文案、图片工具与自由画布。" />
-    <title>ContentUp Pixel AIGC · AI 创作工作台</title>
+    <meta name="description" content="AIGC 工作台 · PixelsAI 提供图片工作站 8 工具、自由画布与视频复刻、7 槽位电商套图、每月 20 张免费智能抠图与 8 语种外贸邮件助手。" />
+    <title>产品介绍 · AIGC 工作台 · PixelsAI</title>
+    <link rel="canonical" href="https://aigc.pixelsai.app/about" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="AIGC 工作台 · PixelsAI" />
+    <meta property="og:title" content="产品介绍 · AIGC 工作台 · PixelsAI" />
+    <meta property="og:description" content="AIGC 工作台 · PixelsAI 提供图片工作站 8 工具、自由画布与视频复刻、7 槽位电商套图、每月 20 张免费智能抠图与 8 语种外贸邮件助手。" />
+    <meta property="og:url" content="https://aigc.pixelsai.app/about" />
+    <meta property="og:image" content="https://aigc.pixelsai.app/brand/icon-512.png" />
+    <meta property="og:image:width" content="512" />
+    <meta property="og:image:height" content="512" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="产品介绍 · AIGC 工作台 · PixelsAI" />
+    <meta name="twitter:description" content="AIGC 工作台 · PixelsAI 提供图片工作站 8 工具、自由画布与视频复刻、7 槽位电商套图、每月 20 张免费智能抠图与 8 语种外贸邮件助手。" />
+    <meta name="twitter:image" content="https://aigc.pixelsai.app/brand/icon-512.png" />
     <script>
       (function () {
         try {
+          var mode = localStorage.getItem('pixel:theme-mode') || 'system';
+          var dark = mode === 'dark' || (mode === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          var theme = dark ? 'dark' : 'light';
+          document.documentElement.dataset.theme = theme;
+          document.documentElement.style.colorScheme = theme;
           var q = new URLSearchParams(window.location.search).get('lang');
           var stored = window.localStorage.getItem('pixel:locale');
           var nav = (navigator.languages && navigator.languages[0]) || navigator.language || '';
@@ -26,13 +44,12 @@
     <link rel="icon" href="/brand/pixel-aigc-icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="canonical" href="https://aigc.contentup.cc/about" />
     <link rel="stylesheet" href="/brand/pages.css" />
   </head>
   <body>
     <div class="wrap">
       <header>
-        <a class="brand" href="/about" data-lang-link data-i18n-aria="brandAria" aria-label="ContentUp Pixel AIGC 产品介绍">
+        <a class="brand" href="/" data-i18n-aria="brandAria" aria-label="AIGC 工作台 · PixelsAI 首页">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 176 48" width="176" height="48" role="img" aria-label="Pixel AIGC">
   <defs>
     <linearGradient id="pa-side-bg" x1="0" y1="0" x2="1" y2="1">
@@ -64,101 +81,122 @@
 </svg>
         </a>
         <div class="header-actions">
+          <a class="parent" href="/" data-home-link data-i18n="homeLink">返回首页</a>
           <a class="parent" href="https://contentup.cc/" data-i18n="parentLink">ContentUp 官网 ↗</a>
           <button type="button" class="lang-toggle" id="lang-toggle" aria-label="Switch language">English</button>
         </div>
       </header>
       <main>
         <section class="hero" aria-labelledby="product-name">
-          <p class="eyebrow" data-i18n="eyebrow">CONTENTUP · AI 创作工作台</p>
-          <h1 id="product-name">ContentUp Pixel AIGC</h1>
-          <p class="lead" data-i18n="lead">从商品图片到邮件文案，把创意变成可用的内容。</p>
-          <p class="intro" data-i18n="intro">Pixel AIGC 是 ContentUp 的 AI 创作产品，为电商与内容团队提供图片生成、图片处理、文案编写和画布编辑工具，让常用创作流程集中在一个工作台中。</p>
+          <p class="eyebrow" data-i18n="eyebrow">AIGC 工作台 · PIXELSAI</p>
+          <h1 id="product-name" data-i18n="heroTitle">AIGC 工作台 · PixelsAI</h1>
+          <p class="lead" data-i18n="lead">从商品图片精修、7 槽位电商套图、视频复刻到跨境邮件文案，把常用创作流程集中在同一间工作室。</p>
+          <p class="intro" data-i18n="intro">PixelsAI（AIGC 工作台）是 ContentUp 旗下的 AI 视觉与电商创作工作台，新账号注册即赠 30 积分，智能抠图每月前 20 张免费（上海时间重置），纯本地水印与基础转比例 0 积分，失败任务自动退回积分。</p>
           <div class="actions">
-            <a class="primary" href="/" data-i18n="primaryCta">进入创作工作台 →</a>
+            <a class="primary" href="/dashboard" data-i18n="primaryCta">进入创作工作台 →</a>
             <a class="secondary" href="/privacy" data-lang-link data-i18n="privacyCta">了解隐私政策</a>
           </div>
         </section>
         <section class="features" data-i18n-aria="featuresAria" aria-label="产品功能">
-          <article class="feature"><span class="number" data-i18n="f1Num">01 / 图像</span><h2 data-i18n="f1Title">电商图片创作</h2><p data-i18n="f1Desc">生成创意图片，进行图片变体与商品场景融合，为商品展示准备视觉素材。</p></article>
-          <article class="feature"><span class="number" data-i18n="f2Num">02 / 文案</span><h2 data-i18n="f2Title">邮件助手</h2><p data-i18n="f2Desc">根据原始内容、编写指导和语言要求生成邮件文案，支持 CSV 批量编写。</p></article>
-          <article class="feature"><span class="number" data-i18n="f3Num">03 / 工具</span><h2 data-i18n="f3Title">图片工具箱</h2><p data-i18n="f3Desc">使用比例转换、水印等常用图片工具，完成素材处理与导出。</p></article>
-          <article class="feature"><span class="number" data-i18n="f4Num">04 / 画布</span><h2 data-i18n="f4Title">自由画布</h2><p data-i18n="f4Desc">在画布上组织图片与文字，调整布局，并将 AI 生成的图片加入创作。</p></article>
+          <article class="feature"><span class="number" data-i18n="f1Num">图片工作站</span><h2 data-i18n="f1Title">8 大商品图片精修工具</h2><p data-i18n="f1Desc">提供智能编辑、重新打光、消除、重绘、裂变、融合、扩图与精修，支持原图效果滑块对比与多轮回填。</p></article>
+          <article class="feature"><span class="number" data-i18n="f2Num">自由画布</span><h2 data-i18n="f2Title">无限画布、视频生成与视频复刻</h2><p data-i18n="f2Desc">在无限画布上自由排版，接入 6 款图像模型文生图，以及 Seedance 2.0 fast、MiniMax H3 视频生成与 720p 视频复刻。</p></article>
+          <article class="feature"><span class="number" data-i18n="f3Num">电商套图</span><h2 data-i18n="f3Title">7 槽位套图与 Amazon 合规预检</h2><p data-i18n="f3Desc">规划主图、场景、副图、卖点、尺寸、细节与使用 7 槽位套图，支持规格标注微调、Amazon 美国站预检与 0 积分 ZIP 打包。</p></article>
+          <article class="feature"><span class="number" data-i18n="f4Num">批量工具箱</span><h2 data-i18n="f4Title">智能抠图、转比例、纯本地水印与流水线</h2><p data-i18n="f4Desc">智能抠图每月前 20 张免费（超出 1 积分/张），留白填充/智能裁剪、纯本地水印与「转比例 → 加水印」流水线均为 0 积分。</p></article>
+          <article class="feature"><span class="number" data-i18n="f5Num">外贸邮件助手</span><h2 data-i18n="f5Title">8 语种单封撰写与 CSV 批量队列</h2><p data-i18n="f5Desc">覆盖中、英、日、法、德、西、葡、意 8 个常用语种的回复、总结、润色与语法检查，支持 CSV 批量处理与 3 款文本模型。</p></article>
+          <article class="feature"><span class="number" data-i18n="f6Num">透明积分</span><h2 data-i18n="f6Title">先看积分再执行，失败自动退还</h2><p data-i18n="f6Desc">提交前直接显示所需积分，仅按实际成功数量结算，生成失败或超时自动将积分退回账户余额，流水明细随时可查。</p></article>
         </section>
         <section class="account" data-i18n-aria="accountAria" aria-label="账号与登录说明">
           <strong data-i18n="accountTitle">一个 ContentUp 账号，连接你的创作。</strong><br />
-          <span data-i18n="accountDesc">ContentUp、Pixel AIGC 和 Pixel EDM 共用账号登录。使用 Google 登录时，我们请求邮箱地址及基本个人资料，用于识别账号和提供登录服务。具体数据处理方式请查看隐私政策。</span>
+          <span data-i18n="accountDesc">ContentUp、AIGC 工作台（PixelsAI）与 Pixel EDM 共用账号登录。使用 Google 登录时，我们请求邮箱地址及基本个人资料，用于识别账号和提供登录服务。具体数据处理方式请查看隐私政策。</span>
         </section>
       </main>
       <footer>
-        <span data-i18n="footerCopy">ContentUp Pixel AIGC · ContentUp 旗下产品</span>
-        <nav data-i18n-aria="footerAria" aria-label="政策链接"><a href="/privacy" data-lang-link data-i18n="footerPrivacy">隐私政策</a><a href="https://contentup.cc/terms" data-i18n="footerTerms">服务条款</a><a href="https://contentup.cc/">ContentUp</a></nav>
+        <span data-i18n="footerCopy">AIGC 工作台 · PixelsAI · ContentUp 旗下产品</span>
+        <nav data-i18n-aria="footerAria" aria-label="政策链接"><a href="/" data-home-link data-i18n="footerHome">首页</a><a href="/privacy" data-lang-link data-i18n="footerPrivacy">隐私政策</a><a href="https://contentup.cc/terms" data-i18n="footerTerms">服务条款</a><a href="https://contentup.cc/">ContentUp</a></nav>
       </footer>
     </div>
     <script>
       (function () {
         var COPY = {
           'zh-CN': {
-            title: 'ContentUp Pixel AIGC · AI 创作工作台',
-            description: 'ContentUp Pixel AIGC 是 ContentUp 的 AI 创作工作台，提供电商图片创作、邮件文案、图片工具与自由画布。',
-            brandAria: 'ContentUp Pixel AIGC 产品介绍',
+            title: '产品介绍 · AIGC 工作台 · PixelsAI',
+            description: 'AIGC 工作台 · PixelsAI 提供图片工作站 8 工具、自由画布与视频复刻、7 槽位电商套图、每月 20 张免费智能抠图与 8 语种外贸邮件助手。',
+            brandAria: 'AIGC 工作台 · PixelsAI 首页',
+            homeLink: '首页',
             parentLink: 'ContentUp 官网 ↗',
             toggleLabel: 'English',
-            eyebrow: 'CONTENTUP · AI 创作工作台',
-            lead: '从商品图片到邮件文案，把创意变成可用的内容。',
-            intro: 'Pixel AIGC 是 ContentUp 的 AI 创作产品，为电商与内容团队提供图片生成、图片处理、文案编写和画布编辑工具，让常用创作流程集中在一个工作台中。',
+            eyebrow: 'AIGC 工作台 · PIXELSAI',
+            heroTitle: 'AIGC 工作台 · PixelsAI',
+            lead: '从商品图片精修、7 槽位电商套图、视频复刻到跨境邮件文案，把常用创作流程集中在同一间工作室。',
+            intro: 'PixelsAI（AIGC 工作台）是 ContentUp 旗下的 AI 视觉与电商创作工作台，新账号注册即赠 30 积分，智能抠图每月前 20 张免费（上海时间重置），纯本地水印与基础转比例 0 积分，失败任务自动退回积分。',
             primaryCta: '进入创作工作台 →',
             privacyCta: '了解隐私政策',
             featuresAria: '产品功能',
-            f1Num: '01 / 图像',
-            f1Title: '电商图片创作',
-            f1Desc: '生成创意图片，进行图片变体与商品场景融合，为商品展示准备视觉素材。',
-            f2Num: '02 / 文案',
-            f2Title: '邮件助手',
-            f2Desc: '根据原始内容、编写指导和语言要求生成邮件文案，支持 CSV 批量编写。',
-            f3Num: '03 / 工具',
-            f3Title: '图片工具箱',
-            f3Desc: '使用比例转换、水印等常用图片工具，完成素材处理与导出。',
-            f4Num: '04 / 画布',
-            f4Title: '自由画布',
-            f4Desc: '在画布上组织图片与文字，调整布局，并将 AI 生成的图片加入创作。',
+            f1Num: '图片工作站',
+            f1Title: '8 大商品图片精修工具',
+            f1Desc: '提供智能编辑、重新打光、消除、重绘、裂变、融合、扩图与精修，支持原图效果滑块对比与多轮回填。',
+            f2Num: '自由画布',
+            f2Title: '无限画布、视频生成与视频复刻',
+            f2Desc: '在无限画布上自由排版，接入 6 款图像模型文生图，以及 Seedance 2.0 fast、MiniMax H3 视频生成与 720p 视频复刻。',
+            f3Num: '电商套图',
+            f3Title: '7 槽位套图与 Amazon 合规预检',
+            f3Desc: '规划主图、场景、副图、卖点、尺寸、细节与使用 7 槽位套图，支持规格标注微调、Amazon 美国站预检与 0 积分 ZIP 打包。',
+            f4Num: '批量工具箱',
+            f4Title: '智能抠图、转比例、纯本地水印与流水线',
+            f4Desc: '智能抠图每月前 20 张免费（超出 1 积分/张），留白填充/智能裁剪、纯本地水印与「转比例 → 加水印」流水线均为 0 积分。',
+            f5Num: '外贸邮件助手',
+            f5Title: '8 语种单封撰写与 CSV 批量队列',
+            f5Desc: '覆盖中、英、日、法、德、西、葡、意 8 个常用语种的回复、总结、润色与语法检查，支持 CSV 批量处理与 3 款文本模型。',
+            f6Num: '透明积分',
+            f6Title: '先看积分再执行，失败自动退还',
+            f6Desc: '提交前直接显示所需积分，仅按实际成功数量结算，生成失败或超时自动将积分退回账户余额，流水明细随时可查。',
             accountAria: '账号与登录说明',
             accountTitle: '一个 ContentUp 账号，连接你的创作。',
-            accountDesc: 'ContentUp、Pixel AIGC 和 Pixel EDM 共用账号登录。使用 Google 登录时，我们请求邮箱地址及基本个人资料，用于识别账号和提供登录服务。具体数据处理方式请查看隐私政策。',
-            footerCopy: 'ContentUp Pixel AIGC · ContentUp 旗下产品',
+            accountDesc: 'ContentUp、AIGC 工作台（PixelsAI）与 Pixel EDM 共用账号登录。使用 Google 登录时，我们请求邮箱地址及基本个人资料，用于识别账号和提供登录服务。具体数据处理方式请查看隐私政策。',
+            footerCopy: 'AIGC 工作台 · PixelsAI · ContentUp 旗下产品',
             footerAria: '政策链接',
+            footerHome: '首页',
             footerPrivacy: '隐私政策',
             footerTerms: '服务条款'
           },
           'en-US': {
-            title: 'ContentUp Pixel AIGC · AI Creative Studio',
-            description: 'ContentUp Pixel AIGC is an AI creative workspace by ContentUp for e-commerce imagery, email copywriting, image utilities, and Free Canvas.',
-            brandAria: 'About ContentUp Pixel AIGC',
+            title: 'About PixelsAI · AI Visual & E-Commerce Creative Workbench',
+            description: 'PixelsAI brings together 8 Image Studio tools, Free Canvas with video generation and replication, 7-slot E-Commerce Suite, 20 free monthly cutouts, and an 8-language Email Assistant.',
+            brandAria: 'PixelsAI Home',
+            homeLink: 'Home',
             parentLink: 'ContentUp Website ↗',
             toggleLabel: '简体中文',
-            eyebrow: 'CONTENTUP · AI CREATIVE STUDIO',
-            lead: 'From product visuals to outreach emails, turn ideas into ready-to-publish assets.',
-            intro: 'Pixel AIGC is an AI creative suite by ContentUp offering image generation, editing utilities, email drafting, and an interactive canvas workspace in one place.',
-            primaryCta: 'Open Creative Studio →',
+            eyebrow: 'PIXELSAI · AI CREATIVE WORKBENCH',
+            heroTitle: 'PixelsAI Workbench',
+            lead: 'From product photo retouching, 7-slot e-commerce suites, and video replication to cross-border email copywriting in one studio.',
+            intro: 'PixelsAI is an AI visual and e-commerce creative workbench by ContentUp. New accounts receive 30 starter credits, 20 free background removals every month (Shanghai time reset), 0-credit local utilities, and automatic credit refunds on failed runs.',
+            primaryCta: 'Open Creative Workbench →',
             privacyCta: 'Read Privacy Policy',
             featuresAria: 'Product features',
-            f1Num: '01 / IMAGERY',
-            f1Title: 'E-commerce Visuals',
-            f1Desc: 'Generate listing photography, creative variations, and product scene fusion visuals ready for store catalogs.',
-            f2Num: '02 / COPY',
-            f2Title: 'Email Assistant',
-            f2Desc: 'Draft, reply, and polish outreach emails from source text and instructions, with CSV batch processing.',
-            f3Num: '03 / UTILITIES',
-            f3Title: 'Image Toolbox',
-            f3Desc: 'Prepare marketplace-ready images with smart cutouts, aspect ratio presets, and local watermarking.',
-            f4Num: '04 / CANVAS',
-            f4Title: 'Free Canvas',
-            f4Desc: 'Organize product images and layouts on an infinite board and branch directly into AI image and video outputs.',
+            f1Num: 'IMAGE STUDIO',
+            f1Title: '8 Specialized Product Editing Tools',
+            f1Desc: 'Smart Edit, Relight, Erase, Inpaint, Variation, Fusion, Outpaint, and Retouch with split-view before/after inspection.',
+            f2Num: 'FREE CANVAS',
+            f2Title: 'Infinite Canvas, Video & Video Replication',
+            f2Desc: 'Arrange assets on an infinite board with 6 image models, Seedance 2.0 fast and MiniMax H3 video generation, and 720p video replication.',
+            f3Num: 'E-COMMERCE SUITE',
+            f3Title: '7-Slot Suite & Amazon US Precheck',
+            f3Desc: 'Build 7 standard listing slots (Main, Scene, Secondary, Feature, Size, Detail, Use) with spec layers, compliance precheck, and 0-credit ZIP export.',
+            f4Num: 'BATCH TOOLBOX',
+            f4Title: 'Cutouts, Resize, Local Watermark & Pipeline',
+            f4Desc: '20 free background removals per month (1 credit/image after), plus 0-credit Padding/Smart Crop resizing, local watermarking, and batch pipelines.',
+            f5Num: 'EMAIL ASSISTANT',
+            f5Title: '8-Language Drafting & CSV Batch Queue',
+            f5Desc: 'Reply, summarize, polish, and fix grammar across 8 languages with CSV batch support powered by 3 platform models.',
+            f6Num: 'TRANSPARENT CREDITS',
+            f6Title: 'Upfront Cost Preview & Auto-Refund',
+            f6Desc: 'Every task displays exact credit reserves upfront and settles only on succeeded outputs, with automatic refunds on failures or timeouts.',
             accountAria: 'Account and sign-in notice',
             accountTitle: 'One ContentUp account across your workflow.',
-            accountDesc: 'ContentUp, Pixel AIGC, and Pixel EDM share a unified account system. When signing in with Google, we request your email address and basic profile to authenticate your account. See the Privacy Policy for details.',
-            footerCopy: 'ContentUp Pixel AIGC · A Product of ContentUp',
+            accountDesc: 'ContentUp, PixelsAI, and Pixel EDM share unified authentication. When signing in with Google, we request your email address and basic profile to authenticate your account. See the Privacy Policy for details.',
+            footerCopy: 'PixelsAI · AI Visual & E-Commerce Creative Workbench',
             footerAria: 'Policy links',
+            footerHome: 'Home',
             footerPrivacy: 'Privacy Policy',
             footerTerms: 'Terms of Service'
           }
@@ -170,7 +208,7 @@
         function applyLocale(lng, persist) {
           currentLocale = lng === 'en-US' ? 'en-US' : 'zh-CN';
           var dict = COPY[currentLocale];
-          document.documentElement.lang = currentLocale;
+          document.documentElement.lang = currentLocale === 'en-US' ? 'en' : 'zh-CN';
           document.title = dict.title;
           var metaDesc = document.querySelector('meta[name="description"]');
           if (metaDesc) metaDesc.setAttribute('content', dict.description);
@@ -185,6 +223,10 @@
             if (dict[ak]) ariaEls[j].setAttribute('aria-label', dict[ak]);
           }
           if (toggleBtn) toggleBtn.textContent = dict.toggleLabel;
+          var homeLinks = document.querySelectorAll('[data-home-link]');
+          for (var h = 0; h < homeLinks.length; h++) {
+            homeLinks[h].setAttribute('href', currentLocale === 'en-US' ? '/en' : '/');
+          }
           var links = document.querySelectorAll('[data-lang-link]');
           for (var m = 0; m < links.length; m++) {
             var base = links[m].getAttribute('href').split('?')[0];

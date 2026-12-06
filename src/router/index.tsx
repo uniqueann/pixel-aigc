@@ -2,24 +2,27 @@ import { createBrowserRouter, Navigate } from 'react-router-dom'
 import CloudRuntime from '@/cloud/CloudRuntime'
 import PersistenceGate from '@/editor/persistence/PersistenceGate'
 import MainLayout from '@/layouts/MainLayout'
-import Dashboard from '@/pages/Dashboard'
-import EmailAssistant from '@/pages/EmailAssistant'
-import ImageWorkstation from '@/pages/ImageWorkstation'
-import Toolbox from '@/pages/Toolbox'
-import CanvasProjectRoute from '@/features/dashboard/CanvasProjectRoute'
-import Assets from '@/pages/Assets'
-import Help from '@/pages/Help'
-const loadEcommerceSuite = async () => ({ Component: (await import('@/pages/EcommerceSuite')).default })
+import { lazyWithRetry } from '@/utils/lazyWithRetry'
+
+const Dashboard = lazyWithRetry(() => import('@/pages/Dashboard'))
+const EmailAssistant = lazyWithRetry(() => import('@/pages/EmailAssistant'))
+const EcommerceSuite = lazyWithRetry(() => import('@/pages/EcommerceSuite'))
+const ImageWorkstation = lazyWithRetry(() => import('@/pages/ImageWorkstation'))
+const Toolbox = lazyWithRetry(() => import('@/pages/Toolbox'))
+const CanvasProjectRoute = lazyWithRetry(() => import('@/features/dashboard/CanvasProjectRoute'))
+const Assets = lazyWithRetry(() => import('@/pages/Assets'))
+const Help = lazyWithRetry(() => import('@/pages/Help'))
 
 export const router = createBrowserRouter([
   {
     path: '/',
     element: <PersistenceGate><CloudRuntime /><MainLayout /></PersistenceGate>,
     children: [
-      { index: true, element: <Dashboard /> },
+      { index: true, element: <Navigate to="/dashboard" replace /> },
+      { path: 'dashboard', element: <Dashboard /> },
       { path: 'email', element: <EmailAssistant /> },
-      { path: 'ecommerce', lazy: loadEcommerceSuite },
-      { path: 'ecommerce/:id', lazy: loadEcommerceSuite },
+      { path: 'ecommerce', element: <EcommerceSuite /> },
+      { path: 'ecommerce/:id', element: <EcommerceSuite /> },
       {
         path: 'image-workstation',
         children: [

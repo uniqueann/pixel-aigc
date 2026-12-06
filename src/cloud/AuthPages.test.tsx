@@ -81,7 +81,7 @@ describe('账号页邮箱链接', () => {
     render(<AuthPages />)
     expect(screen.queryByText('登录链接无效或已过期，请重新申请')).toBeNull()
     render(<AuthPages />)
-    await waitFor(() => expect(replace).toHaveBeenCalledWith('/'))
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/dashboard'))
     expect(auth.verifyOtp).toHaveBeenCalledTimes(1)
     expect(auth.verifyOtp).toHaveBeenCalledWith({ type: 'email', token_hash: 'pkce_abc' })
     expect(auth.exchangeCodeForSession).not.toHaveBeenCalled()
@@ -101,7 +101,7 @@ describe('账号页邮箱链接', () => {
     sessionStorage.setItem('pixel-aigc-next', 'https://evil.example/phish')
     visit('/auth/callback?token_hash=pkce_abc&type=email')
     render(<AuthPages />)
-    await waitFor(() => expect(replace).toHaveBeenCalledWith('/'))
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/dashboard'))
   })
 
   it('recovery 写入恢复标记并进入设置新密码', async () => {

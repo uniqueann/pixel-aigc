@@ -95,7 +95,7 @@ function ProjectOpenGate({ id, source, ownerId, taskScene }: { id: string; sourc
       <Space wrap><Button type="primary" disabled={busy} onClick={() => void run()}>{t('dashboard:projectOpen.confirmOk')}</Button><Button onClick={cancel}>{t('common:actions.cancel')}</Button></Space>
     </> : stage === 'error' ? <>
       <Alert type="error" showIcon message={t('dashboard:projectOpen.errorTitle')} description={error} />
-      <Space wrap><Button disabled={busy} onClick={prepare}>{t('dashboard:projectOpen.retryOpen')}</Button><Button onClick={cancel}>{t('dashboard:projectOpen.backToCanvas')}</Button><Link to="/">{t('dashboard:projectOpen.backToHome')}</Link></Space>
+      <Space wrap><Button disabled={busy} onClick={prepare}>{t('dashboard:projectOpen.retryOpen')}</Button><Button onClick={cancel}>{t('dashboard:projectOpen.backToCanvas')}</Button><Link to="/dashboard">{t('dashboard:projectOpen.backToHome')}</Link></Space>
       <TaskRecoveryPanel tools={['text-to-image', 'variation', 'text-to-video', 'image-to-video']} projectId={id} />
     </> : <><Spin /><p>{t('dashboard:projectOpen.opening')}</p><Button onClick={cancel}>{t('dashboard:projectOpen.cancelOpen')}</Button></>}
   </div>

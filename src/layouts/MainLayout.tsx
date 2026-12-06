@@ -1,8 +1,8 @@
 import { authEnabled, supabase } from '@/cloud/client'
 import { flushProject } from '@/editor/persistence/projectPersistence'
 import { useCloudStore } from '@/cloud/sync'
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
-import { App, Avatar, Breadcrumb, Dropdown, Layout, Menu, Tooltip } from 'antd'
+import { Suspense, useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
+import { App, Avatar, Breadcrumb, Dropdown, Layout, Menu, Spin, Tooltip } from 'antd'
 import {
   AppstoreOutlined,
   MailOutlined,
@@ -61,7 +61,7 @@ const SIDEBAR_FOLD_MIN = 112
 
 function buildNavItems(t: (key: string) => string) {
   return [
-    { key: '/', icon: <AppstoreOutlined />, label: t('nav:routes.home') },
+    { key: '/dashboard', icon: <AppstoreOutlined />, label: t('nav:routes.home') },
     { key: '/email', icon: <MailOutlined />, label: t('nav:routes.email') },
     { key: '/ecommerce', icon: <ShoppingOutlined />, label: <EcommerceNavLabel /> },
     { key: '/image-workstation', icon: <PictureOutlined />, label: t('nav:routes.imageWorkstation') },
@@ -140,7 +140,7 @@ function SidebarResizeHandle({ width, onChange }: { width: number; onChange: (wi
 /** 嵌套路径（如 /image-workstation/remove）也要能高亮到对应的顶层菜单项 */
 function getActiveTopKey(pathname: string) {
   const first = pathname.split('/').filter(Boolean)[0]
-  return first ? `/${first}` : '/'
+  return first ? `/${first}` : '/dashboard'
 }
 
 function readPreferredSidebarOpen() {
@@ -272,7 +272,7 @@ function AppSidebar({
       className="app-brand"
       type="button"
       onClick={() => {
-        navigate('/')
+        navigate('/dashboard')
         if (isMobile) sidebar.toggleSidebar(false)
       }}
       aria-label={t('sidebar.backToHome')}
@@ -375,11 +375,11 @@ function AppSidebar({
 
 export default function MainLayout() {
   const location = useLocation()
-  const [startupTarget, setStartupTarget] = useState(() => location.pathname === '/' && !location.search ? resolveStartPage(usePreferencesStore.getState().preferences) : '/')
+  const [startupTarget, setStartupTarget] = useState(() => location.pathname === '/dashboard' && !location.search ? resolveStartPage(usePreferencesStore.getState().preferences) : '/dashboard')
   useEffect(() => {
-    if (startupTarget !== '/' && location.pathname !== '/') queueMicrotask(() => setStartupTarget('/'))
+    if (startupTarget !== '/dashboard' && location.pathname !== '/dashboard') queueMicrotask(() => setStartupTarget('/dashboard'))
   }, [location.pathname, startupTarget])
-  if (location.pathname === '/' && startupTarget !== '/') return <Navigate to={startupTarget} replace />
+  if (location.pathname === '/dashboard' && startupTarget !== '/dashboard') return <Navigate to={startupTarget} replace />
   return <MainLayoutContent />
 }
 
@@ -554,7 +554,9 @@ function MainLayoutContent() {
             {currentUserId ? <CreditRulesNotice key={currentUserId} owner={currentUserId} /> : null}
             <PreferencesSyncAlert />
             <ErrorBoundary key={`${currentUserId}:${account?.runtimeScope}:${location.pathname}`}>
-              <Outlet context={{ openModelSettings: () => { setSettingsSection('personalization'); setSettingsOpen(true) } }} />
+              <Suspense fallback={<div className="route-loading-fallback"><Spin /></div>}>
+                <Outlet context={{ openModelSettings: () => { setSettingsSection('personalization'); setSettingsOpen(true) } }} />
+              </Suspense>
             </ErrorBoundary>
           </Content>
         </Layout>
