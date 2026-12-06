@@ -12,13 +12,18 @@
     <meta property="og:title" content="产品介绍 · AIGC 工作台 · PixelsAI" />
     <meta property="og:description" content="AIGC 工作台 · PixelsAI 提供图片工作站 8 工具、自由画布与视频复刻、7 槽位电商套图、每月 20 张免费智能抠图与 8 语种外贸邮件助手。" />
     <meta property="og:url" content="https://aigc.pixelsai.app/about" />
-    <meta property="og:image" content="https://aigc.pixelsai.app/brand/icon-512.png" />
-    <meta property="og:image:width" content="512" />
-    <meta property="og:image:height" content="512" />
-    <meta name="twitter:card" content="summary" />
+    <meta property="og:image" content="https://aigc.pixelsai.app/brand/og-zh.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="AIGC 工作台 · PixelsAI 产品介绍" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="产品介绍 · AIGC 工作台 · PixelsAI" />
     <meta name="twitter:description" content="AIGC 工作台 · PixelsAI 提供图片工作站 8 工具、自由画布与视频复刻、7 槽位电商套图、每月 20 张免费智能抠图与 8 语种外贸邮件助手。" />
-    <meta name="twitter:image" content="https://aigc.pixelsai.app/brand/icon-512.png" />
+    <meta name="twitter:image" content="https://aigc.pixelsai.app/brand/og-zh.png" />
+    <meta name="twitter:image:alt" content="AIGC 工作台 · PixelsAI 产品介绍" />
+    <script type="application/ld+json">
+      {"@context":"https://schema.org","@type":"AboutPage","name":"产品介绍 · AIGC 工作台 · PixelsAI","url":"https://aigc.pixelsai.app/about","isPartOf":{"@type":"WebSite","name":"AIGC 工作台 · PixelsAI","url":"https://aigc.pixelsai.app/"}}
+    </script>
     <script>
       (function () {
         try {
@@ -49,7 +54,7 @@
   <body>
     <div class="wrap">
       <header>
-        <a class="brand" href="/" data-i18n-aria="brandAria" aria-label="AIGC 工作台 · PixelsAI 首页">
+        <a class="brand" href="/" data-home-link data-i18n-aria="brandAria" aria-label="AIGC 工作台 · PixelsAI 首页">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 176 48" width="176" height="48" role="img" aria-label="Pixel AIGC">
   <defs>
     <linearGradient id="pa-side-bg" x1="0" y1="0" x2="1" y2="1">
@@ -81,8 +86,14 @@
 </svg>
         </a>
         <div class="header-actions">
-          <a class="parent" href="/" data-home-link data-i18n="homeLink">返回首页</a>
+          <a class="parent" href="/" data-home-link data-i18n="homeLink">首页</a>
+          <a class="parent" href="/pricing" data-locale-route="/pricing" data-en-route="/en/pricing" data-i18n="pricingLink">计费与积分</a>
+          <a class="parent" href="/help" data-locale-route="/help" data-en-route="/en/help" data-i18n="helpLink">帮助中心</a>
           <a class="parent" href="https://contentup.cc/" data-i18n="parentLink">ContentUp 官网 ↗</a>
+          <button type="button" class="theme-btn" id="theme-toggle" aria-label="切换明暗主题">
+            <svg class="icon-sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+            <svg class="icon-moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          </button>
           <button type="button" class="lang-toggle" id="lang-toggle" aria-label="Switch language">English</button>
         </div>
       </header>
@@ -94,6 +105,7 @@
           <p class="intro" data-i18n="intro">PixelsAI（AIGC 工作台）是 ContentUp 旗下的 AI 视觉与电商创作工作台，新账号注册即赠 30 积分，智能抠图每月前 20 张免费（上海时间重置），纯本地水印与基础转比例 0 积分，失败任务自动退回积分。</p>
           <div class="actions">
             <a class="primary" href="/dashboard" data-i18n="primaryCta">进入创作工作台 →</a>
+            <a class="secondary" href="/pricing" data-locale-route="/pricing" data-en-route="/en/pricing" data-i18n="pricingCta">查看积分单价与试算</a>
             <a class="secondary" href="/privacy" data-lang-link data-i18n="privacyCta">了解隐私政策</a>
           </div>
         </section>
@@ -112,7 +124,14 @@
       </main>
       <footer>
         <span data-i18n="footerCopy">AIGC 工作台 · PixelsAI · ContentUp 旗下产品</span>
-        <nav data-i18n-aria="footerAria" aria-label="政策链接"><a href="/" data-home-link data-i18n="footerHome">首页</a><a href="/privacy" data-lang-link data-i18n="footerPrivacy">隐私政策</a><a href="https://contentup.cc/terms" data-i18n="footerTerms">服务条款</a><a href="https://contentup.cc/">ContentUp</a></nav>
+        <nav data-i18n-aria="footerAria" aria-label="政策链接">
+          <a href="/" data-home-link data-i18n="footerHome">首页</a>
+          <a href="/pricing" data-locale-route="/pricing" data-en-route="/en/pricing" data-i18n="footerPricing">计费与积分</a>
+          <a href="/help" data-locale-route="/help" data-en-route="/en/help" data-i18n="footerHelp">帮助中心</a>
+          <a href="/privacy" data-lang-link data-i18n="footerPrivacy">隐私政策</a>
+          <a href="https://contentup.cc/terms" data-i18n="footerTerms">服务条款</a>
+          <a href="https://contentup.cc/">ContentUp</a>
+        </nav>
       </footer>
     </div>
     <script>
@@ -123,6 +142,8 @@
             description: 'AIGC 工作台 · PixelsAI 提供图片工作站 8 工具、自由画布与视频复刻、7 槽位电商套图、每月 20 张免费智能抠图与 8 语种外贸邮件助手。',
             brandAria: 'AIGC 工作台 · PixelsAI 首页',
             homeLink: '首页',
+            pricingLink: '计费与积分',
+            helpLink: '帮助中心',
             parentLink: 'ContentUp 官网 ↗',
             toggleLabel: 'English',
             eyebrow: 'AIGC 工作台 · PIXELSAI',
@@ -130,6 +151,7 @@
             lead: '从商品图片精修、7 槽位电商套图、视频复刻到跨境邮件文案，把常用创作流程集中在同一间工作室。',
             intro: 'PixelsAI（AIGC 工作台）是 ContentUp 旗下的 AI 视觉与电商创作工作台，新账号注册即赠 30 积分，智能抠图每月前 20 张免费（上海时间重置），纯本地水印与基础转比例 0 积分，失败任务自动退回积分。',
             primaryCta: '进入创作工作台 →',
+            pricingCta: '查看积分单价与试算',
             privacyCta: '了解隐私政策',
             featuresAria: '产品功能',
             f1Num: '图片工作站',
@@ -156,6 +178,8 @@
             footerCopy: 'AIGC 工作台 · PixelsAI · ContentUp 旗下产品',
             footerAria: '政策链接',
             footerHome: '首页',
+            footerPricing: '计费与积分',
+            footerHelp: '帮助中心',
             footerPrivacy: '隐私政策',
             footerTerms: '服务条款'
           },
@@ -164,6 +188,8 @@
             description: 'PixelsAI brings together 8 Image Studio tools, Free Canvas with video generation and replication, 7-slot E-Commerce Suite, 20 free monthly cutouts, and an 8-language Email Assistant.',
             brandAria: 'PixelsAI Home',
             homeLink: 'Home',
+            pricingLink: 'Pricing',
+            helpLink: 'Help Center',
             parentLink: 'ContentUp Website ↗',
             toggleLabel: '简体中文',
             eyebrow: 'PIXELSAI · AI CREATIVE WORKBENCH',
@@ -171,6 +197,7 @@
             lead: 'From product photo retouching, 7-slot e-commerce suites, and video replication to cross-border email copywriting in one studio.',
             intro: 'PixelsAI is an AI visual and e-commerce creative workbench by ContentUp. New accounts receive 30 starter credits, 20 free background removals every month (Shanghai time reset), 0-credit local utilities, and automatic credit refunds on failed runs.',
             primaryCta: 'Open Creative Workbench →',
+            pricingCta: 'View Pricing & Calculator',
             privacyCta: 'Read Privacy Policy',
             featuresAria: 'Product features',
             f1Num: 'IMAGE STUDIO',
@@ -197,6 +224,8 @@
             footerCopy: 'PixelsAI · AI Visual & E-Commerce Creative Workbench',
             footerAria: 'Policy links',
             footerHome: 'Home',
+            footerPricing: 'Pricing',
+            footerHelp: 'Help Center',
             footerPrivacy: 'Privacy Policy',
             footerTerms: 'Terms of Service'
           }
@@ -204,6 +233,16 @@
 
         var currentLocale = document.documentElement.dataset.initialLocale === 'en-US' ? 'en-US' : 'zh-CN';
         var toggleBtn = document.getElementById('lang-toggle');
+        var themeBtn = document.getElementById('theme-toggle');
+
+        if (themeBtn) {
+          themeBtn.addEventListener('click', function () {
+            var next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+            document.documentElement.dataset.theme = next;
+            document.documentElement.style.colorScheme = next;
+            try { window.localStorage.setItem('pixel:theme-mode', next); } catch (e) {}
+          });
+        }
 
         function applyLocale(lng, persist) {
           currentLocale = lng === 'en-US' ? 'en-US' : 'zh-CN';
@@ -226,6 +265,12 @@
           var homeLinks = document.querySelectorAll('[data-home-link]');
           for (var h = 0; h < homeLinks.length; h++) {
             homeLinks[h].setAttribute('href', currentLocale === 'en-US' ? '/en' : '/');
+          }
+          var routeLinks = document.querySelectorAll('[data-locale-route]');
+          for (var r = 0; r < routeLinks.length; r++) {
+            var zhRoute = routeLinks[r].getAttribute('data-locale-route');
+            var enRoute = routeLinks[r].getAttribute('data-en-route');
+            routeLinks[r].setAttribute('href', currentLocale === 'en-US' ? enRoute : zhRoute);
           }
           var links = document.querySelectorAll('[data-lang-link]');
           for (var m = 0; m < links.length; m++) {

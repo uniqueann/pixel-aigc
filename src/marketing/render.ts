@@ -1,92 +1,27 @@
 import { MARKETING_CATALOG } from './catalog.js'
 import {
   CANONICAL_ORIGIN,
-  GOOGLE_SITE_VERIFICATION,
   LANDING_COPY,
-  OG_IMAGE_URL,
   type LandingLocaleCopy,
   type MarketingLocale,
 } from './copy.js'
+import {
+  arrowRightSvg,
+  bootScript,
+  brandMarkSvg,
+  checkCircleSvg,
+  chevronDownSvg,
+  escapeHtml,
+  renderSeoHead,
+  renderSiteFooter,
+  renderSiteHeader,
+  type RenderAssetTags,
+} from './layout.js'
 
-export interface RenderAssetTags {
-  headTags?: string
-  bodyEndTags?: string
-}
+export type { RenderAssetTags }
 
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;')
-}
-
-function escapeJsonLd(value: unknown): string {
-  return JSON.stringify(value)
-    .replace(/</g, '\\u003c')
-    .replace(/>/g, '\\u003e')
-    .replace(/&/g, '\\u0026')
-}
-
-function brandMarkSvg(gradId: string): string {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="32" height="32" aria-hidden="true" focusable="false">
-    <defs>
-      <linearGradient id="${gradId}" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stop-color="#3CE8BA"/>
-        <stop offset="1" stop-color="#12A67F"/>
-      </linearGradient>
-    </defs>
-    <rect width="48" height="48" rx="11" fill="url(#${gradId})"/>
-    <g fill="#0E1A16">
-      <rect x="11" y="7" width="5.5" height="5.5" rx="1.2"/>
-      <rect x="18" y="7" width="5.5" height="5.5" rx="1.2"/>
-      <rect x="25" y="7" width="5.5" height="5.5" rx="1.2"/>
-      <rect x="11" y="14" width="5.5" height="5.5" rx="1.2"/>
-      <rect x="32" y="14" width="5.5" height="5.5" rx="1.2"/>
-      <rect x="11" y="21" width="5.5" height="5.5" rx="1.2"/>
-      <rect x="18" y="21" width="5.5" height="5.5" rx="1.2"/>
-      <rect x="25" y="21" width="5.5" height="5.5" rx="1.2"/>
-      <rect x="11" y="28" width="5.5" height="5.5" rx="1.2"/>
-      <rect x="11" y="35" width="5.5" height="5.5" rx="1.2"/>
-    </g>
-    <rect x="32" y="35" width="5.5" height="5.5" rx="1.2" fill="#FFFFFF"/>
-  </svg>`
-}
-
-function sunIconSvg(): string {
-  return `<svg class="icon-sun" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`
-}
-
-function moonIconSvg(): string {
-  return `<svg class="icon-moon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`
-}
-
-function menuIconSvg(): string {
-  return `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>`
-}
-
-function arrowRightSvg(): string {
-  return `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>`
-}
-
-function checkCircleSvg(): string {
-  return `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/></svg>`
-}
-
-function chevronDownSvg(): string {
-  return `<svg class="faq-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`
-}
-
-function bootScript(includeCallbackFallback: boolean): string {
-  const redirectLines = includeCallbackFallback
-    ? `var s=window.location.search||'';var h=window.location.hash||'';if(s){var p=new URLSearchParams(s);if(p.has('code')){window.location.replace('/auth/callback'+s+h);return;}if(p.has('creditOrder')){window.location.replace('/dashboard'+s+h);return;}}`
-    : ''
-  return `<script>(function(){try{${redirectLines}var m=localStorage.getItem('pixel:theme-mode')||'system';var d=m==='dark'||(m==='system'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);var t=d?'dark':'light';document.documentElement.dataset.theme=t;document.documentElement.style.colorScheme=t;}catch(e){}})();</script>`
-}
-
-function buildJsonLd(locale: MarketingLocale, copy: LandingLocaleCopy): string {
-  const doc = {
+function buildLandingJsonLd(locale: MarketingLocale, copy: LandingLocaleCopy) {
+  return {
     '@context': 'https://schema.org',
     '@graph': [
       {
@@ -121,46 +56,68 @@ function buildJsonLd(locale: MarketingLocale, copy: LandingLocaleCopy): string {
       },
     ],
   }
-  return `<script type="application/ld+json">${escapeJsonLd(doc)}</script>`
 }
 
 export function renderLandingHead(locale: MarketingLocale, assetTags: RenderAssetTags = {}): string {
   const copy = LANDING_COPY[locale]
-  const canonical = escapeHtml(copy.seo.canonicalUrl)
-  const title = escapeHtml(copy.seo.title)
-  const description = escapeHtml(copy.seo.description)
-  const ogImageAlt = escapeHtml(copy.seo.ogImageAlt)
-  return `    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="google-site-verification" content="${GOOGLE_SITE_VERIFICATION}" />
-    <title>${title}</title>
-    <meta name="description" content="${description}" />
-    <link rel="canonical" href="${canonical}" />
-    <link rel="alternate" hreflang="zh-CN" href="${CANONICAL_ORIGIN}/" />
-    <link rel="alternate" hreflang="en" href="${CANONICAL_ORIGIN}/en" />
-    <link rel="alternate" hreflang="x-default" href="${CANONICAL_ORIGIN}/" />
-    <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="${escapeHtml(copy.brandLabel)}" />
-    <meta property="og:locale" content="${copy.seo.ogLocale}" />
-    <meta property="og:title" content="${title}" />
-    <meta property="og:description" content="${description}" />
-    <meta property="og:url" content="${canonical}" />
-    <meta property="og:image" content="${OG_IMAGE_URL}" />
-    <meta property="og:image:width" content="512" />
-    <meta property="og:image:height" content="512" />
-    <meta property="og:image:alt" content="${ogImageAlt}" />
-    <meta name="twitter:card" content="summary" />
-    <meta name="twitter:title" content="${title}" />
-    <meta name="twitter:description" content="${description}" />
-    <meta name="twitter:image" content="${OG_IMAGE_URL}" />
-    <meta name="twitter:image:alt" content="${ogImageAlt}" />
-    <link rel="icon" href="/favicon.ico" sizes="any" />
-    <link rel="icon" href="/brand/pixel-aigc-icon.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
-    <link rel="manifest" href="/manifest.webmanifest" />
-    ${buildJsonLd(locale, copy)}
-    ${bootScript(true)}
-    ${assetTags.headTags ?? ''}`.trim()
+  return renderSeoHead({
+    locale,
+    title: copy.seo.title,
+    description: copy.seo.description,
+    canonicalUrl: copy.seo.canonicalUrl,
+    hreflangZhUrl: `${CANONICAL_ORIGIN}/`,
+    hreflangEnUrl: `${CANONICAL_ORIGIN}/en`,
+    hreflangDefaultUrl: `${CANONICAL_ORIGIN}/`,
+    ogImageAlt: copy.seo.ogImageAlt,
+    ogType: 'website',
+    jsonLd: buildLandingJsonLd(locale, copy),
+    includeCallbackFallback: true,
+    assetTags,
+  })
+}
+
+interface BeforeAfterOpts {
+  beforeSrc: string
+  afterSrc: string
+  beforeAlt: string
+  afterAlt: string
+  beforeLabel: string
+  afterLabel: string
+  sliderAria: string
+  width: number
+  height: number
+  checkerboard?: boolean
+  lazy?: boolean
+  initialPercent?: number
+}
+
+function renderBeforeAfterCompare(opts: BeforeAfterOpts): string {
+  const pct = opts.initialPercent ?? 52
+  const loadingAttr = opts.lazy ? ' loading="lazy" decoding="async"' : ' decoding="async"'
+  return `
+    <div class="ba-compare${opts.checkerboard ? ' is-checkerboard' : ''}" data-ba-compare style="--ba-pos: ${pct}%;">
+      <img class="ba-img-after" src="${escapeHtml(opts.afterSrc)}" alt="${escapeHtml(opts.afterAlt)}" width="${opts.width}" height="${opts.height}"${loadingAttr} />
+      <div class="ba-before-layer">
+        <img class="ba-img-before" src="${escapeHtml(opts.beforeSrc)}" alt="${escapeHtml(opts.beforeAlt)}" width="${opts.width}" height="${opts.height}"${loadingAttr} />
+      </div>
+      <span class="artboard-badge ba-label-before">${escapeHtml(opts.beforeLabel)}</span>
+      <span class="artboard-badge is-accent ba-label-after">${escapeHtml(opts.afterLabel)}</span>
+      <div class="ba-divider" aria-hidden="true"></div>
+      <button
+        type="button"
+        class="ba-handle"
+        data-ba-handle
+        role="slider"
+        aria-label="${escapeHtml(opts.sliderAria)}"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-valuenow="${pct}"
+        aria-valuetext="${escapeHtml(`${opts.beforeLabel} ${pct}%`)}"
+        data-ba-valuetext-prefix="${escapeHtml(opts.beforeLabel)}"
+      >
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 9-4 3 4 3"/><path d="m16 9 4 3-4 3"/></svg>
+      </button>
+    </div>`.trim()
 }
 
 function renderPreviewWorkstation(locale: MarketingLocale, copy: LandingLocaleCopy): string {
@@ -182,26 +139,19 @@ function renderPreviewWorkstation(locale: MarketingLocale, copy: LandingLocaleCo
           <div class="studio-tool-strip" aria-label="${escapeHtml(copy.hero.previewTabs[0].label)}">
             ${ws.tools.map((tool, index) => `<span class="studio-tool-pill${index === 0 ? ' is-current' : ''}">${escapeHtml(tool)}</span>`).join('')}
           </div>
-          <div class="studio-artboard-frame" aria-hidden="true">
-            <div class="artboard-before">
-              <span class="artboard-badge">${locale === 'zh-CN' ? '原图' : 'Original'}</span>
-              <svg viewBox="0 0 120 120" class="product-vector">
-                <rect x="44" y="20" width="32" height="12" rx="3" fill="currentColor" opacity="0.22"/>
-                <rect x="34" y="34" width="52" height="66" rx="10" fill="currentColor" opacity="0.14" stroke="currentColor" stroke-opacity="0.38" stroke-width="2"/>
-                <rect x="44" y="54" width="32" height="22" rx="4" fill="currentColor" opacity="0.18"/>
-              </svg>
-            </div>
-            <div class="artboard-divider"></div>
-            <div class="artboard-after">
-              <span class="artboard-badge is-accent">${locale === 'zh-CN' ? '效果' : 'Result'}</span>
-              <svg viewBox="0 0 120 120" class="product-vector is-lit">
-                <ellipse cx="60" cy="102" rx="34" ry="6" fill="var(--accent)" opacity="0.22"/>
-                <rect x="44" y="20" width="32" height="12" rx="3" fill="var(--accent)" opacity="0.85"/>
-                <rect x="34" y="34" width="52" height="66" rx="10" fill="var(--surface)" stroke="var(--accent)" stroke-width="2.2"/>
-                <rect x="44" y="54" width="32" height="22" rx="4" fill="var(--accent)" opacity="0.24"/>
-                <path d="M40 38v54" stroke="var(--accent)" stroke-opacity="0.55" stroke-width="2" stroke-linecap="round"/>
-              </svg>
-            </div>
+          <div class="studio-artboard-frame">
+            ${renderBeforeAfterCompare({
+              beforeSrc: '/brand/showcase/studio-before.webp',
+              afterSrc: '/brand/showcase/studio-after.webp',
+              beforeAlt: locale === 'zh-CN' ? '木桌日常光实拍原图示例' : 'Original tabletop product snapshot example',
+              afterAlt: locale === 'zh-CN' ? '棚拍石材台面与侧光重打光效果示例' : 'Studio stone plinth directional relighting example',
+              beforeLabel: copy.showcaseSection.studioBeforeLabel,
+              afterLabel: copy.showcaseSection.studioAfterLabel,
+              sliderAria: copy.showcaseSection.studioSliderAria,
+              width: 800,
+              height: 533,
+              initialPercent: 52,
+            })}
           </div>
         </div>
         <div class="studio-inspector">
@@ -280,16 +230,17 @@ function renderPreviewEcommerce(locale: MarketingLocale, copy: LandingLocaleCopy
           <div class="suite-artboard">
             <div class="suite-artboard-paper">
               <span class="suite-slot-active-label" data-suite-active-label>${escapeHtml(ec.slots[0].name)}</span>
-              <svg viewBox="0 0 180 120" class="suite-diagram" aria-hidden="true">
-                <rect x="52" y="20" width="76" height="68" rx="8" fill="#17171a" fill-opacity="0.08" stroke="#12a67f" stroke-width="2"/>
-                <line x1="36" y1="20" x2="36" y2="88" stroke="#111827" stroke-opacity="0.55" stroke-width="1.5"/>
-                <line x1="32" y1="20" x2="40" y2="20" stroke="#111827" stroke-opacity="0.55" stroke-width="1.5"/>
-                <line x1="32" y1="88" x2="40" y2="88" stroke="#111827" stroke-opacity="0.55" stroke-width="1.5"/>
-                <line x1="52" y1="102" x2="128" y2="102" stroke="#111827" stroke-opacity="0.55" stroke-width="1.5"/>
-                <line x1="52" y1="98" x2="52" y2="106" stroke="#111827" stroke-opacity="0.55" stroke-width="1.5"/>
-                <line x1="128" y1="98" x2="128" y2="106" stroke="#111827" stroke-opacity="0.55" stroke-width="1.5"/>
-                <text x="90" y="58" text-anchor="middle" font-size="11" font-weight="600" fill="#111827">${locale === 'zh-CN' ? '规格标注图层' : 'Spec Layer'}</text>
-              </svg>
+              <div class="suite-photo-stage">
+                <img
+                  src="/brand/showcase/suite-main.webp"
+                  alt="${escapeHtml(copy.showcaseSection.suitePhotos[0].alt)}"
+                  width="600"
+                  height="600"
+                  loading="lazy"
+                  decoding="async"
+                />
+                <span class="suite-spec-tag">${locale === 'zh-CN' ? '30 ml · 磨砂玻璃 · 尺寸校准' : '30 ml · Frosted Glass · Spec Layer'}</span>
+              </div>
             </div>
             <div class="suite-slot-strip" role="group" aria-label="${escapeHtml(ec.marketplace)}">
               ${ec.slots.map((slot, index) => `
@@ -358,6 +309,91 @@ function renderPreviewEmail(locale: MarketingLocale, copy: LandingLocaleCopy): s
         </div>
       </div>
     </div>`.trim()
+}
+
+function renderShowcaseSection(locale: MarketingLocale, copy: LandingLocaleCopy): string {
+  const sc = copy.showcaseSection
+  const pricingHref = locale === 'zh-CN' ? '/pricing' : '/en/pricing'
+  const suiteGuideHref = locale === 'zh-CN' ? '/help/ecommerce-suite' : '/en/help/ecommerce-suite'
+  return `
+    <section class="section-band is-alt" id="showcase">
+      <div class="container">
+        <div class="section-head-row">
+          <div class="section-head">
+            <h2>${escapeHtml(sc.title)}</h2>
+            <p>${escapeHtml(sc.lead)}</p>
+          </div>
+          <span class="showcase-disclaimer">${escapeHtml(sc.disclaimer)}</span>
+        </div>
+        <div class="showcase-grid">
+          <article class="showcase-card">
+            <div class="showcase-stage">
+              ${renderBeforeAfterCompare({
+                beforeSrc: '/brand/showcase/studio-before.webp',
+                afterSrc: '/brand/showcase/studio-after.webp',
+                beforeAlt: locale === 'zh-CN' ? '木桌桌面拍摄原图示例' : 'Original casual desk snapshot example',
+                afterAlt: locale === 'zh-CN' ? '棚拍石材台面重打光效果示例' : 'Studio stone plinth directional relight example',
+                beforeLabel: sc.studioBeforeLabel,
+                afterLabel: sc.studioAfterLabel,
+                sliderAria: sc.studioSliderAria,
+                width: 800,
+                height: 533,
+                lazy: true,
+                initialPercent: 50,
+              })}
+            </div>
+            <div class="showcase-meta">
+              <h3>${escapeHtml(sc.studioTitle)}</h3>
+              <p>${escapeHtml(sc.studioCaption)}</p>
+            </div>
+          </article>
+          <article class="showcase-card">
+            <div class="showcase-stage">
+              ${renderBeforeAfterCompare({
+                beforeSrc: '/brand/showcase/cutout-before.webp',
+                afterSrc: '/brand/showcase/cutout-after.webp',
+                beforeAlt: locale === 'zh-CN' ? '厨房亚麻台面原图示例' : 'Original kitchen linen countertop tumbler photo example',
+                afterAlt: locale === 'zh-CN' ? '透明背景商品抠图效果示例' : 'Transparent background product cutout result example',
+                beforeLabel: sc.cutoutBeforeLabel,
+                afterLabel: sc.cutoutAfterLabel,
+                sliderAria: sc.cutoutSliderAria,
+                width: 800,
+                height: 533,
+                checkerboard: true,
+                lazy: true,
+                initialPercent: 48,
+              })}
+            </div>
+            <div class="showcase-meta">
+              <h3>${escapeHtml(sc.cutoutTitle)}</h3>
+              <p>${escapeHtml(sc.cutoutCaption)}</p>
+            </div>
+          </article>
+        </div>
+
+        <div class="showcase-suite-bar">
+          <div class="showcase-suite-copy">
+            <h3>${escapeHtml(sc.suiteTitle)}</h3>
+            <p>${escapeHtml(sc.suiteLead)}</p>
+            <div class="showcase-slot-chips" aria-label="${escapeHtml(sc.suiteTitle)}">
+              ${sc.suiteSlots.map(slot => `<span class="showcase-slot-pill"><strong class="tabular-num">${escapeHtml(slot.code)}</strong><span>${escapeHtml(slot.label)}</span></span>`).join('')}
+            </div>
+            <div class="showcase-suite-links">
+              <a class="btn-secondary" href="${pricingHref}">${escapeHtml(sc.pricingLinkLabel)}</a>
+              <a class="ghost-link" href="${suiteGuideHref}">${escapeHtml(sc.guideLinkLabel)} →</a>
+            </div>
+          </div>
+          <div class="showcase-suite-thumbs">
+            ${sc.suitePhotos.map(photo => `
+              <figure class="suite-thumb-card">
+                <img src="${escapeHtml(photo.src)}" alt="${escapeHtml(photo.alt)}" width="600" height="600" loading="lazy" decoding="async" />
+                <figcaption>${escapeHtml(photo.badge)}</figcaption>
+              </figure>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+    </section>`.trim()
 }
 
 function renderImageModelsTable(locale: MarketingLocale, copy: LandingLocaleCopy): string {
@@ -458,71 +494,17 @@ function renderVideoAndEmailBlocks(locale: MarketingLocale, copy: LandingLocaleC
 
 export function renderLandingBody(locale: MarketingLocale, assetTags: RenderAssetTags = {}): string {
   const copy = LANDING_COPY[locale]
-  const canonicalPath = locale === 'zh-CN' ? '/' : '/en'
+  const pricingHref = locale === 'zh-CN' ? '/pricing' : '/en/pricing'
+  const shellOpts = {
+    locale,
+    activeNav: 'home' as const,
+    switchLangHref: copy.nav.switchLangHref,
+    inPageAnchors: true,
+    assetTags,
+  }
 
   return `
-    <a class="skip-link" href="#main-content">${escapeHtml(copy.skipToMain)}</a>
-    <header class="site-header">
-      <div class="container header-inner">
-        <a class="brand-link" href="${canonicalPath}" aria-label="${escapeHtml(copy.brandLabel)}">
-          ${brandMarkSvg('pa-nav-bg')}
-          <span class="brand-text">
-            <strong>Pixels<span class="brand-accent">AI</span></strong>
-            <span class="brand-sub">${locale === 'zh-CN' ? 'AIGC 工作台' : 'Workbench'}</span>
-          </span>
-        </a>
-        <nav class="header-nav" aria-label="${locale === 'zh-CN' ? '主导航' : 'Primary navigation'}">
-          <a href="#capabilities">${escapeHtml(copy.nav.capabilities)}</a>
-          <a href="#models">${escapeHtml(copy.nav.models)}</a>
-          <a href="#credits">${escapeHtml(copy.nav.credits)}</a>
-          <a href="#faq">${escapeHtml(copy.nav.faq)}</a>
-          <a href="/about">${escapeHtml(copy.nav.about)}</a>
-        </nav>
-        <div class="header-actions">
-          <a class="icon-pill lang-switch" href="${copy.nav.switchLangHref}" data-lang-switch="${copy.nav.switchLangTargetLocale}">${escapeHtml(copy.nav.switchLangLabel)}</a>
-          <button
-            type="button"
-            class="icon-btn theme-toggle"
-            data-theme-toggle
-            data-label-light="${escapeHtml(copy.nav.themeToggleToLight)}"
-            data-label-dark="${escapeHtml(copy.nav.themeToggleToDark)}"
-            aria-label="${escapeHtml(copy.nav.themeToggleToLight)}"
-            title="${escapeHtml(copy.nav.themeToggleToLight)}"
-          >${sunIconSvg()}${moonIconSvg()}</button>
-          <a class="ghost-link" href="/login" data-auth-guest-only>${escapeHtml(copy.nav.login)}</a>
-          <a
-            class="btn-primary header-cta"
-            href="/register"
-            data-auth-cta
-            data-guest-href="/register"
-            data-guest-label="${escapeHtml(copy.nav.ctaGuest)}"
-            data-authed-href="/dashboard"
-            data-authed-label="${escapeHtml(copy.nav.ctaAuthed)}"
-          >${escapeHtml(copy.nav.ctaGuest)}</a>
-          <button
-            type="button"
-            class="icon-btn mobile-menu-btn"
-            data-mobile-menu-toggle
-            aria-expanded="false"
-            aria-controls="mobile-nav-drawer"
-            aria-label="${escapeHtml(copy.nav.mobileMenuOpen)}"
-            data-label-open="${escapeHtml(copy.nav.mobileMenuOpen)}"
-            data-label-close="${escapeHtml(copy.nav.mobileMenuClose)}"
-          >${menuIconSvg()}</button>
-        </div>
-      </div>
-      <div class="mobile-nav-drawer" id="mobile-nav-drawer" hidden>
-        <nav class="container mobile-nav-list" aria-label="${locale === 'zh-CN' ? '移动端导航' : 'Mobile navigation'}">
-          <a href="#capabilities">${escapeHtml(copy.nav.capabilities)}</a>
-          <a href="#models">${escapeHtml(copy.nav.models)}</a>
-          <a href="#credits">${escapeHtml(copy.nav.credits)}</a>
-          <a href="#faq">${escapeHtml(copy.nav.faq)}</a>
-          <a href="/about">${escapeHtml(copy.nav.about)}</a>
-          <a href="${copy.nav.switchLangHref}" data-lang-switch="${copy.nav.switchLangTargetLocale}">${escapeHtml(copy.nav.switchLangLabel)}</a>
-          <a href="/login" data-auth-guest-only>${escapeHtml(copy.nav.login)}</a>
-        </nav>
-      </div>
-    </header>
+    ${renderSiteHeader(shellOpts)}
 
     <main id="main-content" tabindex="-1">
       <section class="hero-section">
@@ -540,7 +522,7 @@ export function renderLandingBody(locale: MarketingLocale, assetTags: RenderAsse
                 data-authed-href="/dashboard"
                 data-authed-label="${escapeHtml(copy.hero.primaryCtaAuthed)}"
               ><span>${escapeHtml(copy.hero.primaryCtaGuest)}</span>${arrowRightSvg()}</a>
-              <a class="btn-secondary btn-lg" href="#models">${escapeHtml(copy.hero.secondaryCta)}</a>
+              <a class="btn-secondary btn-lg" href="${pricingHref}">${escapeHtml(copy.hero.secondaryCta)}</a>
             </div>
             <ul class="hero-guarantees">
               ${copy.hero.guarantees.map(item => `<li>${checkCircleSvg()}<span>${escapeHtml(item)}</span></li>`).join('')}
@@ -580,6 +562,8 @@ export function renderLandingBody(locale: MarketingLocale, assetTags: RenderAsse
           </div>
         </div>
       </section>
+
+      ${renderShowcaseSection(locale, copy)}
 
       <section class="section-band" id="capabilities">
         <div class="container">
@@ -702,39 +686,14 @@ export function renderLandingBody(locale: MarketingLocale, assetTags: RenderAsse
               data-authed-href="/dashboard"
               data-authed-label="${escapeHtml(copy.bottomCta.primaryAuthed)}"
             >${escapeHtml(copy.bottomCta.primaryGuest)}</a>
+            <a class="btn-secondary btn-lg" href="${pricingHref}">${escapeHtml(copy.hero.secondaryCta)}</a>
             <a class="btn-secondary btn-lg" href="/login" data-auth-guest-only>${escapeHtml(copy.bottomCta.secondary)}</a>
           </div>
         </div>
       </section>
     </main>
 
-    <footer class="site-footer">
-      <div class="container footer-grid">
-        <div class="footer-brand">
-          <a class="brand-link" href="${canonicalPath}">
-            ${brandMarkSvg('pa-foot-bg')}
-            <span class="brand-text">
-              <strong>Pixels<span class="brand-accent">AI</span></strong>
-              <span class="brand-sub">${locale === 'zh-CN' ? 'AIGC 工作台' : 'Workbench'}</span>
-            </span>
-          </a>
-          <p>${escapeHtml(copy.footer.summary)}</p>
-        </div>
-        ${copy.footer.columns.map(col => `
-          <div class="footer-col">
-            <h3>${escapeHtml(col.heading)}</h3>
-            <ul>
-              ${col.links.map(link => `<li><a href="${escapeHtml(link.href)}"${link.targetLocale ? ` data-lang-switch="${link.targetLocale}"` : ''}>${escapeHtml(link.label)}</a></li>`).join('')}
-            </ul>
-          </div>
-        `).join('')}
-      </div>
-      <div class="container footer-bottom">
-        <span>${escapeHtml(copy.footer.copyright)}</span>
-        <span class="tabular-num">${CANONICAL_ORIGIN}</span>
-      </div>
-    </footer>
-    ${assetTags.bodyEndTags ?? ''}`.trim()
+    ${renderSiteFooter(shellOpts)}`.trim()
 }
 
 export function renderNotFoundHead(assetTags: RenderAssetTags = {}): string {
@@ -770,12 +729,14 @@ export function renderNotFoundBody(assetTags: RenderAssetTags = {}): string {
       <div class="container not-found-box">
         <p class="not-found-code tabular-num">404</p>
         <h1>页面未找到 · Page Not Found</h1>
-        <p class="not-found-desc">你访问的地址不存在或已迁移。工作台入口已迁至 <code>/dashboard</code>，公开介绍页位于首页与 <code>/en</code>。</p>
-        <p class="not-found-desc">The requested page does not exist or has moved. Visit the homepage or open your workbench directly.</p>
+        <p class="not-found-desc">你访问的地址不存在或已迁移。工作台入口位于 <code>/dashboard</code>，计费说明位于 <code>/pricing</code>，帮助中心位于 <code>/help</code>。</p>
+        <p class="not-found-desc">The requested page does not exist or has moved. Visit the homepage, pricing, help center, or open your workbench directly.</p>
         <div class="not-found-actions">
           <a class="btn-primary btn-lg" href="/">返回中文首页</a>
           <a class="btn-secondary btn-lg" href="/en">English Home</a>
-          <a class="btn-secondary btn-lg" href="/dashboard">进入工作台 / Workbench</a>
+          <a class="btn-secondary btn-lg" href="/pricing">计费与积分</a>
+          <a class="btn-secondary btn-lg" href="/help">帮助中心</a>
+          <a class="btn-secondary btn-lg" href="/dashboard">进入工作台</a>
         </div>
       </div>
     </main>

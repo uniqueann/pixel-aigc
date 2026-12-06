@@ -4,7 +4,11 @@ export type MarketingLocale = 'zh-CN' | 'en'
 
 export const CANONICAL_ORIGIN = 'https://aigc.pixelsai.app'
 export const GOOGLE_SITE_VERIFICATION = 'XI55njDX2gu9wrLq5PrFZczEwzv1jG_eaftykFcm1Zs'
-export const OG_IMAGE_URL = `${CANONICAL_ORIGIN}/brand/icon-512.png`
+export const OG_IMAGE_URLS: Record<MarketingLocale, string> = {
+  'zh-CN': `${CANONICAL_ORIGIN}/brand/og-zh.png`,
+  en: `${CANONICAL_ORIGIN}/brand/og-en.png`,
+}
+export const OG_IMAGE_URL = OG_IMAGE_URLS['zh-CN']
 
 export interface CapabilityItem {
   id: string
@@ -119,6 +123,27 @@ export interface LandingLocaleCopy {
     lead: string
     items: CapabilityItem[]
   }
+  showcaseSection: {
+    title: string
+    lead: string
+    disclaimer: string
+    studioTitle: string
+    studioCaption: string
+    studioBeforeLabel: string
+    studioAfterLabel: string
+    studioSliderAria: string
+    cutoutTitle: string
+    cutoutCaption: string
+    cutoutBeforeLabel: string
+    cutoutAfterLabel: string
+    cutoutSliderAria: string
+    suiteTitle: string
+    suiteLead: string
+    suiteSlots: Array<{ code: string; label: string }>
+    suitePhotos: Array<{ src: string; badge: string; alt: string }>
+    pricingLinkLabel: string
+    guideLinkLabel: string
+  }
   modelsSection: {
     title: string
     lead: string
@@ -218,7 +243,7 @@ export const LANDING_COPY: Record<MarketingLocale, LandingLocaleCopy> = {
       lead: '把商品精修、7 槽位电商套图、自由画布与视频复刻、批量抠图水印以及 8 语种外贸邮件装进同一间工作室。提交前明示积分，未出图自动退回。',
       primaryCtaGuest: '免费开始',
       primaryCtaAuthed: '进入工作台',
-      secondaryCta: '查看模型与积分',
+      secondaryCta: '查看积分与试算',
       guarantees: [
         `注册即赠 ${MARKETING_CATALOG.initialCredits} 积分`,
         `抠图每月 ${MARKETING_CATALOG.bgRemoveMonthlyFree} 张免费`,
@@ -369,6 +394,39 @@ export const LANDING_COPY: Record<MarketingLocale, LandingLocaleCopy> = {
           footnote: 'DeepSeek Flash 1 积分 · V4 Pro / Gemini 3.8 Flash 3 积分',
         },
       ],
+    },
+    showcaseSection: {
+      title: '工作室真实对比示例',
+      lead: '拖动滑块或使用键盘左右方向键，直接检验重打光换景与批量透明抠图的细节保留效果。',
+      disclaimer: '以下展示均为无第三方品牌标识的商品创作示例效果',
+      studioTitle: '图片工作站 · 棚拍重打光与换景',
+      studioCaption: '普通木桌实拍原图 → 浅灰洞石棚拍重打光，完整保留磨砂瓶身结构与泵头轮廓',
+      studioBeforeLabel: '原图 · 示例',
+      studioAfterLabel: '棚拍效果 · 示例',
+      studioSliderAria: '拖动对比原图与棚拍重打光效果',
+      cutoutTitle: '批量智能抠图 · 每月前 20 张免费',
+      cutoutCaption: '复杂厨房背景实拍 → 精准透明底分离，支持本地切换透明 PNG 与纯色背景（0 积分）',
+      cutoutBeforeLabel: '原图 · 示例',
+      cutoutAfterLabel: '透明抠图 · 示例',
+      cutoutSliderAria: '拖动对比原图与智能抠图透明背景效果',
+      suiteTitle: '电商套图工作台 · 同款商品 7 槽位结构化出图',
+      suiteLead: '一次上传主体图与规格，统一规划主图白底、场景图、细节特写与规格标注图层，Amazon 合规预检与 ZIP 导出均为 0 积分。',
+      suiteSlots: [
+        { code: '01', label: '主图白底' },
+        { code: '02', label: '场景图' },
+        { code: '03', label: '副图视角' },
+        { code: '04', label: '核心卖点' },
+        { code: '05', label: '尺寸标注' },
+        { code: '06', label: '材质细节' },
+        { code: '07', label: '使用示例' },
+      ],
+      suitePhotos: [
+        { src: '/brand/showcase/suite-main.webp', badge: '01 主图白底 · 示例', alt: '纯白底无品牌磨砂琥珀玻璃滴管精华瓶电商主图示例' },
+        { src: '/brand/showcase/suite-scene.webp', badge: '02 场景图 · 示例', alt: '浅色洗漱台自然光场景下的琥珀玻璃精华瓶示例' },
+        { src: '/brand/showcase/suite-detail.webp', badge: '06 材质细节 · 示例', alt: '磨砂琥珀玻璃瓶肩部与哑光罗纹泵头微距特写示例' },
+      ],
+      pricingLinkLabel: '查看完整积分单价与试算',
+      guideLinkLabel: '阅读电商套图指南',
     },
     modelsSection: {
       title: '真实模型矩阵与积分单价',
@@ -540,7 +598,7 @@ export const LANDING_COPY: Record<MarketingLocale, LandingLocaleCopy> = {
       lead: 'Product photo retouching, 7-slot marketplace suites, infinite Free Canvas with video replication, batch cutout/watermark utilities, and an 8-language email assistant in one studio. Credit costs are shown upfront and refunded automatically on failures.',
       primaryCtaGuest: 'Get Started',
       primaryCtaAuthed: 'Open Workbench',
-      secondaryCta: 'Explore Models & Credits',
+      secondaryCta: 'View Pricing & Calculator',
       guarantees: [
         `${MARKETING_CATALOG.initialCredits} free credits on signup`,
         `${MARKETING_CATALOG.bgRemoveMonthlyFree} free cutouts / month`,
@@ -691,6 +749,39 @@ export const LANDING_COPY: Record<MarketingLocale, LandingLocaleCopy> = {
           footnote: 'DeepSeek Flash 1 cr · DeepSeek V4 Pro & Gemini 3.8 Flash 3 cr',
         },
       ],
+    },
+    showcaseSection: {
+      title: 'Studio Before & After Examples',
+      lead: 'Drag the comparison handle or press Left/Right arrow keys to inspect relighting fidelity and transparent cutout precision.',
+      disclaimer: 'All showcase visuals are unbranded example product outputs',
+      studioTitle: 'Image Studio · Directional Relight & Scene Swap',
+      studioCaption: 'Casual wooden table snapshot → light-stone travertine studio relight while preserving frosted glass & cap details',
+      studioBeforeLabel: 'Original · Example',
+      studioAfterLabel: 'Studio Relight · Example',
+      studioSliderAria: 'Compare original snapshot and studio relighted output',
+      cutoutTitle: 'Batch Background Removal · 20 Free / Month',
+      cutoutCaption: 'Warm kitchen counter scene → crisp transparent PNG cutout with 0-credit local solid-color switching',
+      cutoutBeforeLabel: 'Original · Example',
+      cutoutAfterLabel: 'Transparent Cutout · Example',
+      cutoutSliderAria: 'Compare original photo and transparent cutout result',
+      suiteTitle: 'E-Commerce Suite · 7-Slot Product Visual System',
+      suiteLead: 'Upload one product photo and confirmed specs to plan Main White, Lifestyle, Secondary, Feature, Dimensions, Detail, and In-Use slots — precheck & ZIP export cost 0 credits.',
+      suiteSlots: [
+        { code: '01', label: 'Main White' },
+        { code: '02', label: 'Lifestyle' },
+        { code: '03', label: 'Secondary' },
+        { code: '04', label: 'Features' },
+        { code: '05', label: 'Dimensions' },
+        { code: '06', label: 'Details' },
+        { code: '07', label: 'In Use' },
+      ],
+      suitePhotos: [
+        { src: '/brand/showcase/suite-main.webp', badge: '01 Main White · Example', alt: 'Pure white background unbranded frosted amber serum bottle example' },
+        { src: '/brand/showcase/suite-scene.webp', badge: '02 Lifestyle · Example', alt: 'Minimal sunlit bathroom vanity tray lifestyle scene example' },
+        { src: '/brand/showcase/suite-detail.webp', badge: '06 Details · Example', alt: 'Macro close-up of matte ribbed pump collar and frosted glass shoulder example' },
+      ],
+      pricingLinkLabel: 'Explore Pricing & Credit Calculator',
+      guideLinkLabel: 'Read E-Commerce Suite Guide',
     },
     modelsSection: {
       title: 'Live Model Directory & Per-Run Credits',
