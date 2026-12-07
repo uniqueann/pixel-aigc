@@ -26,6 +26,9 @@ describe('公开帮助中心 Markdown 渲染器', () => {
       '',
       '> Callout tip with [Pricing](/pricing)',
       '',
+      '- [Try Local](/try)',
+      '- [Features](/features/ecommerce-suite)',
+      '',
       '### Sub Detail',
       '',
       '| Col A | Col B |',
@@ -46,6 +49,8 @@ describe('公开帮助中心 Markdown 渲染器', () => {
     ])
     expect(parsed.html).toContain('href="/en/help/credits"')
     expect(parsed.html).toContain('href="/en/pricing"')
+    expect(parsed.html).toContain('href="/en/try"')
+    expect(parsed.html).toContain('href="/en/features/ecommerce-suite"')
     expect(parsed.html).toContain('target="_blank" rel="noopener noreferrer"')
     expect(parsed.html).toContain('<blockquote class="help-callout">')
     expect(parsed.html).toContain('<table class="help-table">')
@@ -143,5 +148,11 @@ describe('P1 公开双语帮助中心全量 22 页静态生成与文档纠偏', 
     expect(zhCredits).toContain('Nano Banana 2.1')
     expect(zhCredits).toContain('MiniMax H3')
     expect(zhCredits).toContain('DeepSeek Flash')
+    expect(zhCredits).toContain('href="/features"')
+    expect(zhCredits).toContain('href="/try"')
+
+    const enCanvas = renderHelpArticleDocument('en', docs.en, docs.en.articles.find(a => a.slug === 'canvas')!)
+    expect(enCanvas).toContain('href="/en/features/free-canvas"')
+    expect(enCanvas).toContain('href="/en/features/video-replication"')
   })
 })

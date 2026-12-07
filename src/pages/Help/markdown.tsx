@@ -5,7 +5,7 @@ import { Link as RouterLink, useInRouterContext } from 'react-router-dom'
 const { Title, Paragraph, Text, Link: TypographyLink } = Typography
 
 // Only SPA routes defined in src/router/index.tsx should stay inside client-side Router navigation.
-// Public marketing/pricing routes (/pricing, /en/pricing, /en/help/*) are separate HTML entries.
+// Public marketing/feature/try/pricing routes (/features/*, /try, /en/try, /pricing, /en/pricing, /en/help/*) are separate HTML entries.
 const WORKBENCH_ROUTE_RE = /^\/(?:dashboard|email|ecommerce|image-workstation|toolbox|canvas|assets|help)(?:\/|[?#]|$)/
 
 function HelpLink({ href, children }: { href: string; children: ReactNode }) {

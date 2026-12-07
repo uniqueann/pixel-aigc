@@ -80,8 +80,13 @@ describe('公开落地页静态生成、视觉升级与内容合规', () => {
 
     const expectedPricingHref = locale === 'zh-CN' ? '/pricing' : '/en/pricing'
     const expectedHelpHref = locale === 'zh-CN' ? '/help' : '/en/help'
+    const expectedFeaturesHref = locale === 'zh-CN' ? '/features' : '/en/features'
+    const expectedTryHref = locale === 'zh-CN' ? '/try' : '/en/try'
     expect(html).toContain(`href="${expectedPricingHref}"`)
     expect(html).toContain(`href="${expectedHelpHref}"`)
+    expect(html).toContain(`href="${expectedFeaturesHref}"`)
+    expect(html).toContain(`href="${expectedTryHref}"`)
+    expect(html).toContain(`href="${expectedFeaturesHref}/video-replication"`)
   })
 
   it.each(['zh-CN', 'en'] as const)('%s 页面从 shared 目录渲染真实模型且不含禁止内容', (locale) => {

@@ -1,6 +1,6 @@
 # PixelsAI 设计系统规范 (`DESIGN.md`)
 
-本文件沉淀 **AIGC 工作台 · PixelsAI**（官方规范域名 `https://aigc.pixelsai.app`）在公开官网（`/`、`/en`）、透明计费页（`/pricing`、`/en/pricing`）、公开帮助中心（`/help`、`/en/help` 及全量文章页）、产品/隐私页（`/about`、`/privacy`）与内部创作工作台（`/dashboard`、`/image-workstation`、`/ecommerce`、`/toolbox`、`/canvas`、`/email`、`/assets`）之间统一的设计 token、视觉语言、字体边界与工程隔离红线。
+本文件沉淀 **AIGC 工作台 · PixelsAI**（官方规范域名 `https://aigc.pixelsai.app`）在公开官网（`/`、`/en`）、垂直场景专题矩阵（`/features`、`/en/features` 及 12 篇中英文场景页）、免登录纯本地试玩台（`/try`、`/en/try`）、透明计费页（`/pricing`、`/en/pricing`）、公开帮助中心（`/help`、`/en/help` 及全量文章页）、产品/隐私页（`/about`、`/privacy`）与内部创作工作台（`/dashboard`、`/image-workstation`、`/ecommerce`、`/toolbox`、`/canvas`、`/email`、`/assets`）之间统一的设计 token、视觉语言、字体边界与工程隔离红线。
 
 ---
 
@@ -80,7 +80,7 @@
   - 正文阅读：`15px`（帮助正文 `15.5px` / 行高 `1.78`，段落行宽 `68ch`–`74ch`）
 - **字体加载禁令（强制）**：
   - **`public/fonts/NotoSansSC.woff2`（7.61 MB）与 `public/fonts/NotoSans.woff2`（714 KB）仅限工作台内部电商套图画布文字渲染与成品合成导出时按需加载。**
-  - **严禁**在任何公开页面（`/`、`/en`、`/pricing`、`/en/pricing`、`/help*`、`/en/help*`、`/about`、`/privacy`、`/local-export`、`/404`）引用、预加载（`<link rel="preload">`）或 `@font-face` 引入上述大字体文件。
+  - **严禁**在任何公开页面（`/`、`/en`、`/features*`、`/en/features*`、`/try`、`/en/try`、`/pricing`、`/en/pricing`、`/help*`、`/en/help*`、`/about`、`/privacy`、`/local-export`、`/404`）引用、预加载（`<link rel="preload">`）或 `@font-face` 引入上述大字体文件。
 
 ---
 
@@ -125,7 +125,7 @@
 
 ## 7. 架构隔离与内容合规红线
 
-1. **轻量入口红线**：全部公开静态页（`/`、`/en`、`/pricing`、`/en/pricing`、`/help`、`/en/help` 及 20 篇帮助文章）统一由 `src/marketing/*` 在 Vite 构建期静态预渲染，公共客户端入口 `src/marketing/main.ts` 的 **gzip 体积必须严格 `< 50 KB`**。
+1. **轻量入口红线**：全部 44 个公开静态页（`/`、`/en`、`/features*`、`/en/features*`、`/try`、`/en/try`、`/pricing`、`/en/pricing`、`/help`、`/en/help`、20 篇帮助文章及 `/about`、`/privacy`）统一由 `src/marketing/*` 在 Vite 构建期静态预渲染，共享营销入口 JS（`main` + 共享块）以及 `/try` 独立本地工具脚本各自的 **gzip 体积必须严格 `< 50 KB`**，且非 `/try` 页面不加载 `/try` 工具脚本。
 2. **禁止重型依赖污染**：公开页 JS 严禁打包 `antd`、`fabric`、`@supabase/supabase-js`、`papaparse` 或 `zod`。向客户端交互（如 `/pricing` 积分试算器）传递 `shared/*` 目录数据时，仅允许在构建期序列化为静态 `<script id="pricing-calc-data" type="application/json">` 注入 HTML，严禁前端运行时直接引用带 `zod` schema 的服务端共享模块。
 3. **单一数据源（Single Source of Truth）**：所有公开模型名、分辨率、参考图上限、视频时长档位与积分单价必须从 `shared/image-models.ts`、`shared/video-models.ts`、`shared/video-replication.ts`、`shared/email-models.ts`、`shared/billing.ts`、`shared/outpaint.ts` 与 `shared/ecommerce-suite.ts` 派生，禁止手写漂移数字。
 4. **宣传禁区**：公开页面严禁出现未对外开放的美元充值包标价（`$2.99` / `$6.99` / `$19.99`）或在线充值按钮，严禁编造订阅套餐、团队共享钱包、多人协作或虚假客户数据。

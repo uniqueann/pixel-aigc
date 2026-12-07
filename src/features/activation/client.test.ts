@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { ATTRIBUTION_STORAGE_KEY, ATTRIBUTION_TTL_MS } from '@shared/attribution'
 import { useUserStore, type AccountContext } from '@/store/useUserStore'
 import { acknowledgeWelcome, flushUploadEvent, readLocalWelcome, saveWelcomeState, trackFirstUpload, uploadToolForPath } from './client'
 const mocks = vi.hoisted(() => ({ request: vi.fn() }))
@@ -80,5 +81,57 @@ describe('首次上传与欢迎状态', () => {
     expect(uploadToolForPath('/email', '?mode=single')).toBeUndefined()
     expect(uploadToolForPath('/help/repaint', '')).toBeUndefined()
     expect(uploadToolForPath('/toolbox/unknown', '')).toBeUndefined()
+  })
+  it('携带有效本地归因时附带上传，过期或损坏归因自动忽略并保留向下兼容', async () => {
+    const now = Date.now()
+    localStorage.setItem(ATTRIBUTION_STORAGE_KEY, JSON.stringify({
+      utmSource: 'google',
+      utmCampaign: 'p2_test',
+      landingPath: '/try',
+      usedLocalTrial: true,
+      lastCta: 'try-export-register',
+      recordedAt: now - 1000,
+      updatedAt: now - 1000,
+    }))
+    trackFirstUpload(owner, 'bg-remove')
+    await vi.waitFor(() => expect(mocks.request).toHaveBeenCalledTimes(1))
+    expect(mocks.request.mock.calls[0][2]).toEqual({
+      event: 'first_upload',
+      tool: 'bg-remove',
+      attribution: {
+        utmSource: 'google',
+        utmCampaign: 'p2_test',
+        landingPath: '/try',
+        usedLocalTrial: true,
+        lastCta: 'try-export-register',
+      },
+    })
+
+    owner = crypto.randomUUID()
+    useUserStore.setState({ userId: owner, account: { userId: owner, welcome: { ...welcome } } as AccountContext })
+    localStorage.setItem(ATTRIBUTION_STORAGE_KEY, JSON.stringify({
+      utmSource: 'google',
+      recordedAt: now - ATTRIBUTION_TTL_MS - 5000,
+      updatedAt: now - ATTRIBUTION_TTL_MS - 5000,
+    }))
+    trackFirstUpload(owner, 'repaint')
+    await vi.waitFor(() => expect(mocks.request).toHaveBeenCalledTimes(2))
+    expect(mocks.request.mock.calls[1][2]).toEqual({ event: 'first_upload', tool: 'repaint' })
+
+    // Even when browser policy throws on window.localStorage getter itself, first_upload still submits cleanly
+    owner = crypto.randomUUID()
+    useUserStore.setState({ userId: owner, account: { userId: owner, welcome: { ...welcome } } as AccountContext })
+    const origStorageDesc = Object.getOwnPropertyDescriptor(window, 'localStorage')
+    Object.defineProperty(window, 'localStorage', {
+      configurable: true,
+      get() { throw new DOMException('SecurityError', 'SecurityError') },
+    })
+    try {
+      trackFirstUpload(owner, 'watermark')
+      await vi.waitFor(() => expect(mocks.request).toHaveBeenCalledTimes(3))
+      expect(mocks.request.mock.calls[2][2]).toEqual({ event: 'first_upload', tool: 'watermark' })
+    } finally {
+      if (origStorageDesc) Object.defineProperty(window, 'localStorage', origStorageDesc)
+    }
   })
 })
