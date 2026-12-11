@@ -26,7 +26,7 @@ export default function VideoPoster({ posterKey, videoKey, ownerId, retentionExp
   const mediaKey = posterKey ?? (variant === 'cover' && visible ? videoKey : undefined)
 
   useEffect(() => {
-    if (visible || variant !== 'cover' || !videoKey) return
+    if (variant !== 'cover' || !videoKey || posterKey || visible) return
     const target = anchorRef.current?.closest('.assets-cover') ?? anchorRef.current
     if (!target || typeof IntersectionObserver !== 'function') { setVisible(true); return }
     const observer = new IntersectionObserver(entries => {
@@ -34,7 +34,7 @@ export default function VideoPoster({ posterKey, videoKey, ownerId, retentionExp
     }, { rootMargin: '200px 0px' })
     observer.observe(target)
     return () => observer.disconnect()
-  }, [variant, videoKey, visible])
+  }, [posterKey, variant, videoKey, visible])
 
   useEffect(() => {
     if (!mediaKey || mediaKey === failedKey) return
