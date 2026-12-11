@@ -58,8 +58,11 @@ describe('共用视频播放器', () => {
     expect(signed).toHaveBeenCalledTimes(2)
     await waitFor(() => expect(video.play).toHaveBeenCalledTimes(1))
 
+    // 元数据能加载但媒体数据仍损坏时，重试次数不能在每次 loadedmetadata 后被清零。
+    fireEvent.loadedMetadata(video)
     fireEvent.error(video)
     await screen.findByText('视频播放失败，请重试读取')
+    expect(signed).toHaveBeenCalledTimes(2)
   })
   it('账号切换清空旧源，不读取其他账号的视频', async () => {
     render(<VideoPlayer reference={{ objectKey: 'video-key' }} ownerId={OWNER} />)

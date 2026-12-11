@@ -17,6 +17,7 @@ export default function VideoPlayer({ reference, ownerId }: { reference: OwnedVi
   const playingRef = useRef(false)
   const resumeRef = useRef(false)
   const { objectKey, retentionExpiresAt } = reference
+  useEffect(() => { autoRetryRef.current = 0 }, [objectKey])
   useEffect(() => {
     const controller = new AbortController()
     const element = video.current
@@ -67,6 +68,6 @@ export default function VideoPlayer({ reference, ownerId }: { reference: OwnedVi
     {error && <div role="alert">{error}<Button onClick={() => { autoRetryRef.current = 0; setAttempt(value => value + 1) }}>{t('actions.retryLoad')}</Button></div>}
     <video ref={video} src={source?.url} controls playsInline preload="metadata" aria-label={t('preview.videoPreviewAria')}
       onPlay={() => { playingRef.current = true }} onPause={() => { playingRef.current = false }}
-      onLoadedMetadata={() => { autoRetryRef.current = 0 }} onError={onError} style={{ maxWidth: '80vw', maxHeight: '75vh' }} />
+      onPlaying={() => { autoRetryRef.current = 0 }} onError={onError} style={{ maxWidth: '80vw', maxHeight: '75vh' }} />
   </div>
 }
