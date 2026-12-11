@@ -330,7 +330,7 @@ export default function DerivedGenerationPanel({
             </CreditActionButton>
           </span>
         </Tooltip>
-        <CreditSettlementHint quote={quote} />
+        <CreditSettlementHint quote={quote} video={imageToVideo} />
         {!imageToVideo && <CreditBalanceNotice quote={quote} />}
       </div>}
     </aside>

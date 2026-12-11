@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { MINIMAX_H3_VIDEO_MODEL, SEEDANCE_VIDEO_MODEL, videoModelCredits } from '@shared/video-models'
+import { HAPPY_WAN_VIDEO_MODEL, MINIMAX_H3_VIDEO_MODEL, SEEDANCE_VIDEO_MODEL, videoModelCredits } from '@shared/video-models'
 import { selectedCanvasVideoModel, videoModelIdForDraft, videoRetryParametersSupported } from './videoParameters'
 describe('视频模型选择与原始报价', () => {
-  const models = [{ ...SEEDANCE_VIDEO_MODEL, available: false }, { ...MINIMAX_H3_VIDEO_MODEL, available: true }]
+  const models = [{ ...SEEDANCE_VIDEO_MODEL, available: false }, { ...MINIMAX_H3_VIDEO_MODEL, available: true }, { ...HAPPY_WAN_VIDEO_MODEL, available: true }]
   it('新文生和图生视频默认 H3，图生未开放时不选择 H3', () => {
     expect(selectedCanvasVideoModel(models, 'text_to_video')?.id).toBe('minimax-h3')
     expect(selectedCanvasVideoModel(models, 'image_to_video')?.id).toBe('minimax-h3')
@@ -24,5 +24,17 @@ describe('视频模型选择与原始报价', () => {
     expect(videoModelCredits(MINIMAX_H3_VIDEO_MODEL, '2k', 10)).toBe(160)
     expect(videoModelCredits(MINIMAX_H3_VIDEO_MODEL, '720p', 5)).toBeUndefined()
     expect(videoModelCredits({ ...MINIMAX_H3_VIDEO_MODEL, pricing: { ...MINIMAX_H3_VIDEO_MODEL.pricing, creditsByResolution: { '768p': { 5: 50, 10: 100 } } } }, '2k', 5)).toBeUndefined()
+  })
+  it('HappyWan 共存时新草稿仍优先 H3，选中后不静默切换供应商', () => {
+    expect(selectedCanvasVideoModel(models, 'text_to_video')).toMatchObject({ id: 'minimax-h3', provider: 'ai-gateway' })
+    expect(selectedCanvasVideoModel(models, 'image_to_video')).toMatchObject({ id: 'minimax-h3', provider: 'ai-gateway' })
+    expect(selectedCanvasVideoModel(models, 'text_to_video', 'happy-wan')).toMatchObject({ id: 'happy-wan', provider: 'fal' })
+    expect(selectedCanvasVideoModel([{ ...HAPPY_WAN_VIDEO_MODEL, available: false }], 'text_to_video', 'happy-wan'))
+      .toMatchObject({ id: 'happy-wan', available: false })
+    expect(videoModelCredits(HAPPY_WAN_VIDEO_MODEL, '720p', 5)).toBe(60)
+    expect(videoModelCredits(HAPPY_WAN_VIDEO_MODEL, '720p', 10)).toBe(120)
+    expect(videoModelCredits(HAPPY_WAN_VIDEO_MODEL, '1080p', 5)).toBe(120)
+    expect(videoModelCredits(HAPPY_WAN_VIDEO_MODEL, '1080p', 10)).toBe(240)
+    expect(videoModelCredits(HAPPY_WAN_VIDEO_MODEL, '768p', 5)).toBeUndefined()
   })
 })

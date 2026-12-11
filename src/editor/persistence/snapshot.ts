@@ -1,3 +1,4 @@
+import { VIDEO_RESOLUTIONS } from '@shared/video-models'
 import { VIDEO_REPLICATION_RATIOS } from '@shared/video-replication'
 import { assetPlaceholder } from '@/cloud/assets'
 import { deserializeCommand, type SerializedEditorCommand } from '@/editor/commands'
@@ -148,7 +149,7 @@ export function parseSnapshot(input: unknown): ProjectSnapshot {
       if ((typeof draft.count !== 'number' || ![1, 2, 3, 4].includes(draft.count)) || (typeof draft.durationSeconds !== 'number' || ![5, 10].includes(draft.durationSeconds))) throw new Error(i18n.t('canvas:snapshot.errors.invalidGenerationDraftParams'))
       if (draft.modelProfileId !== undefined) string(draft.modelProfileId)
       if (draft.resolution !== undefined && !(mode === 'text-to-video' ? ['720p'] : ['1k', '2k', '4k']).includes(String(draft.resolution))) throw new Error(i18n.t('canvas:snapshot.errors.invalidGenerationDraftResolution'))
-      if ('videoResolution' in draft && draft.videoResolution !== undefined && (mode !== 'text-to-video' || !['720p', '768p', '2k'].includes(String(draft.videoResolution)))) throw new Error(i18n.t('canvas:snapshot.errors.invalidVideoDraftResolution'))
+      if ('videoResolution' in draft && draft.videoResolution !== undefined && (mode !== 'text-to-video' || !(VIDEO_RESOLUTIONS as readonly string[]).includes(String(draft.videoResolution)))) throw new Error(i18n.t('canvas:snapshot.errors.invalidVideoDraftResolution'))
       if (draft.generateAudio !== undefined && typeof draft.generateAudio !== 'boolean') throw new Error(i18n.t('canvas:snapshot.errors.invalidVideoAudioSetting'))
       if (draft.enableThinking !== undefined && typeof draft.enableThinking !== 'boolean') throw new Error(i18n.t('canvas:snapshot.errors.invalidAutoExpandSetting'))
     }
@@ -182,7 +183,7 @@ export function parseSnapshot(input: unknown): ProjectSnapshot {
       if ((typeof draft.count !== 'number' || ![1, 2, 3, 4].includes(draft.count)) || (typeof draft.durationSeconds !== 'number' || ![5, 10].includes(draft.durationSeconds))) throw new Error(i18n.t('canvas:snapshot.errors.invalidDerivedParams'))
       if (draft.modelProfileId !== undefined) string(draft.modelProfileId)
       if (draft.resolution !== undefined && !(draft.mode === 'image-to-video' ? ['720p', '1k', '2k', '4k'] : ['1k', '2k', '4k']).includes(String(draft.resolution))) throw new Error(i18n.t('canvas:snapshot.errors.invalidDerivedResolution'))
-      if (draft.videoResolution !== undefined && (draft.mode !== 'image-to-video' || !['720p', '768p', '2k'].includes(String(draft.videoResolution)))) throw new Error(i18n.t('canvas:snapshot.errors.invalidVideoDraftResolution'))
+      if (draft.videoResolution !== undefined && (draft.mode !== 'image-to-video' || !(VIDEO_RESOLUTIONS as readonly string[]).includes(String(draft.videoResolution)))) throw new Error(i18n.t('canvas:snapshot.errors.invalidVideoDraftResolution'))
       if (draft.generateAudio !== undefined && typeof draft.generateAudio !== 'boolean') throw new Error(i18n.t('canvas:snapshot.errors.invalidVideoAudioSetting'))
     }
     for (const [id, record] of Object.entries(value.recoveries)) {
@@ -197,7 +198,10 @@ export function parseSnapshot(input: unknown): ProjectSnapshot {
       const params = record.request.params
       object(params.size); finite(params.size.width, true); finite(params.size.height, true)
       if ((typeof params.count !== 'number' || ![1, 2, 3, 4].includes(params.count))) throw new Error(i18n.t('canvas:snapshot.errors.invalidRecoveryCount'))
-      if (params.resolution !== undefined && !(record.request.capability === Capability.TextToVideo ? ['720p', '768p', '2k'] : ['1k', '2k', '4k']).includes(String(params.resolution))) throw new Error(i18n.t('canvas:snapshot.errors.invalidRecoveryResolution'))
+      const validRecoveryResolution = record.request.capability === Capability.TextToVideo
+        ? (VIDEO_RESOLUTIONS as readonly string[]).includes(String(params.resolution))
+        : ['1k', '2k', '4k'].includes(String(params.resolution))
+      if (params.resolution !== undefined && !validRecoveryResolution) throw new Error(i18n.t('canvas:snapshot.errors.invalidRecoveryResolution'))
       if (params.generateAudio !== undefined && typeof params.generateAudio !== 'boolean') throw new Error(i18n.t('canvas:snapshot.errors.invalidVideoAudioSetting'))
       if (params.enableThinking !== undefined && typeof params.enableThinking !== 'boolean') throw new Error(i18n.t('canvas:snapshot.errors.invalidAutoExpandSetting'))
       if (record.request.capability === Capability.Variation) {

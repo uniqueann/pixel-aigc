@@ -136,6 +136,26 @@ describe('交互式积分试算器纯计算逻辑', () => {
     expect(videoRes.totalCredits).toBe(320)
     expect(videoRes.unitCredits).toBe(160)
 
+    const happyRes = computePricingEstimate(payload, {
+      category: 'video',
+      itemId: 'happy-wan',
+      optionA: '1080p',
+      optionB: '10',
+      quantity: 1,
+    })
+    expect(happyRes.totalCredits).toBe(240)
+    expect(happyRes.unitCredits).toBe(240)
+
+    const happy720 = computePricingEstimate(payload, {
+      category: 'video',
+      itemId: 'happy-wan',
+      optionA: '720p',
+      optionB: '5',
+      quantity: 2,
+    })
+    expect(happy720.totalCredits).toBe(120)
+    expect(happy720.unitCredits).toBe(60)
+
     const emailRes = computePricingEstimate(payload, {
       category: 'email',
       itemId: 'deepseek:deepseek-flash',

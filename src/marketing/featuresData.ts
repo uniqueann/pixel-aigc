@@ -429,26 +429,26 @@ export const FEATURES_DETAIL_COPY: Record<MarketingLocale, Record<FeatureSlug, F
       eyebrow: 'FREE CANVAS · /canvas',
       navLabel: '自由画布与生图生视频',
       cardTitle: '无限自由画布与多模型生图 / 生视频',
-      cardSummary: '在自由画布上整合 6 款图像模型文生图、多图裂变与 Seedance 2.0 fast / MiniMax H3 视频生成，成片保留 30 天。',
-      cardBadge: '6 图像模型 + 2 视频引擎',
+      cardSummary: '在自由画布上整合 6 款图像模型文生图、多图裂变与 Seedance 2.0 fast / MiniMax H3 / HappyWan 视频生成，成片保留 30 天。',
+      cardBadge: '6 图像模型 + 3 视频引擎',
       cardHighlights: ['1280×720 无限扩展画布 + 图层栈', '支持文生视频与图生视频', '视频资产保留 30 天'],
       authedRoute: '/canvas',
       authedCtaLabel: '打开自由画布',
       guestCtaLabel: `注册领 ${MARKETING_CATALOG.initialCredits} 积分体验自由画布`,
       seo: {
-        title: '无限自由画布、多模型文生图与 Seedance / MiniMax 视频生成 · AIGC 工作台 · PixelsAI',
-        description: 'PixelsAI 自由画布把 6 款图像模型文生图、灵感参考裂变、Seedance 2.0 fast 与 MiniMax H3 文生视频/图生视频集成在同一画布中，支持快捷键整理、图层栈管理与 30 天视频资产留存。',
+        title: '无限自由画布、多模型文生图与 Seedance / MiniMax / HappyWan 视频生成 · AIGC 工作台 · PixelsAI',
+        description: 'PixelsAI 自由画布把 6 款图像模型文生图、灵感参考裂变、Seedance 2.0 fast、MiniMax H3 与 HappyWan 文生视频/图生视频集成在同一画布中，支持快捷键整理、图层栈管理与 30 天视频资产留存。',
         ogImageAlt: 'AIGC 工作台 · PixelsAI 自由画布与多模型生图生视频专题',
-        appDescription: '支持自由拖拽排版、6 款模型文生图、Seedance 2.0 fast 与 MiniMax H3 视频生成的在线自由画布工作台。',
+        appDescription: '支持自由拖拽排版、6 款模型文生图、Seedance 2.0 fast、MiniMax H3 与 HappyWan 视频生成的在线自由画布工作台。',
         featureList: [
           '支持拖入图片、⌘D 0 积分复制、对齐参考线、多层叠放与来源虚线溯源',
           '接入 6 款图像模型文生图与 1K / 2K / 4K 画幅选择',
-          '内置 Seedance 2.0 fast（720p）与 MiniMax H3（768p / 2K）文生视频及图生视频',
+          '内置 Seedance 2.0 fast（720p）、MiniMax H3（768p / 2K）与 HappyWan（720p / 1080p）文生视频及图生视频',
         ],
       },
       hero: {
         title: '在一块自由画布上完成概念发散、多图对照与动态视频生成',
-        lead: '从空白画布的提示词灵感卡片起步，并排比较 6 款图像模型产出，再直接选中画布上的任意商品静帧发起 Seedance 2.0 fast 或 MiniMax H3 图生视频。',
+        lead: '从空白画布的提示词灵感卡片起步，并排比较 6 款图像模型产出，再直接选中画布上的任意商品静帧发起 Seedance 2.0 fast、MiniMax H3 或 HappyWan 图生视频。',
         highlights: ['虚线连接生成溯源', '支持多选与图层面板', '视频成品留存 30 天'],
         secondaryLabel: '查看 720p 视频复刻专题',
         secondaryHref: '/features/video-replication',
@@ -456,7 +456,7 @@ export const FEATURES_DETAIL_COPY: Record<MarketingLocale, Record<FeatureSlug, F
       stepsTitle: '自由画布从文生图到视频成品三步曲',
       steps: [
         { step: '01', title: '文生图或从系统/资产库拖入素材', detail: '画幅比例仅影响本次生成输出，工作面始终保留多图并排对比的自由空间。' },
-        { step: '02', title: '筛选节点发起裂变或图生视频', detail: '选中图片直接作为首帧图生成 5 秒或 10 秒视频，Seedance 支持可选音频开关，MiniMax H3 自带原生音频。' },
+        { step: '02', title: '筛选节点发起裂变或图生视频', detail: '选中图片直接作为首帧图生成 5 秒或 10 秒视频，Seedance 与 HappyWan 支持可选音频开关，MiniMax H3 自带原生音频。' },
         { step: '03', title: '在画布与「我的资产」中下载复用', detail: '生成视频在资产库留存 30 天，且可点击「用作复刻参考」直接进入视频复刻流程。' },
       ],
       faqs: [
@@ -466,7 +466,7 @@ export const FEATURES_DETAIL_COPY: Record<MarketingLocale, Record<FeatureSlug, F
         },
         {
           question: '图生视频时画面比例如何确定？',
-          answer: '选择图生视频时以选中的图片节点作为首帧参考并匹配原图比例；MiniMax H3 支持 768p 与 2K 两档输出，Seedance 2.0 fast 输出 720p 并可选开启音频。',
+          answer: '选择图生视频时以选中的图片节点作为首帧参考并匹配原图比例；MiniMax H3 支持 768p 与 2K 两档输出，HappyWan 支持 720p 与 1080p 两档输出，Seedance 2.0 fast 输出 720p 并可选开启音频。',
         },
         {
           question: '如何确保不会因为模型维护影响已提交任务？',
@@ -780,26 +780,26 @@ export const FEATURES_DETAIL_COPY: Record<MarketingLocale, Record<FeatureSlug, F
       eyebrow: 'FREE CANVAS · /canvas',
       navLabel: 'Free Canvas & Video',
       cardTitle: 'Infinite Free Canvas & Multi-Model Generation',
-      cardSummary: 'Combine 6 image models, multi-image variations, and Seedance 2.0 fast / MiniMax H3 video generation on one infinite board with 30-day asset retention.',
-      cardBadge: '6 Image + 2 Video Models',
+      cardSummary: 'Combine 6 image models, multi-image variations, and Seedance 2.0 fast / MiniMax H3 / HappyWan video generation on one infinite board with 30-day asset retention.',
+      cardBadge: '6 Image + 3 Video Models',
       cardHighlights: ['Infinite board + layer stack', 'Text-to-Video & Image-to-Video', 'Videos retained 30 days in My Assets'],
       authedRoute: '/canvas',
       authedCtaLabel: 'Open Free Canvas',
       guestCtaLabel: `Start with ${MARKETING_CATALOG.initialCredits} Credits on Canvas`,
       seo: {
         title: 'Infinite Free Canvas, 6 Image Models & AI Video · PixelsAI',
-        description: 'Organize product assets on PixelsAI Free Canvas, generate 1K/2K/4K images across 6 models, and launch Seedance 2.0 fast (720p) or MiniMax H3 (768p/2K) Text/Image-to-Video jobs with 30-day storage.',
+        description: 'Organize product assets on PixelsAI Free Canvas, generate 1K/2K/4K images across 6 models, and launch Seedance 2.0 fast (720p), MiniMax H3 (768p/2K), or HappyWan (720p/1080p) Text/Image-to-Video jobs with 30-day storage.',
         ogImageAlt: 'PixelsAI Free Canvas & Multi-Model Generation',
-        appDescription: 'Infinite creative canvas combining 6 image generation models with Seedance 2.0 fast and MiniMax H3 video generation.',
+        appDescription: 'Infinite creative canvas combining 6 image generation models with Seedance 2.0 fast, MiniMax H3, and HappyWan video generation.',
         featureList: [
           'Infinite pan/zoom board with alignment guides, ⌘D 0-credit duplication, and layer drawer',
           '6 Text-to-Image models supporting 1K / 2K / 4K outputs and lineage tracing',
-          'Seedance 2.0 fast (720p) & MiniMax H3 (768p / 2K) Text-to-Video and Image-to-Video',
+          'Seedance 2.0 fast (720p), MiniMax H3 (768p / 2K) & HappyWan (720p / 1080p) Text-to-Video and Image-to-Video',
         ],
       },
       hero: {
         title: 'Explore Visual Directions & Launch AI Video on One Infinite Canvas',
-        lead: 'Compare outputs from 6 image models side-by-side, drag in local product photography, and trigger Seedance 2.0 fast or MiniMax H3 video clips straight from any canvas frame.',
+        lead: 'Compare outputs from 6 image models side-by-side, drag in local product photography, and trigger Seedance 2.0 fast, MiniMax H3, or HappyWan video clips straight from any canvas frame.',
         highlights: ['Source-to-output dashed lineage', 'Keyboard & layer management', '30-day My Assets retention'],
         secondaryLabel: 'Explore 720p Video Replication',
         secondaryHref: '/en/features/video-replication',
@@ -807,7 +807,7 @@ export const FEATURES_DETAIL_COPY: Record<MarketingLocale, Record<FeatureSlug, F
       stepsTitle: 'Canvas Creation Workflow',
       steps: [
         { step: '01', title: 'Generate images or drop assets onto the board', detail: 'Aspect ratio choices control only the active generation — the board stays spacious for side-by-side layout.' },
-        { step: '02', title: 'Select any image for Variations or Image-to-Video', detail: 'Use Seedance 2.0 fast (720p, optional audio) or MiniMax H3 (768p/2K, native audio) for 5s or 10s clips.' },
+        { step: '02', title: 'Select any image for Variations or Image-to-Video', detail: 'Use Seedance 2.0 fast (720p, optional audio), MiniMax H3 (768p/2K, native audio), or HappyWan (720p/1080p, optional audio) for 5s or 10s clips.' },
         { step: '03', title: 'Organize layers, export, or reuse for Video Replication', detail: 'Generated videos remain in My Assets for 30 days and can serve directly as replication references.' },
       ],
       faqs: [
@@ -817,7 +817,7 @@ export const FEATURES_DETAIL_COPY: Record<MarketingLocale, Record<FeatureSlug, F
         },
         {
           question: 'How does Image-to-Video handle aspect ratio and audio?',
-          answer: 'Image-to-Video uses your selected canvas image as the opening frame while preserving its ratio. Seedance 2.0 fast offers an optional audio toggle; MiniMax H3 generates native audio.',
+          answer: 'Image-to-Video uses your selected canvas image as the opening frame while preserving its ratio. Seedance 2.0 fast and HappyWan offer an optional audio toggle; MiniMax H3 generates native audio.',
         },
         {
           question: 'What happens if a model is temporarily disabled in the live environment?',
@@ -826,7 +826,7 @@ export const FEATURES_DETAIL_COPY: Record<MarketingLocale, Record<FeatureSlug, F
       ],
       relatedHelp: [
         { slug: 'canvas', label: 'Free Canvas Guide', summary: 'Learn shortcuts, canvas vs output ratio rules, video modes, and replication.' },
-        { slug: 'credits', label: 'Model & Video Credits', summary: 'Review exact 5s/10s rates across 720p, 768p, and 2K video tiers.' },
+        { slug: 'credits', label: 'Model & Video Credits', summary: 'Review exact 5s/10s rates across 720p, 768p, 1080p, and 2K video tiers.' },
       ],
       bottomCta: {
         title: 'Bring image ideation and video clips onto the same canvas',

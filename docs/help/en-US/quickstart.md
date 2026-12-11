@@ -7,7 +7,7 @@ PixelsAI ([https://aigc.pixelsai.app](https://aigc.pixelsai.app)) is an AI visua
 - **[E-commerce Suite](/help/ecommerce-suite)**: Generate standard 7-slot marketplace image sets (pure-white main image, lifestyle scenes, secondary views, feature callouts, dimensions, material details, and in-use shots) with 0-credit layer editing, compliance precheck, and ZIP export.
 - **[Image Studio](/help/workstation)**: 8 dedicated AI photo editing tools — Smart Edit, Relight, Erase, Inpaint, Variations, Fusion, Outpaint, and Retouch.
 - **[Toolbox](/help/toolbox)**: High-frequency utilities — Background Removal (20 free/month), local privacy Watermark (0 credits), Aspect Ratio, plus **Pipeline** chaining Aspect Ratio → Watermark (0 credits).
-- **[Free Canvas](/help/canvas)**: Infinite board combining 6 Text-to-Image models, multi-image variations, Seedance 2.0 fast & MiniMax H3 Text/Image-to-Video, and 720p Video Replication.
+- **[Free Canvas](/help/canvas)**: Infinite board combining 6 Text-to-Image models, multi-image variations, Seedance 2.0 fast / MiniMax H3 / HappyWan Text/Image-to-Video, and 720p Video Replication.
 - **[Email Assistant](/help/email-assistant)**: Platform-managed DeepSeek Flash, DeepSeek V4 Pro, and Gemini 3.8 Flash models across 8 languages, supporting single drafts and CSV batch queues.
 
 ## Create Your First Image in 5 Minutes

@@ -22,6 +22,7 @@ import { videoCallbackUrl } from '../video-providers/seedance/config.js'
 import { videoProviderById, videoModelAvailable } from '../video-providers/registry.js'
 import { VIDEO_MAX_BYTES } from '../video-providers/download.js'
 import { validH3VideoShape } from '../video-providers/ai-gateway/validation.js'
+import { validHappyWanVideoShape } from '../video-providers/fal/validation.js'
 import { probeVideo } from '../video-providers/metadata.js'
 import { VideoProviderError, type VideoProvider } from '../video-providers/types.js'
 
@@ -138,8 +139,9 @@ export async function prepareVideoSource(userId: string, parsed: VideoRequest, r
   const metadata = await sharp(object.bytes, { limitInputPixels: 40_000_000 }).metadata().catch(() => undefined)
   const rotated = metadata?.orientation !== undefined && metadata.orientation >= 5
   const width = (rotated ? metadata?.height : metadata?.width) ?? 0, height = (rotated ? metadata?.width : metadata?.height) ?? 0
-  const h3 = parsed.params.mode === 'image_to_video' && videoModel(parsed.modelProfileId)?.provider === 'ai-gateway'
-  const min = h3 ? 256 : 300, max = h3 ? 5760 : 6000
+  const profile = videoModel(parsed.modelProfileId)
+  const constrained = parsed.params.mode === 'image_to_video' && (profile?.provider === 'ai-gateway' || profile?.provider === 'fal')
+  const min = constrained ? 256 : 300, max = constrained ? 5760 : 6000
   if (!metadata || !['jpeg', 'png', 'webp'].includes(metadata.format ?? '') || (metadata.pages ?? 1) > 1
     || width < min || height < min || width > max || height > max || width / height < .4 || width / height > 2.5) {
     throw new HttpError(400, `请使用静态 JPEG、PNG 或 WebP 图片，每边 ${min}–${max} 像素，宽高比在 0.4–2.5 之间`, 'VIDEO_IMAGE_NOT_SUPPORTED')
@@ -154,7 +156,9 @@ export async function createVideoJobInStore(store: ImageJobStore, user: Pick<Use
   const profile = videoModel(parsed.modelProfileId)
   if (!profile) throw new HttpError(400, '视频模型不存在', 'VIDEO_PARAMS_INVALID')
   validateNewAudio(parsed)
-  if (profile.provider === 'ai-gateway' && parsed.params.mode === 'image_to_video' && !source) throw new HttpError(400, '视频首帧尚未校验', 'VIDEO_IMAGE_NOT_SUPPORTED')
+  if ((profile.provider === 'ai-gateway' || profile.provider === 'fal') && parsed.params.mode === 'image_to_video' && !source) {
+    throw new HttpError(400, '视频首帧尚未校验', 'VIDEO_IMAGE_NOT_SUPPORTED')
+  }
   const pricing = requireVideoPrice(parsed)
   await store.expireUserOverdue(new Date(runtime.now()))
   if (await store.hourlyCount() >= VIDEO_HOURLY_LIMIT) throw new HttpError(429, '每小时最多创建 6 个视频任务，请稍后重试', 'RATE_LIMIT')
@@ -337,8 +341,10 @@ export async function collectVideoOutcome(
       || Math.abs(measured.width / measured.height / (replicaRatio.width / replicaRatio.height) - 1) > .03
       || Math.abs(measured.durationSeconds - Number(job.params.durationSeconds)) > .25
       || Math.min(measured.width, measured.height) < 700)
-    if (invalidReplica || (job.provider === 'ai-gateway' && job.params.mode !== 'video_replication'
-      && !validH3VideoShape(measured, job.params, providerParams.sourceDimensions))) {
+    const invalidProvider = (job.provider === 'ai-gateway' && job.params.mode !== 'video_replication'
+      && !validH3VideoShape(measured, job.params, providerParams.sourceDimensions))
+      || (job.provider === 'fal' && !validHappyWanVideoShape(measured, job.params, providerParams.sourceDimensions))
+    if (invalidReplica || invalidProvider) {
       throw new VideoProviderError('VIDEO_RESULT_INVALID', '视频尺寸或时长与所选配置不匹配，积分将退回')
     }
     const objectKey = `generated/${job.user_id}/video/${job.id}/0.mp4`

@@ -169,6 +169,7 @@
     "unavailableNotice": "报价暂不可用，请重新加载。",
     "reloadQuote": "重新加载报价",
     "settlementHint": "仅按成功张数扣费，失败自动退还积分。",
+    "videoSettlementHint": "提交时预扣积分，生成失败后自动退回。",
     "reconfirmHint": "提交时会重新确认费用。",
     "insufficientBalance": "积分不足（本次{{maxWord}}需 {{required}} 积分，当前可用 {{balance}} 积分）。",
     "insufficientShort": "积分不足",

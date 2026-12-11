@@ -135,6 +135,8 @@ describe('视频面板积分预估', () => {
     useUserStore.setState({ credits: 68 })
     render(<Panel model={customModel} />)
     expect(screen.getByText('预计消耗 7 积分')).toBeTruthy()
+    expect(screen.getByText('提交时预扣积分，生成失败后自动退回。')).toBeTruthy()
+    expect(screen.queryByText('仅按成功张数扣费，失败自动退还积分。')).toBeNull()
     expect(screen.queryByText('积分不足，需要 7 积分，当前 68')).toBeNull()
     expect(quoteButton(buttonName).disabled).toBe(false)
     fireEvent.click(screen.getByRole('switch', { name: '生成声音' }))

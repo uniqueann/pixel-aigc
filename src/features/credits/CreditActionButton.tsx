@@ -24,10 +24,10 @@ export function CreditQuoteNotice({ quote, onRetry }: { quote: CreditQuote; onRe
   </p> : null
 }
 
-export function CreditSettlementHint({ quote }: { quote: CreditQuote }) {
+export function CreditSettlementHint({ quote, video = false }: { quote: CreditQuote; video?: boolean }) {
   const { t } = useTranslation('credits')
   return quote.status === 'ready' ? <p className="credit-quote-notice">
-    {t('quotes.settlementHint')}{quote.maximum || quote.estimatedFree ? t('quotes.reconfirmHint') : ''}
+    {video ? t('quotes.videoSettlementHint') : t('quotes.settlementHint')}{quote.maximum || quote.estimatedFree ? t('quotes.reconfirmHint') : ''}
   </p> : null
 }
 

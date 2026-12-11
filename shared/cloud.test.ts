@@ -7,6 +7,13 @@ describe('云端写入边界', () => {
     const value = { ...draft, modelProfileId: 'minimax-h3', videoResolution: '2k', generateAudio: true, durationSeconds: 10 }
     expect(projectWriteSchema.parse({ ...project, drafts: { ...project.drafts, 'text-to-video': value } }).drafts['text-to-video']).toEqual(value)
   })
+  it('HappyWan 1080p 文生与图生草稿可完整往返', () => {
+    const value = { ...draft, modelProfileId: 'happy-wan', videoResolution: '1080p', generateAudio: true, durationSeconds: 10 }
+    expect(projectWriteSchema.parse({ ...project, drafts: { ...project.drafts, 'text-to-video': value } }).drafts['text-to-video']).toEqual(value)
+    const derived = { mode: 'image-to-video', sourceNode: { id: 'n', type: 'image', assetId: 'asset', x: 0, y: 0, width: 800, height: 1000, rotation: 0, zIndex: 0, opacity: 1, visible: true, locked: false },
+      sourceAssetId: 'asset', prompt: '动态描述', count: 1, durationSeconds: 5, modelProfileId: 'happy-wan', videoResolution: '1080p', generateAudio: false }
+    expect(projectWriteSchema.parse({ ...project, drafts: { ...project.drafts, derived } }).drafts.derived).toEqual(derived)
+  })
   it('H3 图生派生草稿保留视频参数，旧 Seedance 草稿兼容，裂变不接受视频档位', () => {
     const value = { mode: 'image-to-video', sourceNode: { id: 'n', type: 'image', assetId: 'asset', x: 0, y: 0, width: 800, height: 1000, rotation: 0, zIndex: 0, opacity: 1, visible: true, locked: false },
       sourceAssetId: 'asset', prompt: '动态描述', count: 1, durationSeconds: 10, modelProfileId: 'minimax-h3', videoResolution: '2k', generateAudio: true }

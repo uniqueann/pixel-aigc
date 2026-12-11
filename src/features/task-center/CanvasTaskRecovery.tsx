@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { VIDEO_REPLICATION_RATIOS } from '@shared/video-replication'
+import { VIDEO_RESOLUTIONS } from '@shared/video-models'
 import { inspectVideoReference } from '@/services/api/videoReferences'
 import { useEditorStore } from '@/editor/store'
 import { usePersistenceStore } from '@/editor/persistence/persistenceStore'
@@ -67,6 +68,7 @@ export default function CanvasTaskRecovery({onTaskObserved}:{onTaskObserved:(det
       if(!usePersistenceStore.getState().writable||usePersistenceStore.getState().epoch!==epoch)throw new Error(t('errors.projectEditStateChanged'))
       const state=usePersistenceStore.getState(),size=values.size as {width?:number;height?:number}|undefined
       const preset=typeof values.ratio==='string'?values.ratio:IMAGE_SIZE_PRESETS.find(preset=>preset.width===size?.width&&preset.height===size?.height)?.key
+      const videoResolution = VIDEO_RESOLUTIONS.find(resolution => resolution === values.resolution)
       if(origin.tool==='video-replication'){
         const ratio=VIDEO_REPLICATION_RATIOS.find(ratio=>ratio===values.ratio)
         const durationSeconds=values.durationSeconds
@@ -105,13 +107,13 @@ export default function CanvasTaskRecovery({onTaskObserved}:{onTaskObserved:(det
         state.setDrafts({...state.drafts,derived:{mode:origin.tool,sourceAssetId:source.id,
           sourceNode,
           prompt:values.prompt,count:values.count,durationSeconds:values.durationSeconds===10?10:5,modelProfileId:canonicalizeImageModelProfileId(detail.task.modelProfileId??undefined),
-          ...(origin.tool==='image-to-video'?{videoResolution:values.resolution as '720p'|'768p'|'2k'|undefined}
+          ...(origin.tool==='image-to-video'?{videoResolution}
             :{resolution:values.resolution as '1k'|'2k'|'4k'|undefined}),generateAudio:values.generateAudio===true}})
       } else {
         const tool=origin.tool
         state.setDrafts({...state.drafts,[tool]:{...state.drafts[tool],prompt:values.prompt,count:values.count,presetKey:preset??state.drafts[tool].presetKey,
           durationSeconds:values.durationSeconds===10?10:5,
-          ...(tool==='text-to-video'?{videoResolution:values.resolution as '720p'|'768p'|'2k'|undefined,resolution:undefined}
+          ...(tool==='text-to-video'?{videoResolution,resolution:undefined}
             :{resolution:values.resolution as '1k'|'2k'|'4k'|undefined}),
           modelProfileId:canonicalizeImageModelProfileId(detail.task.modelProfileId??undefined),generateAudio:values.generateAudio===true,enableThinking:values.enableThinking===true}})
       }

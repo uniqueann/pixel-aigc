@@ -18,7 +18,7 @@
 ## Image, Canvas & Video Processing
 
 - **Which media formats are supported?** Images support JPG, PNG, and WebP up to 20 MB per file; Video Replication accepts 2–15s MP4 references up to 50 MB.
-- **What does "Coming Soon" or "Unavailable" mean?** It indicates that a specific provider toggle is turned off in the active deployment environment; Free Canvas already supports Text-to-Image, Seedance 2.0 fast & MiniMax H3 video generation, and 720p Video Replication.
+- **What does "Coming Soon" or "Unavailable" mean?** It indicates that a specific provider toggle is turned off in the active deployment environment; Free Canvas already supports Text-to-Image, Seedance 2.0 fast / MiniMax H3 / HappyWan video generation, and 720p Video Replication.
 - **What should I do if I hit a rate limit?** Wait briefly as shown on screen and retry — no credits are deducted for rate-limited requests.
 - **Where do processed images and videos go?** View and download generated images and videos in **My Assets** (generated videos are kept for 30 days). Email Assistant history records are retained for **7 days**, so export important drafts promptly.
 

@@ -344,7 +344,7 @@ export default function GenerationPanel({
             </CreditActionButton>
           </span>
         </Tooltip>
-        <CreditSettlementHint quote={quote} />
+        <CreditSettlementHint quote={quote} video={textToVideo} />
         {!textToVideo && <CreditBalanceNotice quote={quote} />}
       </div>}
     </aside>
