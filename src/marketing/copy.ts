@@ -304,7 +304,7 @@ export const LANDING_COPY: Record<MarketingLocale, LandingLocaleCopy> = {
         modeLabels: ['文生图', '文生视频 / 图生视频', '视频复刻'],
         nodes: [
           { title: '文生图 · 1K / 2K / 4K', meta: '支持 6 款图像模型与多图参考' },
-          { title: '图生视频 · 5 秒 / 10 秒', meta: 'Seedance 2.0 fast · MiniMax H3' },
+          { title: '图生视频 · 5 秒 / 10 秒', meta: 'Seedance 2.0 fast · MiniMax H3 · HappyWan' },
           { title: '视频复刻 · 720p', meta: '2–15 秒参考片 → 4–15 秒成片' },
         ],
         videoModelsHeading: '视频与复刻能力',
@@ -372,7 +372,7 @@ export const LANDING_COPY: Record<MarketingLocale, LandingLocaleCopy> = {
           title: '自由画布与视频复刻',
           routeTag: '/canvas',
           description: '在无限画布上自由摆放素材、文生图、多图参考裂变，并直接发起文生视频、图生视频与视频复刻任务。',
-          items: ['无限画布 + 图层管理', '6 款图像模型文生图', 'Seedance 2.0 fast & MiniMax H3 视频', '720p 视频复刻'],
+          items: ['无限画布 + 图层管理', '6 款图像模型文生图', 'Seedance 2.0 fast / MiniMax H3 / HappyWan 视频', '720p 视频复刻'],
           footnote: '视频成品在「我的资产」保留 30 天',
         },
         {
@@ -659,7 +659,7 @@ export const LANDING_COPY: Record<MarketingLocale, LandingLocaleCopy> = {
         modeLabels: ['Text to Image', 'Text / Image to Video', 'Video Replication'],
         nodes: [
           { title: 'Text to Image · 1K / 2K / 4K', meta: '6 image models & multi-image references' },
-          { title: 'Image to Video · 5s / 10s', meta: 'Seedance 2.0 fast · MiniMax H3' },
+          { title: 'Image to Video · 5s / 10s', meta: 'Seedance 2.0 fast · MiniMax H3 · HappyWan' },
           { title: 'Video Replication · 720p', meta: '2–15s reference → 4–15s output' },
         ],
         videoModelsHeading: 'Video & Replication Engines',
@@ -727,7 +727,7 @@ export const LANDING_COPY: Record<MarketingLocale, LandingLocaleCopy> = {
           title: 'Free Canvas & Video Replication',
           routeTag: '/canvas',
           description: 'Arrange assets and variations on an infinite board, generate images across 6 models, and launch Text-to-Video, Image-to-Video, and Video Replication jobs.',
-          items: ['Infinite canvas + layer stack', '6 Text-to-Image models', 'Seedance 2.0 fast & MiniMax H3 video', '720p Video Replication'],
+          items: ['Infinite canvas + layer stack', '6 Text-to-Image models', 'Seedance 2.0 fast / MiniMax H3 / HappyWan video', '720p Video Replication'],
           footnote: 'Generated videos remain stored in My Assets for 30 days',
         },
         {

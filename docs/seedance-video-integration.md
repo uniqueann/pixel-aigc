@@ -71,7 +71,7 @@ H3 图生另需 `AI_GATEWAY_IMAGE_TO_VIDEO_ENABLED=true`，其模型目录通过
 4. 管理员在 Supabase 启用 `pg_cron`、`pg_net`、`supabase_vault`，使用 Vault 保存补偿入口 URL 与 `VIDEO_CRON_SECRET`。以下是正式环境模板；将占位值替换为真实配置，且不要把替换后的 SQL 放入代码仓库：
 
    ```sql
-   select vault.create_secret('https://你的正式域名/api/internal/video-jobs-maintain', 'aigc_video_maintenance_url_production');
+   select vault.create_secret('https://你的正式域名/api/internal/video-jobs-maintenance', 'aigc_video_maintenance_url_production');
    select vault.create_secret('与正式环境 VIDEO_CRON_SECRET 相同的值', 'aigc_video_maintenance_secret_production');
    select cron.schedule(
      'aigc-video-maintenance-production',

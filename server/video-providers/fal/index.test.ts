@@ -1,0 +1,174 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { ProviderContext } from '../../image-providers/types.js'
+import type { VideoSubmitInput } from '../types.js'
+import { falVideoProvider } from './index.js'
+
+const requestId = 'req_12345678'
+const statusUrl = `https://queue.fal.run/alibaba/happy-wan/requests/${requestId}/status`
+const responseUrl = `https://queue.fal.run/alibaba/happy-wan/requests/${requestId}`
+const accepted = { request_id: requestId, status_url: statusUrl, response_url: responseUrl, cancel_url: `${responseUrl}/cancel` }
+const input: VideoSubmitInput = { model: 'alibaba/happy-wan', prompt: '雨夜城市', durationSeconds: 5,
+  resolution: '720p', ratio: '16:9', generateAudio: true, idempotencyKey: 'request-key' }
+function context() {
+  return { fetch: vi.fn(), now: Date.now, sleep: async () => {}, log: vi.fn() } satisfies ProviderContext
+}
+beforeEach(() => vi.stubEnv('FAL_KEY', 'test-fal-key'))
+afterEach(() => vi.unstubAllEnvs())
+
+describe('fal HappyWan 队列适配器', () => {
+  it('文生显式传递分辨率、比例、时长与声音，持久化同源队列地址', async () => {
+    const ctx = context()
+    ctx.fetch.mockResolvedValue(Response.json(accepted))
+    const result = await falVideoProvider.submit(input, ctx)
+    expect(result).toEqual({ providerTaskId: requestId, operation: {
+      endpointId: 'alibaba/happy-wan/text-to-video', modelId: 'alibaba/happy-wan', statusUrl, responseUrl, cancelUrl: `${responseUrl}/cancel` } })
+    expect(ctx.fetch).toHaveBeenCalledTimes(1)
+    const [url, init] = ctx.fetch.mock.calls[0] as unknown as [string, RequestInit]
+    expect(url).toBe('https://queue.fal.run/alibaba/happy-wan/text-to-video')
+    expect(init.redirect).toBe('manual')
+    expect(new Headers(init.headers).get('authorization')).toBe('Key test-fal-key')
+    expect(new Headers(init.headers).get('x-fal-no-retry')).toBe('1')
+    expect(JSON.parse(init.body as string)).toEqual({ prompt: '雨夜城市', resolution: '720p', aspect_ratio: '16:9',
+      duration: 5, audio: true, enable_safety_checker: true })
+  })
+  it('图生切换端点并只使用 start_image_url 首帧', async () => {
+    const ctx = context()
+    ctx.fetch.mockResolvedValue(Response.json(accepted))
+    const result = await falVideoProvider.submit({ ...input, ratio: 'adaptive', generateAudio: false,
+      sourceImageUrl: 'https://r2.test/input.png?signature=test' }, ctx)
+    expect(result.operation).toMatchObject({ endpointId: 'alibaba/happy-wan/image-to-video' })
+    const [url, init] = ctx.fetch.mock.calls[0] as unknown as [string, RequestInit]
+    expect(url).toBe('https://queue.fal.run/alibaba/happy-wan/image-to-video')
+    const body = JSON.parse(init.body as string)
+    expect(body).toMatchObject({ start_image_url: 'https://r2.test/input.png?signature=test', aspect_ratio: 'adaptive',
+      resolution: '720p', duration: 5, audio: false, enable_safety_checker: true })
+    expect(body).not.toHaveProperty('image')
+    expect(body).not.toHaveProperty('generate_audio')
+  })
+  it('拒绝不支持的模型、档位、时长、模式与首帧地址，且不发起请求', async () => {
+    const ctx = context()
+    for (const invalid of [
+      { ...input, model: 'alibaba/happy-wan-prime' },
+      { ...input, resolution: '768p' as never },
+      { ...input, resolution: '2k' as never },
+      { ...input, durationSeconds: 7 },
+      { ...input, ratio: 'adaptive' as const },
+      { ...input, sourceImageUrl: 'https://r2.test/a.png' },
+      { ...input, ratio: 'adaptive' as const, sourceImageUrl: 'http://r2.test/a.png' },
+      { ...input, ratio: 'adaptive' as const, sourceImageUrl: 'https://user:pass@r2.test/a.png' },
+      { ...input, referenceMedia: { videoUrl: 'https://r2.test/a.mp4', productImageUrl: 'https://r2.test/a.png', productImageMime: 'image/png' } },
+    ]) {
+      await expect(falVideoProvider.submit(invalid, ctx)).rejects.toMatchObject({ code: 'VIDEO_PARAMS_INVALID' })
+    }
+    expect(ctx.fetch).not.toHaveBeenCalled()
+  })
+  it('拒绝跨 origin、带凭证或非法的队列地址与任务标识', async () => {
+    const ctx = context()
+    for (const bad of [
+      { ...accepted, status_url: 'https://evil.test/requests/1/status' },
+      { ...accepted, response_url: 'https://user:pass@queue.fal.run/requests/1' },
+      { ...accepted, cancel_url: 'https://other.test/requests/1/cancel' },
+      { ...accepted, request_id: 'bad id!' },
+      { ...accepted, request_id: 'short' },
+    ]) {
+      ctx.fetch.mockResolvedValueOnce(Response.json(bad))
+      await expect(falVideoProvider.submit(input, ctx)).rejects.toMatchObject({ code: 'BAD_RESPONSE', ambiguous: true })
+    }
+    expect(ctx.fetch).toHaveBeenCalledTimes(5)
+  })
+  it.each([
+    [401, 'INVALID_KEY', false, false], [403, 'INVALID_KEY', false, false], [402, 'PROVIDER_BALANCE', false, false],
+    [429, 'RATE_LIMIT', false, false], [307, 'BAD_RESPONSE', true, true],
+    [500, 'UPSTREAM_UNAVAILABLE', true, true],
+  ] as const)('提交 %i 映射 %s，且不自动重试', async (status, code, retryable, ambiguous) => {
+    const ctx = context()
+    ctx.fetch.mockResolvedValue(Response.json({ detail: 'quota' }, { status }))
+    await expect(falVideoProvider.submit(input, ctx)).rejects.toMatchObject({ code, retryable, ambiguous })
+    expect(ctx.fetch).toHaveBeenCalledTimes(1)
+  })
+  it('内容审核与参数错误都是明确失败，网络异常保持不确定', async () => {
+    const ctx = context()
+    ctx.fetch.mockResolvedValueOnce(Response.json({ detail: [{ loc: ['body'], msg: 'rejected', type: 'content_policy_violation' }] }, { status: 422 }))
+      .mockResolvedValueOnce(Response.json({ detail: 'invalid duration' }, { status: 400 }))
+      .mockRejectedValueOnce(new TypeError('连接断开'))
+    await expect(falVideoProvider.submit(input, ctx)).rejects.toMatchObject({ code: 'CONTENT_REJECTED', retryable: false, ambiguous: false })
+    await expect(falVideoProvider.submit(input, ctx)).rejects.toMatchObject({ code: 'GENERATION_FAILED', retryable: false, ambiguous: false })
+    await expect(falVideoProvider.submit(input, ctx)).rejects.toMatchObject({ code: 'UPSTREAM_UNAVAILABLE', retryable: true, ambiguous: true })
+    expect(ctx.fetch).toHaveBeenCalledTimes(3)
+  })
+  it('成功状态携带非对象响应时按损坏响应处理，提交仍保持不确定', async () => {
+    const ctx = context()
+    ctx.fetch.mockResolvedValueOnce(Response.json(null)).mockResolvedValueOnce(Response.json([]))
+    await expect(falVideoProvider.submit(input, ctx)).rejects.toMatchObject({ code: 'BAD_RESPONSE', retryable: true, ambiguous: true })
+    await expect(falVideoProvider.getStatus(requestId, ctx)).rejects.toMatchObject({ code: 'BAD_RESPONSE', retryable: true, ambiguous: false })
+    expect(ctx.fetch).toHaveBeenCalledTimes(2)
+  })
+  it('两段式轮询：状态推进后从 response_url 取结果与计费单位', async () => {
+    const ctx = context()
+    const operation = { statusUrl, responseUrl }
+    ctx.fetch.mockResolvedValueOnce(Response.json({ status: 'IN_QUEUE' }))
+      .mockResolvedValueOnce(Response.json({ status: 'IN_PROGRESS' }))
+      .mockResolvedValueOnce(Response.json({ status: 'COMPLETED' }))
+      .mockResolvedValueOnce(Response.json({ video: { url: 'https://fal.media/result.mp4' }, seed: 7 },
+        { headers: { 'x-fal-billable-units': '2', 'x-fal-request-id': 'gen-test' } }))
+    await expect(falVideoProvider.getStatus(requestId, ctx, operation)).resolves.toMatchObject({ state: 'queued', model: 'alibaba/happy-wan' })
+    await expect(falVideoProvider.getStatus(requestId, ctx, operation)).resolves.toMatchObject({ state: 'processing' })
+    await expect(falVideoProvider.getStatus(requestId, ctx, operation)).resolves.toEqual({ state: 'succeeded', model: 'alibaba/happy-wan',
+      videoUrl: 'https://fal.media/result.mp4', usage: { billableUnits: 2 }, generationId: 'gen-test' })
+    const calls = ctx.fetch.mock.calls as unknown as Array<[string, RequestInit]>
+    expect(calls[0][0]).toBe(statusUrl)
+    expect(calls[1][0]).toBe(statusUrl)
+    expect(calls[2][0]).toBe(statusUrl)
+    expect(calls[3][0]).toBe(responseUrl)
+    expect(new Headers(calls[0][1].headers).get('authorization')).toBe('Key test-fal-key')
+  })
+  it('缺少 operation 时按 fal 规范重建状态与结果地址', async () => {
+    const ctx = context()
+    ctx.fetch.mockResolvedValueOnce(Response.json({ status: 'IN_PROGRESS' }))
+    await expect(falVideoProvider.getStatus(requestId, ctx)).resolves.toMatchObject({ state: 'processing' })
+    expect((ctx.fetch.mock.calls[0] as unknown as [string])[0]).toBe(statusUrl)
+  })
+  it('状态响应自带错误时直接终止并映射内容审核', async () => {
+    const ctx = context()
+    ctx.fetch.mockResolvedValueOnce(Response.json({ status: 'COMPLETED', error: 'request failed', error_type: 'content_policy_violation' }))
+    await expect(falVideoProvider.getStatus(requestId, ctx)).resolves.toMatchObject({ state: 'failed', code: 'CONTENT_REJECTED' })
+    ctx.fetch.mockResolvedValueOnce(Response.json({ status: 'COMPLETED', error_type: 'generation_error' }))
+    await expect(falVideoProvider.getStatus(requestId, ctx)).resolves.toMatchObject({ state: 'failed', code: 'GENERATION_FAILED' })
+  })
+  it('结果 400/422 是终态失败，404 归类任务过期', async () => {
+    const ctx = context()
+    ctx.fetch.mockResolvedValueOnce(Response.json({ status: 'COMPLETED' }))
+      .mockResolvedValueOnce(Response.json({ detail: 'safety checker rejected' }, { status: 400 }))
+    await expect(falVideoProvider.getStatus(requestId, ctx)).resolves.toMatchObject({ state: 'failed', code: 'CONTENT_REJECTED' })
+    ctx.fetch.mockResolvedValueOnce(Response.json({ status: 'COMPLETED' }))
+      .mockResolvedValueOnce(Response.json({ detail: 'bad params' }, { status: 422 }))
+    await expect(falVideoProvider.getStatus(requestId, ctx)).resolves.toMatchObject({ state: 'failed', code: 'GENERATION_FAILED' })
+    ctx.fetch.mockResolvedValueOnce(Response.json({ status: 'COMPLETED' }))
+      .mockResolvedValueOnce(Response.json({ detail: 'insufficient credits' }, { status: 400 }))
+    await expect(falVideoProvider.getStatus(requestId, ctx)).resolves.toMatchObject({ state: 'failed', code: 'PROVIDER_BALANCE' })
+    ctx.fetch.mockResolvedValueOnce(Response.json({ detail: 'not found' }, { status: 404 }))
+    await expect(falVideoProvider.getStatus(requestId, ctx)).resolves.toMatchObject({ state: 'failed', code: 'TASK_TIMEOUT' })
+    ctx.fetch.mockResolvedValueOnce(Response.json({ status: 'COMPLETED' }))
+      .mockResolvedValueOnce(Response.json({ detail: 'not found' }, { status: 404 }))
+    await expect(falVideoProvider.getStatus(requestId, ctx)).resolves.toMatchObject({ state: 'failed', code: 'TASK_TIMEOUT' })
+  })
+  it('状态查询的限流与上游异常保留任务继续轮询，鉴权错误明确失败', async () => {
+    const ctx = context()
+    ctx.fetch.mockResolvedValueOnce(Response.json({ detail: 'slow down' }, { status: 429 }))
+    await expect(falVideoProvider.getStatus(requestId, ctx)).rejects.toMatchObject({ code: 'RATE_LIMIT', retryable: true, ambiguous: false })
+    ctx.fetch.mockResolvedValueOnce(Response.json({ detail: 'unavailable' }, { status: 503 }))
+    await expect(falVideoProvider.getStatus(requestId, ctx)).rejects.toMatchObject({ code: 'UPSTREAM_UNAVAILABLE', retryable: true, ambiguous: false })
+    ctx.fetch.mockRejectedValueOnce(new TypeError('连接断开'))
+    await expect(falVideoProvider.getStatus(requestId, ctx)).rejects.toMatchObject({ code: 'UPSTREAM_UNAVAILABLE', retryable: true })
+    ctx.fetch.mockResolvedValueOnce(Response.json({ detail: 'forbidden' }, { status: 401 }))
+    await expect(falVideoProvider.getStatus(requestId, ctx)).rejects.toMatchObject({ code: 'INVALID_KEY', retryable: false })
+    ctx.fetch.mockResolvedValueOnce(Response.json({ status: 'UNKNOWN' }))
+    await expect(falVideoProvider.getStatus(requestId, ctx)).rejects.toMatchObject({ code: 'BAD_RESPONSE', retryable: true })
+  })
+  it('校验任务标识并拒绝没有结果地址的完成响应', async () => {
+    const ctx = context()
+    await expect(falVideoProvider.getStatus('bad id!', ctx)).rejects.toMatchObject({ code: 'BAD_RESPONSE' })
+    ctx.fetch.mockResolvedValueOnce(Response.json({ status: 'COMPLETED' })).mockResolvedValueOnce(Response.json({ video: {} }))
+    await expect(falVideoProvider.getStatus(requestId, ctx)).rejects.toMatchObject({ code: 'BAD_RESPONSE', retryable: true })
+  })
+})

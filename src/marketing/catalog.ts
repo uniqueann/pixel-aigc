@@ -95,6 +95,7 @@ const IMAGE_HINT_EN_MAP: Record<string, string> = {
 const VIDEO_VENDOR_LABELS: Record<string, string> = {
   bytedance: 'ByteDance Seedance',
   minimax: 'MiniMax',
+  alibaba: 'Alibaba',
 }
 
 function buildImageModels(): MarketingImageModel[] {

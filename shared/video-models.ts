@@ -4,15 +4,15 @@ export const VIDEO_RATIOS = ['1:1', '4:3', '3:4', '16:9', '9:16'] as const
 export type VideoRatio = typeof VIDEO_RATIOS[number]
 export type VideoMode = 'text_to_video' | 'image_to_video' | 'video_replication'
 export type VideoPhase = 'submitting' | 'queued' | 'generating' | 'transferring'
-export const VIDEO_RESOLUTIONS = ['720p', '768p', '2k'] as const
+export const VIDEO_RESOLUTIONS = ['720p', '768p', '1080p', '2k'] as const
 export type VideoResolution = typeof VIDEO_RESOLUTIONS[number]
-export type VideoProviderId = 'seedance' | 'ai-gateway'
+export type VideoProviderId = 'seedance' | 'ai-gateway' | 'fal'
 
 export interface VideoModelProfile {
   id: string
   label: string
   provider: VideoProviderId
-  vendor?: 'bytedance' | 'minimax'
+  vendor?: 'bytedance' | 'minimax' | 'alibaba'
   model: string
   resolution: VideoResolution
   resolutions?: readonly VideoResolution[]
@@ -49,8 +49,15 @@ export const MINIMAX_H3_VIDEO_MODEL: VideoModelProfile = {
     creditsByResolution: { '768p': { 5: 50, 10: 100 }, '2k': { 5: 80, 10: 160 } } },
 }
 
+export const HAPPY_WAN_VIDEO_MODEL: VideoModelProfile = {
+  id: 'happy-wan', label: 'HappyWan', provider: 'fal', vendor: 'alibaba',
+  model: 'alibaba/happy-wan', resolution: '720p', resolutions: ['720p', '1080p'],
+  modes: ['text_to_video', 'image_to_video'], durations: [5, 10], ratios: VIDEO_RATIOS, supportsAudio: true, audioMode: 'optional',
+  pricing: { version: 'happy-wan-video-v1', creditsPerVideo: { 5: 60, 10: 120 },
+    creditsByResolution: { '720p': { 5: 60, 10: 120 }, '1080p': { 5: 120, 10: 240 } } },
+}
 /** 保留旧模型的目录顺序，默认选择由画布显式决定。 */
-export const VIDEO_MODELS = [SEEDANCE_VIDEO_MODEL, MINIMAX_H3_VIDEO_MODEL] as const
+export const VIDEO_MODELS = [SEEDANCE_VIDEO_MODEL, MINIMAX_H3_VIDEO_MODEL, HAPPY_WAN_VIDEO_MODEL] as const
 export const VIDEO_REPLICATION_PROFILE: VideoModelProfile = {
   id: VIDEO_REPLICATION_MODEL_ID, label: 'Seedance 2.0 Fast', provider: 'ai-gateway', vendor: 'bytedance',
   model: VIDEO_REPLICATION_MODEL, resolution: '720p', durations: [], modes: ['video_replication'],

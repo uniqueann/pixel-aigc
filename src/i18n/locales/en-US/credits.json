@@ -169,6 +169,7 @@
     "unavailableNotice": "Quote unavailable. Please reload.",
     "reloadQuote": "Reload quote",
     "settlementHint": "Charged only for successful outputs; failures refund automatically.",
+    "videoSettlementHint": "Credits are reserved on submission and refunded automatically if generation fails.",
     "reconfirmHint": "Cost will be reconfirmed on submit.",
     "insufficientBalance": "Insufficient credits ({{maxWord}}{{required}} required, {{balance}} available).",
     "insufficientShort": "Insufficient credits",

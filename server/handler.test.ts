@@ -258,6 +258,7 @@ describe('API 认证、版本和写入边界', () => {
     expect(models.json).toHaveBeenCalledWith({ items: expect.arrayContaining([
       expect.objectContaining({ ...SEEDANCE_VIDEO_MODEL, available: false }),
       expect.objectContaining({ id: 'minimax-h3', available: false, pricing: expect.objectContaining({ version: 'minimax-h3-video-v1' }) }),
+      expect.objectContaining({ id: 'happy-wan', label: 'HappyWan', available: false, pricing: expect.objectContaining({ version: 'happy-wan-video-v1' }) }),
     ]) })
   })
 

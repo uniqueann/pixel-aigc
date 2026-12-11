@@ -127,7 +127,7 @@ const PRICING_COPY: Record<MarketingLocale, PricingLocaleCopy> = {
     htmlLang: 'zh-CN',
     seo: {
       title: '透明计费与积分表 · AIGC 工作台 · PixelsAI',
-      description: `查看 PixelsAI（AIGC 工作台）完整透明的积分单价与免费额度：注册即赠 ${MARKETING_CATALOG.initialCredits} 积分，批量抠图每月前 ${MARKETING_CATALOG.bgRemoveMonthlyFree} 张免费（上海时间重置），6 款图像模型、Seedance 2.0 fast / MiniMax H3 视频与 3×3 视频复刻档位、外贸邮件 3 模型单价与交互式积分试算器。`,
+      description: `查看 PixelsAI（AIGC 工作台）完整透明的积分单价与免费额度：注册即赠 ${MARKETING_CATALOG.initialCredits} 积分，批量抠图每月前 ${MARKETING_CATALOG.bgRemoveMonthlyFree} 张免费（上海时间重置），6 款图像模型、Seedance 2.0 fast / MiniMax H3 / HappyWan 视频与 3×3 视频复刻档位、外贸邮件 3 模型单价与交互式积分试算器。`,
       canonicalUrl: `${CANONICAL_ORIGIN}/pricing`,
       ogImageAlt: 'AIGC 工作台 · PixelsAI 透明计费与积分表',
     },
@@ -228,7 +228,7 @@ const PRICING_COPY: Record<MarketingLocale, PricingLocaleCopy> = {
     },
     videoSection: {
       title: '视频生成与视频复刻计费矩阵',
-      lead: '自由画布内置 Seedance 2.0 fast、MiniMax H3 视频生成与 Seedance 2.0 Fast 720p 视频复刻，成片在「我的资产」保留 30 天。',
+      lead: '自由画布内置 Seedance 2.0 fast、MiniMax H3、HappyWan 视频生成与 Seedance 2.0 Fast 720p 视频复刻，成片在「我的资产」保留 30 天。',
       genHeading: '文生视频 / 图生视频模型单价',
       genCols: {
         model: '模型名称',
@@ -299,7 +299,7 @@ const PRICING_COPY: Record<MarketingLocale, PricingLocaleCopy> = {
     htmlLang: 'en',
     seo: {
       title: 'Transparent Pricing & Credits · PixelsAI',
-      description: `Complete credit rates and free quotas for PixelsAI: ${MARKETING_CATALOG.initialCredits} welcome credits on signup, ${MARKETING_CATALOG.bgRemoveMonthlyFree} free background removals/month (Asia/Shanghai reset), 6 image models, Seedance 2.0 fast & MiniMax H3 video, 3×3 Video Replication matrix, 3 email models, and an interactive estimator.`,
+      description: `Complete credit rates and free quotas for PixelsAI: ${MARKETING_CATALOG.initialCredits} welcome credits on signup, ${MARKETING_CATALOG.bgRemoveMonthlyFree} free background removals/month (Asia/Shanghai reset), 6 image models, Seedance 2.0 fast / MiniMax H3 / HappyWan video, 3×3 Video Replication matrix, 3 email models, and an interactive estimator.`,
       canonicalUrl: `${CANONICAL_ORIGIN}/en/pricing`,
       ogImageAlt: 'PixelsAI Transparent Pricing & Credit Calculator',
     },
@@ -400,7 +400,7 @@ const PRICING_COPY: Record<MarketingLocale, PricingLocaleCopy> = {
     },
     videoSection: {
       title: 'Video Generation & 3×3 Video Replication Matrix',
-      lead: 'Free Canvas ships with Seedance 2.0 fast, MiniMax H3 video generation, and 720p Seedance 2.0 Fast Video Replication (videos retained 30 days in My Assets).',
+      lead: 'Free Canvas ships with Seedance 2.0 fast, MiniMax H3, HappyWan video generation, and 720p Seedance 2.0 Fast Video Replication (videos retained 30 days in My Assets).',
       genHeading: 'Text-to-Video & Image-to-Video Rates',
       genCols: {
         model: 'Model',

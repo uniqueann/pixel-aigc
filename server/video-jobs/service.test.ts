@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import sharp from 'sharp'
 import { describe, expect, it, vi } from 'vitest'
-import { MINIMAX_H3_VIDEO_MODEL, SEEDANCE_VIDEO_MODEL, VIDEO_RETENTION_MS } from '../../shared/video-models.js'
+import { MINIMAX_H3_VIDEO_MODEL, HAPPY_WAN_VIDEO_MODEL, SEEDANCE_VIDEO_MODEL, VIDEO_RETENTION_MS } from '../../shared/video-models.js'
 import { videoReplicationPricing } from './replication-pricing.js'
 import { VIDEO_REPLICATION_MODEL_ID } from '../../shared/video-replication.js'
 import { createMemoryStore } from '../image-jobs/memory-store.js'
@@ -17,6 +17,11 @@ const sourceKey = `temporary/task-inputs/${user.id}/source`
 function payload(durationSeconds: 5 | 10 = 5, overrides: Record<string, unknown> = {}) {
   return createVideoTaskSchema.parse({ capability: 'text_to_video', requestId: '00000000-0000-4000-8000-000000000002',
     modelProfileId: SEEDANCE_VIDEO_MODEL.id, priceVersion: SEEDANCE_VIDEO_MODEL.pricing.version,
+    params: { mode: 'text_to_video', prompt: '雨夜城市', ratio: '16:9', resolution: '720p', count: 1, size: { width: 1280, height: 720 }, durationSeconds, generateAudio: false, ...overrides } })
+}
+function happyPayload(durationSeconds: 5 | 10 = 5, overrides: Record<string, unknown> = {}) {
+  return createVideoTaskSchema.parse({ capability: 'text_to_video', requestId: '00000000-0000-4000-8000-000000000004',
+    modelProfileId: HAPPY_WAN_VIDEO_MODEL.id, priceVersion: HAPPY_WAN_VIDEO_MODEL.pricing.version,
     params: { mode: 'text_to_video', prompt: '雨夜城市', ratio: '16:9', resolution: '720p', count: 1, size: { width: 1280, height: 720 }, durationSeconds, generateAudio: false, ...overrides } })
 }
 function runtime() {
@@ -248,5 +253,68 @@ describe('视频任务提交、转存与共用计费', () => {
     expect(final.job).toMatchObject({ status: 'succeeded', billing_state: 'released', credits_charged: 0, warnings: ['LATE_RESULT_NO_CHARGE'] })
     expect(rt.billing.release).toHaveBeenCalledTimes(1)
     expect(rt.billing.settle).not.toHaveBeenCalled()
+  })
+  it.each([['720p', 5, 60], ['720p', 10, 120], ['1080p', 5, 120], ['1080p', 10, 240]] as const)(
+    'HappyWan %s %i 秒预扣 %i 积分，重复请求不多扣', async (resolution, durationSeconds, amount) => {
+      const store = createMemoryStore(user.id), rt = runtime()
+      const request = happyPayload(durationSeconds, { resolution })
+      const first = await createVideoJobInStore(store, user, request, rt)
+      expect(first.bundle.job).toMatchObject({ provider: 'fal', credits_reserved: amount,
+        provider_params: { model: 'alibaba/happy-wan', priceVersion: 'happy-wan-video-v1', unitPrice: amount } })
+      expect(first.bundle.job.params.generateAudio).toBe(false)
+      expect((await createVideoJobInStore(store, user, request, rt)).created).toBe(false)
+      expect(rt.billing.reserve).toHaveBeenCalledTimes(1)
+    })
+  it('HappyWan 声音开关按请求保留，提交后 operation 存进服务端参数', async () => {
+    const store = createMemoryStore(user.id), rt = runtime()
+    const request = happyPayload(5, { generateAudio: true, resolution: '1080p' })
+    const first = await createVideoJobInStore(store, user, request, rt)
+    expect(first.bundle.job.params.generateAudio).toBe(true)
+    const operation = { endpointId: 'alibaba/happy-wan/text-to-video', modelId: 'alibaba/happy-wan',
+      statusUrl: 'https://queue.fal.run/alibaba/happy-wan/requests/req_12345678/status',
+      responseUrl: 'https://queue.fal.run/alibaba/happy-wan/requests/req_12345678' }
+    const applied = await applyVideoSubmission(store, first.bundle.job.id, rt, 'req_12345678', undefined, operation)
+    expect(applied.job.provider_params.operation).toEqual(operation)
+    expect(applied.job.provider_params.phase).toBe('queued')
+    expect((await toClientVideoTask(applied, rt))).not.toHaveProperty('operation')
+  })
+  it('拒绝 HappyWan 未开放的档位，Seedance 继续拒绝 1080p 与非法 4k', () => {
+    for (const resolution of ['768p', '2k', '4k'] as const) {
+      expect(() => happyPayload(5, { resolution })).toThrow()
+    }
+    expect(() => createVideoTaskSchema.parse({ ...payload(), params: { ...payload().params, resolution: '1080p' } })).toThrow()
+    expect(() => payload(5, { resolution: '4k' })).toThrow()
+  })
+  it('HappyWan 图生使用 256–5760 首帧限制，未校验首帧不能创建任务', async () => {
+    const rt = runtime()
+    const request = happyPayload(5, { mode: 'image_to_video', ratio: 'adaptive', sourceImageKey: sourceKey, resolution: '1080p' })
+    rt.readSource.mockResolvedValue({ bytes: await sharp({ create: { width: 256, height: 256, channels: 3, background: 'red' } }).png().toBuffer() })
+    expect(await prepareVideoSource(user.id, request, rt)).toMatchObject({ width: 256, height: 256 })
+    rt.readSource.mockResolvedValue({ bytes: await sharp({ create: { width: 5761, height: 3000, channels: 3, background: 'red' } }).png().toBuffer() })
+    await expect(prepareVideoSource(user.id, request, rt)).rejects.toMatchObject({ code: 'VIDEO_IMAGE_NOT_SUPPORTED' })
+    const store = createMemoryStore(user.id)
+    await expect(createVideoJobInStore(store, user, request, rt)).rejects.toMatchObject({ code: 'VIDEO_IMAGE_NOT_SUPPORTED' })
+    expect(rt.billing.reserve).not.toHaveBeenCalled()
+  })
+  it('HappyWan 成片错档或音轨不符退款，正确成片才写入 R2', async () => {
+    const store = createMemoryStore(user.id), rt = runtime()
+    const first = await createVideoJobInStore(store, user, happyPayload(5, { resolution: '1080p' }), rt)
+    const bundle = await applyVideoSubmission(store, first.bundle.job.id, rt, 'req_12345678')
+    const provider = { ...rt.videoProvider, id: 'fal' as const,
+      getStatus: vi.fn(async () => ({ state: 'succeeded' as const, model: 'alibaba/happy-wan', videoBytes: new Uint8Array([1]) })) }
+    const wrongTier = await collectVideoOutcome(bundle, { ...rt, videoProvider: provider,
+      probe: () => ({ width: 1280, height: 720, durationSeconds: 5, sizeBytes: 1, hasAudio: false, videoCodec: 'avc1.42', audioCodec: undefined }) })
+    expect(wrongTier.patch).toMatchObject({ status: 'failed', error_code: 'VIDEO_RESULT_INVALID' })
+    const wrongDuration = await collectVideoOutcome(bundle, { ...rt, videoProvider: provider,
+      probe: () => ({ width: 1920, height: 1080, durationSeconds: 6, sizeBytes: 1, hasAudio: false, videoCodec: 'avc1.42', audioCodec: undefined }) })
+    expect(wrongDuration.patch).toMatchObject({ status: 'failed', error_code: 'VIDEO_RESULT_INVALID' })
+    const wrongAudio = await collectVideoOutcome(bundle, { ...rt, videoProvider: provider,
+      probe: () => ({ width: 1920, height: 1080, durationSeconds: 5, sizeBytes: 1, hasAudio: true, videoCodec: 'avc1.42', audioCodec: 'mp4a.40.2' }) })
+    expect(wrongAudio.patch).toMatchObject({ status: 'failed', error_code: 'VIDEO_RESULT_INVALID' })
+    expect(rt.writeVideo).not.toHaveBeenCalled()
+    const valid = await collectVideoOutcome(bundle, { ...rt, videoProvider: provider,
+      probe: () => ({ width: 1920, height: 1080, durationSeconds: 5, sizeBytes: 1, hasAudio: false, videoCodec: 'avc1.42', audioCodec: undefined }) })
+    expect(valid.patch).toMatchObject({ status: 'succeeded', result_width: 1920, result_height: 1080 })
+    expect(rt.writeVideo).toHaveBeenCalledTimes(1)
   })
 })

@@ -7,7 +7,7 @@ AIGC 工作台 · PixelsAI（[https://aigc.pixelsai.app](https://aigc.pixelsai.a
 - **[电商套图](/help/ecommerce-suite)**：一站式生成 Amazon 等平台的 7 槽位标准套图（主图白底、场景图、副图、核心卖点、尺寸标注、材质细节、使用示例），支持图层微调、合规预检与 0 积分 ZIP 打包导出。
 - **[图片工作站](/help/workstation)**：8 个 AI 修图工具——智能编辑、重新打光、消除、重绘、裂变、融合、扩图、精修，支持原图与效果滑块对比及继续回填。
 - **[工具箱](/help/toolbox)**：高频批处理工具——智能抠图（每月前 20 张免费）、纯本地隐私加水印（0 积分）、转比例，以及将「转比例 → 加水印」自动串联的**流水线**（0 积分）。
-- **[自由画布](/help/canvas)**：在同一无限画布上完成 6 款图像模型文生图、多图参考裂变，以及 Seedance 2.0 fast / MiniMax H3 文生视频、图生视频与 720p 视频复刻。
+- **[自由画布](/help/canvas)**：在同一无限画布上完成 6 款图像模型文生图、多图参考裂变，以及 Seedance 2.0 fast / MiniMax H3 / HappyWan 文生视频、图生视频与 720p 视频复刻。
 - **[邮件助手](/help/email-assistant)**：提供 DeepSeek Flash、DeepSeek V4 Pro 与 Gemini 3.8 Flash 三款平台模型，支持 8 语种回复、总结、润色、语法检查与 CSV 批量队列处理。
 
 ## 5 分钟做出第一张图

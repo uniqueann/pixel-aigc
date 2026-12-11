@@ -22,10 +22,24 @@ describe('独立视频模型开关', () => {
   })
   it('关闸后仍有报价，缺凭据或关闭通道不能提交', () => {
     const disabled = { ...env, VIDEO_GENERATION_ENABLED: 'false' }
-    expect(publicVideoModels(disabled)).toHaveLength(2)
+    expect(publicVideoModels(disabled)).toHaveLength(3)
     expect(publicVideoModels(disabled).every(model => model.available === false)).toBe(true)
     expect(publicVideoModels(disabled)[1].pricing.creditsByResolution?.['2k']).toEqual({ 5: 80, 10: 160 })
     expect(videoGenerationAvailable('text_to_video', { ...env, AI_GATEWAY_VIDEO_ENABLED: 'false' })).toBe(false)
     expect(videoGenerationAvailable('text_to_video', { ...env, AI_GATEWAY_API_KEY: '' })).toBe(false)
+  })
+  it('HappyWan 文生与图生各自独立，关闭 fal 通道不影响 H3', () => {
+    const falEnv = { ...env, FAL_KEY: 'fal-key', FAL_VIDEO_ENABLED: 'true' }
+    expect(videoModelAvailable('happy-wan', 'text_to_video', falEnv)).toBe(true)
+    expect(videoModelAvailable('happy-wan', 'image_to_video', falEnv)).toBe(false)
+    const image = { ...falEnv, FAL_IMAGE_TO_VIDEO_ENABLED: 'true' }
+    expect(videoModelAvailable('happy-wan', 'image_to_video', image)).toBe(true)
+    for (const key of ['VIDEO_GENERATION_ENABLED', 'FAL_VIDEO_ENABLED']) {
+      expect(videoModelAvailable('happy-wan', 'text_to_video', { ...falEnv, [key]: 'false' })).toBe(false)
+    }
+    expect(videoModelAvailable('happy-wan', 'text_to_video', { ...falEnv, FAL_KEY: '' })).toBe(false)
+    expect(publicVideoModels(image)[2]).toMatchObject({ id: 'happy-wan', available: true, availableModes: ['text_to_video', 'image_to_video'] })
+    expect(publicVideoModels(env)[2]).toMatchObject({ id: 'happy-wan', available: false })
+    expect(videoModelAvailable('minimax-h3', 'text_to_video', image)).toBe(true)
   })
 })

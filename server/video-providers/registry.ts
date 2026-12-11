@@ -3,9 +3,11 @@ import { VIDEO_MODELS, VIDEO_REPLICATION_PROFILE, videoModel, videoModelModes, t
 import { aiGatewayVideoProvider } from './ai-gateway/index.js'
 import { seedanceProvider } from './seedance/index.js'
 import { seedanceGenerationAvailable } from './seedance/config.js'
+import { falVideoProvider } from './fal/index.js'
+import { falVideoAvailable } from './fal/config.js'
 
 export function videoProviderById(id: string) {
-  const provider = [seedanceProvider, aiGatewayVideoProvider].find(item => item.id === id)
+  const provider = [seedanceProvider, aiGatewayVideoProvider, falVideoProvider].find(item => item.id === id)
   if (!provider) throw new Error('视频供应商不存在')
   return provider
 }
@@ -14,6 +16,7 @@ export function videoModelAvailable(id: string, mode: VideoMode, env = process.e
   const profile = videoModel(id)
   if (!profile || !videoModelModes(profile).includes(mode)) return false
   if (profile.provider === 'seedance') return seedanceGenerationAvailable(env)
+  if (profile.provider === 'fal') return falVideoAvailable(mode, env)
   return env.VIDEO_GENERATION_ENABLED === 'true' && env.AI_GATEWAY_VIDEO_ENABLED === 'true'
     && (mode !== 'image_to_video' || env.AI_GATEWAY_IMAGE_TO_VIDEO_ENABLED === 'true')
     && (mode !== 'video_replication' || (env.VIDEO_REPLICATION_ENABLED === 'true' && !!videoReplicationPricing(env)))

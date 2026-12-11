@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vitest'
+import { validHappyWanVideoShape } from './validation.js'
+
+describe('HappyWan 成片档位与比例校验', () => {
+  it.each([
+    ['720p', '16:9', 1280, 720], ['720p', '9:16', 720, 1280], ['720p', '1:1', 960, 960], ['720p', '1:1', 720, 720],
+    ['720p', '4:3', 1104, 832], ['720p', '3:4', 832, 1104],
+    ['1080p', '16:9', 1920, 1080], ['1080p', '9:16', 1080, 1920], ['1080p', '1:1', 1440, 1440],
+    ['1080p', '4:3', 1664, 1248], ['1080p', '3:4', 1248, 1664],
+  ] as const)('%s 接受 %s 成片 %i×%i 与编码时长误差', (resolution, ratio, width, height) => {
+    expect(validHappyWanVideoShape({ width, height, durationSeconds: 5.2 },
+      { mode: 'text_to_video', ratio, resolution, durationSeconds: 5 }, undefined)).toBe(true)
+    expect(validHappyWanVideoShape({ width, height, durationSeconds: 9.6 },
+      { mode: 'text_to_video', ratio, resolution, durationSeconds: 10 }, undefined)).toBe(true)
+  })
+  it('图生按首帧原图比例校验，允许 5% 误差', () => {
+    const params = { mode: 'image_to_video', ratio: 'adaptive', resolution: '720p', durationSeconds: 5 }
+    expect(validHappyWanVideoShape({ width: 720, height: 1280, durationSeconds: 5 },
+      params, { width: 900, height: 1600 })).toBe(true)
+    expect(validHappyWanVideoShape({ width: 720, height: 1280, durationSeconds: 5 },
+      params, { width: 1000, height: 1000 })).toBe(false)
+    expect(validHappyWanVideoShape({ width: 720, height: 1280, durationSeconds: 5 }, params, undefined)).toBe(false)
+    expect(validHappyWanVideoShape({ width: 720, height: 1280, durationSeconds: 5 }, params, { width: 0, height: 1000 })).toBe(false)
+  })
+  it('拒绝错档、改比例、时长超差与未知档位', () => {
+    const text = { mode: 'text_to_video', ratio: '16:9', resolution: '720p', durationSeconds: 5 }
+    expect(validHappyWanVideoShape({ width: 854, height: 480, durationSeconds: 5 }, text, undefined)).toBe(false)
+    expect(validHappyWanVideoShape({ width: 1920, height: 1080, durationSeconds: 5 }, text, undefined)).toBe(false)
+    expect(validHappyWanVideoShape({ width: 1280, height: 720, durationSeconds: 5 }, { ...text, ratio: '1:1' }, undefined)).toBe(false)
+    expect(validHappyWanVideoShape({ width: 1280, height: 720, durationSeconds: 6 }, text, undefined)).toBe(false)
+    expect(validHappyWanVideoShape({ width: 1280, height: 720, durationSeconds: 5 }, { ...text, resolution: '768p' }, undefined)).toBe(false)
+    expect(validHappyWanVideoShape({ width: 1280, height: 720, durationSeconds: 5 }, { ...text, ratio: 'adaptive' }, undefined)).toBe(false)
+    const image = { mode: 'image_to_video', ratio: 'adaptive', resolution: '1080p', durationSeconds: 5 }
+    expect(validHappyWanVideoShape({ width: 1280, height: 720, durationSeconds: 5 }, image, { width: 1280, height: 720 })).toBe(false)
+    expect(validHappyWanVideoShape({ width: 1920, height: 1080, durationSeconds: 5 }, image, { width: 1600, height: 1200 })).toBe(false)
+  })
+  it('长边 1408 像素时，按短边区分档位', () => {
+    const params = { mode: 'text_to_video', ratio: '4:3', durationSeconds: 5 }
+    const high = { width: 1408, height: 1056, durationSeconds: 5 }
+    expect(validHappyWanVideoShape(high, { ...params, resolution: '720p' }, undefined)).toBe(false)
+    expect(validHappyWanVideoShape(high, { ...params, resolution: '1080p' }, undefined)).toBe(true)
+    const low = { width: 1408, height: 792, durationSeconds: 5 }
+    expect(validHappyWanVideoShape(low, { ...params, ratio: '16:9', resolution: '720p' }, undefined)).toBe(true)
+    expect(validHappyWanVideoShape(low, { ...params, ratio: '16:9', resolution: '1080p' }, undefined)).toBe(false)
+  })
+})

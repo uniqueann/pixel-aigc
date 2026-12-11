@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { PGlite } from '@electric-sql/pglite'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { MINIMAX_H3_VIDEO_MODEL, SEEDANCE_VIDEO_MODEL } from '../../shared/video-models.js'
+import { MINIMAX_H3_VIDEO_MODEL, HAPPY_WAN_VIDEO_MODEL, SEEDANCE_VIDEO_MODEL } from '../../shared/video-models.js'
 import type { Transaction } from '../db.js'
 
 const mocks = vi.hoisted(() => ({ identity: vi.fn(), database: vi.fn(), remove: vi.fn() }))
@@ -10,7 +10,7 @@ vi.mock('../db.js', () => ({ withIdentity: mocks.identity, database: mocks.datab
 vi.mock('../storage.js', async original => ({ ...await original<typeof import('../storage.js')>(), deleteObject: mocks.remove }))
 import { createSqlStore } from '../image-jobs/repository.js'
 import { createSqlBilling } from '../image-jobs/billing.js'
-import { defaultVideoJobRuntime, createVideoTaskSchema, createVideoJobInStore, applyVideoSubmission } from './service.js'
+import { defaultVideoJobRuntime, createVideoTaskSchema, createVideoJobInStore, applyVideoSubmission, submitVideoTask } from './service.js'
 import { maintainVideoJobs, recordVideoCallback } from './maintenance.js'
 import { callbackToken } from '../video-providers/seedance/config.js'
 import { signOwnedObjectRead, loadOwnedObject } from '../objects.js'
@@ -62,6 +62,37 @@ async function create(id = users[0], scope = 'production', requestId = randomUUI
 }
 async function callback(jobId: string, id = 'cgt-test') {
   return recordVideoCallback(new URLSearchParams({ jobId, scope: 'production', token: callbackToken(jobId, 'production') }), { id, status: 'succeeded' })
+}
+async function createHappy() {
+  for (const key of ['FAL_KEY', 'AIGC_DATABASE_URL', 'R2_ACCOUNT_ID', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_BUCKET', 'VIDEO_CRON_SECRET']) {
+    vi.stubEnv(key, 'local-test')
+  }
+  vi.stubEnv('FAL_QUEUE_BASE_URL', 'https://queue.fal.run')
+  vi.stubEnv('VIDEO_GENERATION_ENABLED', 'true')
+  vi.stubEnv('FAL_VIDEO_ENABLED', 'true')
+  const providerTaskId = 'req_12345678'
+  const operation = { endpointId: 'alibaba/happy-wan/text-to-video', modelId: HAPPY_WAN_VIDEO_MODEL.model,
+    statusUrl: `https://queue.fal.run/alibaba/happy-wan/requests/${providerTaskId}/status`,
+    responseUrl: `https://queue.fal.run/alibaba/happy-wan/requests/${providerTaskId}` }
+  const videoUrl = 'https://fal.media/v.mp4'
+  const rt = { ...runtime(), fetch: vi.fn<typeof fetch>()
+    .mockResolvedValueOnce(Response.json({ request_id: providerTaskId, status_url: operation.statusUrl, response_url: operation.responseUrl }))
+    .mockResolvedValueOnce(Response.json({ status: 'COMPLETED' }))
+    .mockResolvedValueOnce(Response.json({ video: { url: videoUrl } },
+      { headers: { 'x-fal-billable-units': '5', 'x-fal-request-id': providerTaskId } }))
+    .mockResolvedValueOnce(new Response(new Uint8Array(readFileSync('public/mock/text-to-video-5s.mp4')))),
+    probe: () => ({ width: 1920, height: 1080, durationSeconds: 5, sizeBytes: 6319, hasAudio: false, videoCodec: 'avc1.42', audioCodec: undefined }),
+  }
+  const request = { capability: 'text_to_video', requestId: randomUUID(),
+    modelProfileId: HAPPY_WAN_VIDEO_MODEL.id, priceVersion: HAPPY_WAN_VIDEO_MODEL.pricing.version,
+    params: { mode: 'text_to_video', prompt: '雨夜城市', count: 1, size: { width: 1280, height: 720 },
+      ratio: '16:9', resolution: '1080p', durationSeconds: 5 } }
+  const user = { id: users[0], email: 'happy-wan@example.test', providers: ['email'], avatarUrl: null, suggestedName: '' }
+  const first = await submitVideoTask(user, request, rt)
+  expect(first).toMatchObject({ modelProfileId: 'happy-wan', phase: 'queued' })
+  expect((await submitVideoTask(user, request, rt)).id).toBe(first.id)
+  expect(rt.fetch).toHaveBeenCalledTimes(1)
+  return { rt, jobId: first.id, operation, providerTaskId, videoUrl }
 }
 beforeAll(async () => {
   db = new PGlite()
@@ -221,5 +252,34 @@ describe('视频数据库状态机与隔离', () => {
     await expect(signOwnedObjectRead(owner, key)).rejects.toMatchObject({ code: 'VIDEO_EXPIRED' })
     await identity('', 'production', sql => sql`select aigc.purge_expired_image_jobs()`)
     expect((await db.query('select id from aigc.image_jobs where id=$1', [bundle.job.id])).rows).toHaveLength(1)
+  })
+  it('HappyWan operation 经数据库往返，维护轮询只走 fal 并结算一次', async () => {
+    const { rt, jobId, operation, providerTaskId, videoUrl } = await createHappy()
+    vi.stubEnv('FAL_VIDEO_ENABLED', 'false')
+    await maintainVideoJobs(jobId, rt)
+    await maintainVideoJobs(jobId, rt)
+    expect(rt.videoProvider.getStatus).not.toHaveBeenCalled()
+    expect(rt.fetch.mock.calls.map(([url]) => url)).toEqual([
+      `https://queue.fal.run/${operation.endpointId}`, operation.statusUrl, operation.responseUrl, videoUrl,
+    ])
+    expect(rt.writeVideo).toHaveBeenCalledExactlyOnceWith(
+      `generated/${users[0]}/video/${jobId}/0.mp4`, expect.any(Buffer), 'video/mp4', expect.any(AbortSignal),
+    )
+    const rows = await db.query('select provider,status,billing_state,credits_charged,provider_params from aigc.image_jobs where id=$1', [jobId])
+    expect(rows.rows[0]).toMatchObject({ provider: 'fal', status: 'succeeded', billing_state: 'settled', credits_charged: 120,
+      provider_params: { operation, vendor: { billableUnits: 5, generationId: providerTaskId } } })
+    expect((await db.query('select kind,delta from aigc.credit_ledger where job_id=$1 order by created_at', [jobId])).rows)
+      .toEqual([{ kind: 'reserve', delta: -120 }, { kind: 'settle', delta: 0 }])
+  })
+  it('HappyWan 成片档位不符时退款一次，不写入 R2', async () => {
+    const { rt, jobId } = await createHappy()
+    const wrong = { ...rt, probe: () => ({ width: 1280, height: 720, durationSeconds: 5, sizeBytes: 1, hasAudio: false, videoCodec: 'avc1.42', audioCodec: undefined }) }
+    await maintainVideoJobs(jobId, wrong)
+    await maintainVideoJobs(jobId, wrong)
+    const rows = await db.query('select provider,status,billing_state,credits_charged,error_code from aigc.image_jobs where id=$1', [jobId])
+    expect(rows.rows[0]).toMatchObject({ provider: 'fal', status: 'failed', billing_state: 'released', credits_charged: 0, error_code: 'VIDEO_RESULT_INVALID' })
+    expect(wrong.writeVideo).not.toHaveBeenCalled()
+    expect((await db.query('select kind,delta from aigc.credit_ledger where job_id=$1 order by created_at', [jobId])).rows)
+      .toEqual([{ kind: 'reserve', delta: -120 }, { kind: 'refund', delta: 120 }])
   })
 })

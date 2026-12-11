@@ -24,10 +24,11 @@ Use **Add Image** to upload local images or import assets from **My Assets**. Se
 
 ## Video Generation
 
-Text-to-Video and Image-to-Video run on **Seedance 2.0 fast** and **MiniMax H3** when enabled in the active deployment. Select model, duration, resolution, and audio options, verify the credit cost, and submit.
+Text-to-Video and Image-to-Video run on **Seedance 2.0 fast**, **MiniMax H3**, and **HappyWan** when enabled in the active deployment. Select model, duration, resolution, and audio options, verify the credit cost, and submit.
 
 - **Seedance 2.0 fast**: 720p Text-to-Video and Image-to-Video (5s **50 credits** / 10s **100 credits**) with an optional audio toggle.
 - **MiniMax H3**: 768p (5s **50 credits** / 10s **100 credits**) and 2K (5s **80 credits** / 10s **160 credits**) with native audio.
+- **HappyWan**: 720p (5s **60 credits** / 10s **120 credits**) and 1080p (5s **120 credits** / 10s **240 credits**) with an optional audio toggle.
 - Image-to-Video uses your selected canvas image as the first frame and matches its ratio. Generated videos remain stored in **My Assets** for 30 days.
 
 ## Video Replication
