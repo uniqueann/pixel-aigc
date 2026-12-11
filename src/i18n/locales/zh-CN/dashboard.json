@@ -56,8 +56,7 @@
     "partialSyncFailed": "有 {{count}} 项作品没有同步",
     "cloudSyncFailed": "云端作品暂时没有同步",
     "playAria": "播放{{label}} {{time}}",
-    "previewAria": "预览{{label}} {{time}}",
-    "durationSeconds": "{{seconds}} 秒"
+    "previewAria": "预览{{label}} {{time}}"
   },
   "emptyWorks": {
     "title": "还没有最近作品",

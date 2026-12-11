@@ -17,7 +17,7 @@ import type { CapabilityFlags } from '@/services/api/capabilities'
 import { rememberTool } from './recentWork'
 
 const mocks = vi.hoisted(() => ({ request: vi.fn(), history: vi.fn(), retry: vi.fn(), createUrl: vi.fn(), revokeUrl: vi.fn(),
-  hydrateImages: vi.fn(), hydrateVideos: vi.fn(),
+  hydrateImages: vi.fn(), hydrateVideos: vi.fn(), readVideo: vi.fn(),
   capabilities: {} as CapabilityFlags, error: null as Error | null,
 }))
 vi.mock('@/cloud/client', () => ({ authEnabled: true, cloudEnabled: true, cloudRequest: mocks.request }))
@@ -25,8 +25,14 @@ vi.mock('@/hooks/useCapabilities', () => ({ useCapabilities: () => ({ capabiliti
 vi.mock('@/features/assets/workstationHistory', () => ({ HISTORY_CHANGED: 'pixel-history-changed', listHistoryPreviews: mocks.history }))
 vi.mock('@/features/assets/hydrateImageJobs', () => ({ hydrateWorkstationHistoryFromImageJobs: mocks.hydrateImages }))
 vi.mock('@/features/assets/hydrateVideoJobs', () => ({ hydrateVideoJobs: mocks.hydrateVideos }))
+vi.mock('@/services/api/ownedVideos', () => ({ readOwnedVideoUrl: mocks.readVideo }))
 vi.mock('@/components/PreviewGallery', () => ({ default: ({ open, items, current, onClose }: PreviewGalleryProps) => open
-  ? <div role="dialog">{items[current]?.id}<button onClick={onClose}>关闭预览</button></div> : null }))
+  ? <div role="dialog">
+    <span>{items[current]?.id}</span>
+    <span data-testid="preview-object-key">{items[current]?.objectKey ?? ''}</span>
+    <span data-testid="preview-full-src">{items[current]?.fullSrc ?? ''}</span>
+    <button onClick={onClose}>关闭预览</button>
+  </div> : null }))
 
 const OWNER_A = '11111111-1111-4111-8111-111111111111'
 const OWNER_B = '22222222-2222-4222-8222-222222222222'
@@ -35,6 +41,19 @@ function image(id: string): WorkstationHistoryListItem {
   return { id, toolSlug: 'repaint', capability: Capability.Inpaint, width: 512, height: 512, mimeType: 'image/png',
     createdAt: '2026-10-05T01:00:00Z', updatedAt: '2026-10-05T01:00:00Z', thumbnail: new Blob(['缩略图'], { type: 'image/png' }) }
 }
+function videoItem(
+  id: string,
+  durationSeconds: number,
+  options: { posterKey?: string; objectKey?: string; recordObjectKey?: string } = {},
+): WorkstationHistoryListItem {
+  const objectKey = options.objectKey ?? `videos/${id}.mp4`
+  return { id, toolSlug: 'text-to-video', capability: Capability.TextToVideo, mediaType: 'video', width: 640, height: 360,
+    mimeType: 'video/mp4', objectKey: options.recordObjectKey ?? objectKey,
+    createdAt: '2026-10-05T01:00:00Z', updatedAt: '2026-10-05T01:00:00Z',
+    video: { objectKey, ordinal: 0, width: 640, height: 360, mimeType: 'video/mp4', durationSeconds, sizeBytes: 1024,
+      hasAudio: false, retentionExpiresAt: '2099-01-01T00:00:00Z',
+      ...(options.posterKey ? { posterKey: options.posterKey } : {}) } }
+}
 function mount() {
   return render(<StrictMode><MemoryRouter><QueryClientProvider client={client}><App><Dashboard /></App></QueryClientProvider></MemoryRouter></StrictMode>)
 }
@@ -42,6 +61,7 @@ beforeEach(() => {
   vi.clearAllMocks(); localStorage.clear()
   mocks.request.mockResolvedValue({ items: [] }); mocks.history.mockResolvedValue([])
   mocks.hydrateImages.mockResolvedValue({ failed: 0 }); mocks.hydrateVideos.mockResolvedValue(undefined)
+  mocks.readVideo.mockReset().mockResolvedValue({ url: 'https://r2.example/owned.mp4' })
   mocks.capabilities = {}; mocks.error = null
   mocks.createUrl.mockImplementation(() => `blob:首页-${mocks.createUrl.mock.calls.length}`)
   vi.stubGlobal('URL', class extends URL { static createObjectURL = mocks.createUrl; static revokeObjectURL = mocks.revokeUrl })
@@ -184,6 +204,106 @@ describe('最近作品横向渐隐', () => {
     } finally {
       for (const item of originals) Object.defineProperty(Element.prototype, item.key, item.descriptor)
     }
+  })
+})
+
+describe('最近作品视频展示', () => {
+  it('视频角标四舍五入到整秒，不显示长浮点', async () => {
+    mocks.history.mockResolvedValue([videoItem('五秒', 5.041666666666667), videoItem('十秒', 10.041666666666666)])
+    mount()
+    expect(await screen.findByText('5 秒')).toBeTruthy()
+    expect(screen.getByText('10 秒')).toBeTruthy()
+    expect(screen.queryByText(/5\.0416/)).toBeNull()
+    expect(screen.queryByText(/10\.0416/)).toBeNull()
+  })
+
+  it('没有 posterKey 时用视频对象键换签并显示首帧', async () => {
+    mocks.history.mockResolvedValue([videoItem('首帧', 5)])
+    const view = mount()
+    await waitFor(() => expect(mocks.readVideo).toHaveBeenCalledWith(
+      { objectKey: 'videos/首帧.mp4', retentionExpiresAt: '2099-01-01T00:00:00Z' },
+      expect.objectContaining({ ownerId: OWNER_A }),
+    ))
+    const frame = await waitFor(() => {
+      const node = view.container.querySelector<HTMLVideoElement>('.dashboard-work-cover video.assets-cover-video')
+      expect(node?.getAttribute('src')).toBe('https://r2.example/owned.mp4')
+      return node!
+    })
+    expect(frame.getAttribute('tabindex')).toBe('-1')
+    expect(frame.getAttribute('aria-hidden')).toBe('true')
+    expect(view.container.querySelector('.dashboard-work-cover .cover-placeholder')).toBeNull()
+  })
+
+  it('有 posterKey 时直接使用服务端海报，不再用视频首帧', async () => {
+    mocks.history.mockResolvedValue([videoItem('海报', 5, { posterKey: 'posters/cover.jpg' })])
+    const view = mount()
+    const poster = await waitFor(() => {
+      const node = view.container.querySelector<HTMLImageElement>('.dashboard-work-cover img:not(.cover-backdrop)')
+      expect(node?.getAttribute('src')).toBe('https://r2.example/owned.mp4')
+      return node!
+    })
+    expect(poster.getAttribute('alt')).toBe('')
+    expect(view.container.querySelector('.dashboard-work-cover video')).toBeNull()
+    expect(mocks.readVideo).toHaveBeenCalledWith(
+      { objectKey: 'posters/cover.jpg', retentionExpiresAt: '2099-01-01T00:00:00Z' },
+      expect.objectContaining({ ownerId: OWNER_A }),
+    )
+  })
+
+  it('首帧读取失败或媒体加载失败时回退统一占位', async () => {
+    // 签名读取失败：等待拒绝落定后仍保持占位，不残留 video 元素。
+    let rejectRead!: (reason: Error) => void
+    mocks.readVideo.mockImplementation(() => new Promise((_resolve, reject) => { rejectRead = reject }))
+    mocks.history.mockResolvedValue([videoItem('读取失败', 5)])
+    const first = mount()
+    await waitFor(() => expect(mocks.readVideo).toHaveBeenCalled())
+    await act(async () => { rejectRead(new Error('签名失败')) })
+    await waitFor(() => expect(first.container.querySelector('.dashboard-work-cover .cover-placeholder')).toBeTruthy())
+    expect(first.container.querySelector('.dashboard-work-cover video')).toBeNull()
+    first.unmount()
+
+    // 首帧媒体加载失败：错误事件后回到占位。
+    mocks.readVideo.mockReset().mockResolvedValue({ url: 'https://r2.example/broken.mp4' })
+    mocks.history.mockResolvedValue([videoItem('播放失败', 5)])
+    const second = mount()
+    const frame = await waitFor(() => {
+      const node = second.container.querySelector<HTMLVideoElement>('.dashboard-work-cover video.assets-cover-video')
+      expect(node).toBeTruthy()
+      return node!
+    })
+    fireEvent.error(frame)
+    await waitFor(() => expect(second.container.querySelector('.dashboard-work-cover .cover-placeholder')).toBeTruthy())
+    expect(second.container.querySelector('.dashboard-work-cover video')).toBeNull()
+  })
+
+  it('图片卡片仍使用缩略图，缺缩略图时保持图片占位且不请求视频地址', async () => {
+    mocks.history.mockResolvedValue([image('有缩略图'), { ...image('无缩略图'), thumbnail: undefined }])
+    const view = mount()
+    await waitFor(() => expect(view.container.querySelectorAll('.dashboard-work-tile')).toHaveLength(2))
+    const tiles = Array.from(view.container.querySelectorAll<HTMLElement>('.dashboard-work-tile'))
+    const withThumb = tiles.find(tile => tile.querySelector('img'))!
+    const withoutThumb = tiles.find(tile => !tile.querySelector('img'))!
+    expect(withThumb.querySelector('img')?.getAttribute('src')).toContain('blob:')
+    expect(withThumb.querySelector('.dashboard-video-duration')).toBeNull()
+    expect(withoutThumb.querySelector('.anticon-picture')).toBeTruthy()
+    expect(mocks.readVideo).not.toHaveBeenCalled()
+  })
+
+  it('打开视频预览时传入视频对象键，且不携带供应商临时地址', async () => {
+    mocks.history.mockResolvedValue([videoItem('预览视频', 5, {
+      objectKey: 'videos/video-source.mp4',
+      recordObjectKey: 'videos/record-fallback.mp4',
+    })])
+    const view = mount()
+    const tile = await waitFor(() => {
+      const node = view.container.querySelector<HTMLButtonElement>('.dashboard-work-tile')
+      expect(node).toBeTruthy()
+      return node!
+    })
+    fireEvent.click(tile)
+    const dialog = screen.getByRole('dialog')
+    expect(within(dialog).getByTestId('preview-object-key').textContent).toBe('videos/video-source.mp4')
+    expect(within(dialog).getByTestId('preview-full-src').textContent).toBe('')
   })
 })
 
