@@ -120,6 +120,7 @@
     "videoPosterAlt": "Video poster",
     "videoLoadFailed": "Failed to load video",
     "videoPlayFailed": "Video playback failed, please retry",
+    "videoMissingObject": "Video object key is missing. Refresh the page and try again.",
     "videoPreviewAria": "Video preview",
     "accountSwitchedRead": "Account switched; unable to read another account's image",
     "accountNotReady": "Account is not ready yet",

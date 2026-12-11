@@ -94,6 +94,11 @@ export function emailOperationLabel(operation?: string): string {
   return operation
 }
 
+/** 作品角标只展示整秒：供应商返回的时长通常带帧级小数（如 5.041666…）。 */
+export function formatVideoDuration(seconds: number): number {
+  return Number.isFinite(seconds) ? Math.round(seconds) : 0
+}
+
 export function taskStatusLabel(status: string): string {
   if (status === 'succeeded') return i18n.t('assets:taskStatus.succeeded')
   if (status === 'failed') return i18n.t('assets:taskStatus.failed')
