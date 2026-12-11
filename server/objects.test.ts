@@ -1,20 +1,23 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { HttpError } from './errors.js'
 
 const getObject = vi.fn()
 const signRead = vi.fn()
 const requireActive = vi.fn()
+const sqlRows = vi.hoisted(() => ({ value: [] as unknown[] }))
 
 vi.mock('./storage', () => ({ getObject: (...args: unknown[]) => getObject(...args), signRead: (...args: unknown[]) => signRead(...args) }))
 vi.mock('./members', () => ({ requireActive: (...args: unknown[]) => requireActive(...args) }))
 vi.mock('./db', () => ({
-  withIdentity: async (_id: string, _email: string, fn: (sql: unknown) => Promise<unknown>) => fn({}),
+  withIdentity: async (_id: string, _email: string, fn: (sql: unknown) => Promise<unknown>) => fn(() => Promise.resolve(sqlRows.value)),
   runtimeScope: () => 'local',
 }))
 
 import { loadOwnedObject, objectContentDisposition, signOwnedObjectRead } from './objects.js'
 
 const user = { id: 'user-1', email: 'user@example.com' } as Awaited<ReturnType<typeof import('./auth.js').authenticate>>
+
+beforeEach(() => { sqlRows.value = [] })
 
 describe('同域读取私有对象', () => {
   it('只允许当前用户自己的 generated/media/task-inputs 对象', async () => {
@@ -65,5 +68,19 @@ describe('同域读取私有对象', () => {
       await expect(signOwnedObjectRead(user, key)).resolves.toMatchObject({ url: 'https://r2.test/result' })
       await expect(signOwnedObjectRead(user, `temporary/${route}-results/other/1.jpg`)).rejects.toBeInstanceOf(HttpError)
     }
+  })
+
+  it('视频对象必须匹配本人仍在保留期的成功任务后才签发', async () => {
+    signRead.mockClear()
+    signRead.mockResolvedValue({ url: 'https://r2.test/video', expiresAt: 123 })
+    const key = `generated/${user.id}/video/job-1/0.mp4`
+    sqlRows.value = [{ expires_at: new Date(Date.now() + 86400_000) }]
+    await expect(signOwnedObjectRead(user, key)).resolves.toEqual({ url: 'https://r2.test/video', expiresAt: 123 })
+    expect(signRead).toHaveBeenCalledWith(key, 900)
+
+    // 任务过期、缺失或不属于当前用户时一律拒绝，避免把坏地址交给播放器。
+    sqlRows.value = []
+    await expect(signOwnedObjectRead(user, key)).rejects.toMatchObject({ code: 'VIDEO_EXPIRED' })
+    expect(signRead).toHaveBeenCalledTimes(1)
   })
 })

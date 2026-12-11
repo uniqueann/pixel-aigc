@@ -193,6 +193,26 @@ describe('我的资产缩略图预览入口', () => {
     await waitFor(() => expect(downloadOwnedVideo).toHaveBeenCalledWith(video, 'Seedance_5.0秒.mp4', 'anonymous'))
   })
 
+  it('视频封面角标把供应商时长四舍五入为整秒，网格和列表一致', async () => {
+    const video = (ordinal: number, durationSeconds: number) => ({
+      url: '', objectKey: `videos/history-${ordinal}.mp4`, ordinal, width: 1280, height: 720,
+      mimeType: 'video/mp4' as const, durationSeconds, sizeBytes: 1024, hasAudio: false, retentionExpiresAt: '2099-11-01T00:00:00Z',
+    })
+    vi.mocked(listHistoryPreviews).mockResolvedValue([
+      { ...historyItem, id: 'video-5', prompt: '五秒视频', toolSlug: 'text-to-video', capability: Capability.TextToVideo, mediaType: 'video', video: video(0, 5.041666666666667) },
+      { ...historyItem, id: 'video-10', prompt: '十秒视频', toolSlug: 'text-to-video', capability: Capability.TextToVideo, mediaType: 'video', video: video(1, 10.041666666666666) },
+    ])
+    renderAssets()
+    await waitFor(() => expect(document.querySelectorAll('.assets-video-duration')).toHaveLength(2))
+    const badges = () => Array.from(document.querySelectorAll('.assets-video-duration')).map(node => node.textContent)
+    expect(badges()).toEqual(['10 秒', '5 秒'])
+    expect(document.body.textContent).not.toMatch(/5\.041666|10\.041666/)
+
+    fireEvent.click(screen.getByRole('button', { name: '列表视图' }))
+    await waitFor(() => expect(document.querySelector('.assets-list')).toBeTruthy())
+    expect(badges()).toEqual(['10 秒', '5 秒'])
+  })
+
   it('仅开放图生视频时保留画布入口，不能误显示视频即将上线', async () => {
     flags.imageToVideo = true
     vi.mocked(listHistoryPreviews).mockResolvedValue([])

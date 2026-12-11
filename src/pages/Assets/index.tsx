@@ -15,6 +15,7 @@ import { authEnabled } from '@/cloud/client'
 import {
   capabilityLabel,
   emailOperationLabel,
+  formatVideoDuration,
   taskStatusLabel,
   workstationToolLabel,
 } from '@/features/assets/labels'
@@ -402,7 +403,7 @@ function AssetsForOwner({ ownerId }: { ownerId: string }) {
     thumbSrc: item.previewUrl ?? '',
     fullSrc: '',
     historyId: item.id,
-    objectKey: item.record?.objectKey,
+    objectKey: item.record?.video?.objectKey ?? item.record?.objectKey,
     ownerId,
     title: item.title,
     meta: { tool: item.title, resolution: item.record ? `${item.record.width}×${item.record.height}` : undefined, createdAt: item.createdAt },
@@ -725,8 +726,14 @@ function AssetsForOwner({ ownerId }: { ownerId: string }) {
           >
             {item.record.video ? (
               <>
-                <VideoPoster posterKey={item.record.video.posterKey} retentionExpiresAt={item.record.video.retentionExpiresAt} ownerId={ownerId} variant="cover" />
-                <span className="assets-video-duration">{t('common:time.seconds', { count: item.record.video.durationSeconds })}</span>
+                <VideoPoster
+                  posterKey={item.record.video.posterKey}
+                  videoKey={item.record.video.objectKey ?? item.record.objectKey}
+                  retentionExpiresAt={item.record.video.retentionExpiresAt}
+                  ownerId={ownerId}
+                  variant="cover"
+                />
+                <span className="assets-video-duration">{t('common:time.seconds', { count: formatVideoDuration(item.record.video.durationSeconds) })}</span>
               </>
             ) : item.previewUrl ? (
               <>

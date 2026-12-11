@@ -277,6 +277,31 @@ describe('工作站本地历史', () => {
     expect(await listHistoryMetadata(OWNER_A, true)).toEqual([])
   })
 
+  it('旧视频记录缺少对象键时，同一任务版本也会补写', async () => {
+    const expiry = new Date(Date.now() + 86400_000).toISOString()
+    const updatedAt = '2026-12-11T08:00:00.000Z'
+    const video = { objectKey: 'video-key', ordinal: 0, width: 1280, height: 720, durationSeconds: 5, sizeBytes: 1234, hasAudio: false,
+      mimeType: 'video/mp4' as const, retentionExpiresAt: expiry }
+    const item = { ...record('video:o0', updatedAt), result: undefined, objectKey: 'video-key', mimeType: 'video/mp4', mediaType: 'video' as const, video }
+    await recordVideoHistory(OWNER_A, item)
+
+    // 模拟旧版本只留下视频元数据、没有对象键的历史记录。
+    const legacy = { ...item, objectKey: undefined, video: { ...video, objectKey: undefined } as unknown as typeof video }
+    const db = await openHistoryDatabase()
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction('metadata', 'readwrite')
+      tx.objectStore('metadata').put({ ...legacy, ownerId: OWNER_A })
+      tx.oncomplete = () => resolve()
+      tx.onerror = () => reject(tx.error)
+    })
+    db.close()
+
+    await recordVideoHistory(OWNER_A, item)
+    expect((await listHistoryMetadata(OWNER_A, true))[0]).toMatchObject({
+      objectKey: 'video-key', video: expect.objectContaining({ objectKey: 'video-key' }),
+    })
+  })
+
   it('到期清理视频元数据，其他账号的视频不受影响', async () => {
     const video = { objectKey: 'video-key', ordinal: 0, width: 1280, height: 720, durationSeconds: 5, sizeBytes: 1234, hasAudio: false,
       mimeType: 'video/mp4' as const, retentionExpiresAt: new Date(Date.now() + 2000).toISOString() }

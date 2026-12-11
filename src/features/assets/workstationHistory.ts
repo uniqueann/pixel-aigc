@@ -315,7 +315,11 @@ export async function recordVideoHistory(ownerId: string, record: WorkstationHis
       if (deleted.result.some(item => item.id === record.id || item.objectKey === record.objectKey)) { done(undefined); return }
       const old = tx.objectStore(METADATA).get([ownerId, record.id])
       old.onsuccess = () => {
-        if (old.result?.updatedAt !== record.updatedAt) { tx.objectStore(METADATA).put({ ...record, ownerId }); saved = true }
+        const previous = old.result as WorkstationHistoryMetadata | undefined
+        // 旧记录缺失 objectKey 时即使任务版本相同也补写，避免历史视频一直无法换签名地址。
+        const missingKey = !!previous && !!record.objectKey
+          && (!previous.objectKey || !previous.video?.objectKey)
+        if (previous?.updatedAt !== record.updatedAt || missingKey) { tx.objectStore(METADATA).put({ ...record, ownerId }); saved = true }
         done(undefined)
       }
     }

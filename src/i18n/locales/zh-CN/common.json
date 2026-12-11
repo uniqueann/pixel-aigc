@@ -120,6 +120,7 @@
     "videoPosterAlt": "视频封面",
     "videoLoadFailed": "视频读取失败",
     "videoPlayFailed": "视频播放失败，请重试读取",
+    "videoMissingObject": "视频对象标识缺失，请刷新页面后重试",
     "videoPreviewAria": "视频预览",
     "accountSwitchedRead": "账号已切换，无法读取其他账号的图片",
     "accountNotReady": "登录账号尚未就绪",

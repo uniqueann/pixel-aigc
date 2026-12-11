@@ -1,7 +1,7 @@
 import { afterAll, afterEach, describe, expect, it } from 'vitest'
 import { useLocaleStore } from '@/i18n/store'
 import { Capability } from '@/types'
-import { capabilityLabel, emailOperationLabel, taskStatusLabel, workstationSlugForCapability, workstationToolLabel } from './labels'
+import { capabilityLabel, emailOperationLabel, formatVideoDuration, taskStatusLabel, workstationSlugForCapability, workstationToolLabel } from './labels'
 
 describe('资产列表文案', () => {
   it('工作站工具和邮件操作沿用现有中文名', () => {
@@ -26,6 +26,14 @@ describe('资产列表文案', () => {
     expect(workstationToolLabel('text-to-image')).toBe('文生图')
     expect(capabilityLabel(Capability.TextToImage)).toBe('文生图')
     expect(capabilityLabel(Capability.TextToImage, 'text-to-image')).toBe('文生图')
+  })
+
+  it('视频角标四舍五入到整秒，非法值回退为 0', () => {
+    expect(formatVideoDuration(5.041666666666667)).toBe(5)
+    expect(formatVideoDuration(10.041666666666666)).toBe(10)
+    expect(formatVideoDuration(5.5)).toBe(6)
+    expect(formatVideoDuration(Number.NaN)).toBe(0)
+    expect(formatVideoDuration(Number.POSITIVE_INFINITY)).toBe(0)
   })
 })
 
