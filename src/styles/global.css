@@ -8037,7 +8037,52 @@ html[data-theme='dark'] .assets-delete-confirm .ant-btn-dangerous.ant-btn-primar
   display: block;
   transition: transform 0.15s ease, border-color 0.15s ease;
 }
+/* 视频缩略图：海报图、首帧和占位都裁进 28×28 容器，不撑开恢复横幅。 */
+.task-recovery-video-thumb,
+.task-recovery-thumb-single.is-video {
+  display: block;
+  width: 28px;
+  height: 28px;
+  overflow: hidden;
+  border-radius: 4px;
+  border: 1px solid var(--color-border);
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+.task-recovery-video-thumb img,
+.task-recovery-video-thumb .assets-cover-video,
+.task-recovery-thumb-single.is-video img,
+.task-recovery-thumb-single.is-video .assets-cover-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+.task-recovery-video-thumb .cover-backdrop,
+.task-recovery-thumb-single.is-video .cover-backdrop {
+  display: none;
+}
+.task-recovery-video-thumb .video-poster-anchor,
+.task-recovery-thumb-single.is-video .video-poster-anchor {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+}
+.task-recovery-video-thumb .cover-placeholder,
+.task-recovery-thumb-single.is-video .cover-placeholder {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  font-size: 14px;
+  line-height: 1;
+  background: var(--color-canvas);
+  color: var(--color-text-secondary);
+}
 .task-recovery-thumb-item:hover img,
+.task-recovery-thumb-item:hover .task-recovery-video-thumb,
 .task-recovery-thumb-single:hover {
   transform: scale(1.08);
   border-color: var(--color-accent);

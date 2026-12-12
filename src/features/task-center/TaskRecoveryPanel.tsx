@@ -247,8 +247,8 @@ function RecoveryPanelContent({ tools, projectId, allowDetachedCanvas, onUseImag
                   placement="bottom"
                 >
                   {medias[0].kind === 'video' ? (
-                    <span className="task-recovery-thumb-single">
-                      <VideoPoster posterKey={medias[0].video?.posterKey} ownerId={recovery.actor?.owner} retentionExpiresAt={detail.task.resultExpiresAt ?? undefined} />
+                    <span className="task-recovery-thumb-single is-video">
+                      <VideoPoster variant="cover" posterKey={medias[0].video?.posterKey} videoKey={medias[0].objectKey} ownerId={recovery.actor?.owner} retentionExpiresAt={detail.task.resultExpiresAt ?? undefined} />
                     </span>
                   ) : (
                     <img
@@ -350,7 +350,7 @@ function RecoveryPanelContent({ tools, projectId, allowDetachedCanvas, onUseImag
                     title={t('recovery.thumbTooltip', { index: result.ordinal + 1 })}
                   >
                     {result.kind === 'video'
-                      ? <VideoPoster posterKey={result.video?.posterKey} ownerId={recovery.actor?.owner} retentionExpiresAt={detail.task.resultExpiresAt ?? undefined} />
+                      ? <span className="task-recovery-video-thumb"><VideoPoster variant="cover" posterKey={result.video?.posterKey} videoKey={result.objectKey} ownerId={recovery.actor?.owner} retentionExpiresAt={detail.task.resultExpiresAt ?? undefined} /></span>
                       : <img src={result.url} alt={t('recovery.indexedResultAlt', { index: result.ordinal + 1 })} />}
                     <span className="task-recovery-thumb-index">{result.ordinal + 1}</span>
                   </div>
