@@ -6,6 +6,7 @@ import {
   type CalcCategory,
   type PricingCalculatorPayload,
 } from './calculator.js'
+import { initProductGallery } from './gallery.js'
 import { hasValidStoredSession } from './session.js'
 
 const THEME_STORAGE_KEY = 'pixel:theme-mode'
@@ -97,8 +98,6 @@ function initAuthCtaState(): void {
 function initPreviewTabs(): void {
   const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-preview-tab]'))
   const panels = Array.from(document.querySelectorAll<HTMLElement>('[data-preview-panel]'))
-  const routeEl = document.querySelector<HTMLElement>('[data-preview-route]')
-  const summaryEl = document.querySelector<HTMLElement>('[data-preview-summary-text]')
   if (!tabs.length || !panels.length) return
 
   const selectTab = (targetTab: HTMLButtonElement, focusTab = false) => {
@@ -114,12 +113,6 @@ function initPreviewTabs(): void {
       const active = panel.dataset.previewPanel === id
       panel.classList.toggle('is-active', active)
       panel.hidden = !active
-    }
-    if (routeEl && targetTab.dataset.previewRouteValue) {
-      routeEl.textContent = targetTab.dataset.previewRouteValue
-    }
-    if (summaryEl && targetTab.dataset.previewSummary) {
-      summaryEl.textContent = targetTab.dataset.previewSummary
     }
     if (focusTab) targetTab.focus()
   }
@@ -727,6 +720,7 @@ initAttributionTracking()
 initThemeToggle()
 initLanguagePersistence()
 initAuthCtaState()
+initProductGallery()
 initPreviewTabs()
 initPreviewSubControls()
 initModelFilter()

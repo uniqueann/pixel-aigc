@@ -2,6 +2,7 @@ import { MARKETING_CATALOG } from './catalog.js'
 import {
   CANONICAL_ORIGIN,
   LANDING_COPY,
+  type CapabilityItem,
   type LandingLocaleCopy,
   type MarketingLocale,
 } from './copy.js'
@@ -77,6 +78,70 @@ export function renderLandingHead(locale: MarketingLocale, assetTags: RenderAsse
   })
 }
 
+function renderLandingHero(locale: MarketingLocale, copy: LandingLocaleCopy): string {
+  const isZh = locale === 'zh-CN'
+  const { hero } = copy
+  const photos = [
+    { id: 'original', src: 'studio-before', width: 800, height: 533 },
+    { id: 'main', src: 'suite-main', width: 600, height: 600 },
+    { id: 'scene', src: 'citrus-scene', width: 960, height: 1280 },
+    { id: 'detail', src: 'citrus-detail', width: 900, height: 900 },
+    { id: 'video', src: 'citrus-film', width: 900, height: 900 },
+  ] as const
+
+  function renderItem(photo: typeof photos[number]): string {
+    const { id, src, width, height } = photo
+    const image = `/brand/showcase/${src}.webp`
+    const { label, alt, description } = hero.gallery[id]
+    const video = id === 'video'
+    return `
+      <a class="product-shot shot-${id}" data-gallery-item="${id}" aria-haspopup="dialog"
+        href="${video ? '/brand/showcase/citrus-demo.mp4' : image}"
+        data-description="${escapeHtml(description)}"
+        ${video ? `data-fallback="${isZh ? '播放失败，直接打开视频' : 'Playback failed. Open video file'}"` : ''}>
+        <img src="${image}" alt="${escapeHtml(alt)}" width="${width}" height="${height}" ${id === 'scene' ? 'fetchpriority="high"' : 'decoding="async"'} />
+        <span data-gallery-label>${escapeHtml(label)}</span>
+        ${video ? `<span class="shot-play" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="currentColor" width="24" height="24"><path d="M6 4a1 1 0 0 1 1.5-.86l14 8a1 1 0 0 1 0 1.72l-14 8A1 1 0 0 1 6 20Z"/></svg>
+        </span><span class="shot-duration tabular-num">0:05</span>` : ''}
+      </a>`
+  }
+
+  return `
+    <section class="product-gallery container" aria-labelledby="landing-title">
+      <div class="gallery-intro">
+        <h1 id="landing-title">${hero.title.map(escapeHtml).join('<br>')}</h1>
+        <div class="gallery-actions">
+          <a class="btn-primary" href="/register" data-auth-cta data-cta="landing-hero-register"
+            data-guest-href="/register" data-guest-label="${escapeHtml(hero.primaryCtaGuest)}"
+            data-authed-href="/dashboard" data-authed-label="${escapeHtml(hero.primaryCtaAuthed)}"
+          ><span>${escapeHtml(hero.primaryCtaGuest)}</span>${arrowRightSvg()}</a>
+          <a class="trial-link" href="${isZh ? '/try' : '/en/try'}" data-cta="landing-hero-try">${isZh ? '免登录试玩' : 'Try local tools'}</a>
+        </div>
+      </div>
+      <div class="gallery-pair">${renderItem(photos[0])}${arrowRightSvg()}${renderItem(photos[1])}</div>
+      ${photos.slice(2).map(renderItem).join('')}
+      <dialog class="gallery-viewer" data-gallery-dialog aria-labelledby="gallery-title" aria-describedby="gallery-description">
+        <div class="viewer-inner">
+          <div class="viewer-bar">
+            <h2 id="gallery-title" data-gallery-title aria-live="polite"></h2>
+            <form method="dialog">
+              <button class="icon-btn" aria-label="${isZh ? '关闭预览' : 'Close preview'}" autofocus>
+                <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="m5 5 14 14M5 19 19 5"/></svg>
+              </button>
+            </form>
+          </div>
+          <div class="viewer-media" data-gallery-media></div>
+          <div class="viewer-bar">
+            <button type="button" class="icon-btn" data-gallery-prev aria-label="${isZh ? '上一项' : 'Previous item'}">${arrowRightSvg()}</button>
+            <p id="gallery-description" data-gallery-description aria-live="polite"></p>
+            <button type="button" class="icon-btn" data-gallery-next aria-label="${isZh ? '下一项' : 'Next item'}">${arrowRightSvg()}</button>
+          </div>
+        </div>
+      </dialog>
+    </section>`
+}
+
 function renderPreviewWorkstation(locale: MarketingLocale, copy: LandingLocaleCopy): string {
   const ws = copy.hero.workstationPreview
   const defaultModel = MARKETING_CATALOG.imageModels.find(m => m.id === 'dragoncode:gpt-image-2') ?? MARKETING_CATALOG.imageModels[0]
@@ -90,10 +155,9 @@ function renderPreviewWorkstation(locale: MarketingLocale, copy: LandingLocaleCo
   ]
 
   return `
-    <div class="preview-pane is-active" role="tabpanel" id="panel-workstation" aria-labelledby="tab-workstation" data-preview-panel="workstation">
       <div class="studio-split">
         <div class="studio-stage">
-          <div class="studio-tool-strip" aria-label="${escapeHtml(copy.hero.previewTabs[0].label)}">
+          <div class="studio-tool-strip" aria-label="${escapeHtml(copy.capabilitiesSection.items[0].shortLabel)}">
             ${ws.tools.map((tool, index) => `<span class="studio-tool-pill${index === 0 ? ' is-current' : ''}">${escapeHtml(tool)}</span>`).join('')}
           </div>
           <div class="studio-artboard-frame">
@@ -107,6 +171,7 @@ function renderPreviewWorkstation(locale: MarketingLocale, copy: LandingLocaleCo
               sliderAria: copy.showcaseSection.studioSliderAria,
               width: 800,
               height: 533,
+              lazy: true,
               initialPercent: 52,
             })}
           </div>
@@ -127,17 +192,15 @@ function renderPreviewWorkstation(locale: MarketingLocale, copy: LandingLocaleCo
             <span class="tabular-num">${escapeHtml(ws.outputLabel)} · <span data-res-credits-value>${c2k}</span> ${escapeHtml(ws.costSuffix)}</span>
           </div>
           <div class="inspector-submit-bar">
-            <span class="inspector-submit-btn">${escapeHtml(ws.actionLabel)} · <strong class="tabular-num" data-res-credits-value>${c2k}</strong> ${escapeHtml(ws.costSuffix)}</span>
+            <a class="inspector-submit-btn" href="${locale === 'zh-CN' ? '/pricing' : '/en/pricing'}#calculator">${escapeHtml(copy.hero.secondaryCta)} ${arrowRightSvg()}</a>
           </div>
         </div>
-      </div>
-    </div>`.trim()
+      </div>`.trim()
 }
 
 function renderPreviewCanvas(locale: MarketingLocale, copy: LandingLocaleCopy): string {
   const cv = copy.hero.canvasPreview
   return `
-    <div class="preview-pane" role="tabpanel" id="panel-canvas" aria-labelledby="tab-canvas" data-preview-panel="canvas" hidden>
       <div class="canvas-board">
         <div class="canvas-mode-bar">
           ${cv.modeLabels.map((m, i) => `<span class="canvas-mode-chip${i === 2 ? ' is-accent' : ''}">${escapeHtml(m)}</span>`).join('')}
@@ -167,14 +230,12 @@ function renderPreviewCanvas(locale: MarketingLocale, copy: LandingLocaleCopy): 
             `).join('')}
           </div>
         </div>
-      </div>
-    </div>`.trim()
+      </div>`.trim()
 }
 
 function renderPreviewEcommerce(locale: MarketingLocale, copy: LandingLocaleCopy): string {
   const ec = copy.hero.ecommercePreview
   return `
-    <div class="preview-pane" role="tabpanel" id="panel-ecommerce" aria-labelledby="tab-ecommerce" data-preview-panel="ecommerce" hidden>
       <div class="suite-preview">
         <div class="suite-header">
           <div>
@@ -215,14 +276,12 @@ function renderPreviewEcommerce(locale: MarketingLocale, copy: LandingLocaleCopy
             </ul>
           </div>
         </div>
-      </div>
-    </div>`.trim()
+      </div>`.trim()
 }
 
 function renderPreviewToolbox(copy: LandingLocaleCopy): string {
   const tb = copy.hero.toolboxPreview
   return `
-    <div class="preview-pane" role="tabpanel" id="panel-toolbox" aria-labelledby="tab-toolbox" data-preview-panel="toolbox" hidden>
       <div class="toolbox-preview">
         <div class="toolbox-grid">
           ${tb.tools.map(tool => `
@@ -236,14 +295,12 @@ function renderPreviewToolbox(copy: LandingLocaleCopy): string {
           `).join('')}
         </div>
         <p class="toolbox-preview-foot">${escapeHtml(tb.quotaNote)}</p>
-      </div>
-    </div>`.trim()
+      </div>`.trim()
 }
 
 function renderPreviewEmail(locale: MarketingLocale, copy: LandingLocaleCopy): string {
   const em = copy.hero.emailPreview
   return `
-    <div class="preview-pane" role="tabpanel" id="panel-email" aria-labelledby="tab-email" data-preview-panel="email" hidden>
       <div class="email-preview">
         <div class="email-top-row">
           <div class="email-mode-pills">
@@ -264,8 +321,7 @@ function renderPreviewEmail(locale: MarketingLocale, copy: LandingLocaleCopy): s
             ${MARKETING_CATALOG.emailModels.map(m => `<span class="tabular-num">${escapeHtml(m.label)} · ${m.credits} ${locale === 'zh-CN' ? '积分' : 'cr'}</span>`).join('')}
           </div>
         </div>
-      </div>
-    </div>`.trim()
+      </div>`.trim()
 }
 
 function renderShowcaseSection(locale: MarketingLocale, copy: LandingLocaleCopy): string {
@@ -273,7 +329,7 @@ function renderShowcaseSection(locale: MarketingLocale, copy: LandingLocaleCopy)
   const pricingHref = locale === 'zh-CN' ? '/pricing' : '/en/pricing'
   const suiteGuideHref = locale === 'zh-CN' ? '/help/ecommerce-suite' : '/en/help/ecommerce-suite'
   return `
-    <section class="section-band is-alt" id="showcase">
+    <section class="section-band" id="showcase">
       <div class="container">
         <div class="section-head-row">
           <div class="section-head">
@@ -362,7 +418,7 @@ function renderImageModelsTable(locale: MarketingLocale, copy: LandingLocaleCopy
       <div class="model-block-head">
         <h3>${escapeHtml(copy.modelsSection.imageHeading)}</h3>
       </div>
-      <div class="table-scroll">
+      <div class="table-scroll" tabindex="0" role="region" aria-label="${escapeHtml(copy.modelsSection.imageHeading)}">
         <table class="model-table">
           <thead>
             <tr>
@@ -438,7 +494,8 @@ function renderVideoAndEmailBlocks(locale: MarketingLocale, copy: LandingLocaleC
             </article>`
         }).join('')}
       </div>
-      <div class="email-models-bar">
+    </div>
+    <div class="email-models-bar" data-model-group="email">
         <div>
           <strong>${escapeHtml(copy.modelsSection.emailHeading)}</strong>
           <span>${escapeHtml(copy.modelsSection.emailNote)}</span>
@@ -446,7 +503,6 @@ function renderVideoAndEmailBlocks(locale: MarketingLocale, copy: LandingLocaleC
         <div class="email-models-pills">
           ${MARKETING_CATALOG.emailModels.map(m => `<span class="email-pill tabular-num">${escapeHtml(m.label)} · ${m.credits} ${locale === 'zh-CN' ? '积分/封' : 'cr/msg'}</span>`).join('')}
         </div>
-      </div>
     </div>`.trim()
 }
 
@@ -456,7 +512,7 @@ export function renderLandingBody(locale: MarketingLocale, assetTags: RenderAsse
   const pricingHref = isZh ? '/pricing' : '/en/pricing'
   const featuresPrefix = isZh ? '/features' : '/en/features'
   const tryHref = isZh ? '/try' : '/en/try'
-  const capLinks: Record<string, Array<{ label: string; href: string; cta?: string }>> = {
+  const capLinks: Record<CapabilityItem['id'], Array<{ label: string; href: string; cta?: string }>> = {
     workstation: [
       { label: isZh ? '商品图专题' : 'Product Photo Workflow', href: `${featuresPrefix}/ai-product-photo` },
     ],
@@ -475,6 +531,13 @@ export function renderLandingBody(locale: MarketingLocale, assetTags: RenderAsse
       { label: isZh ? '外贸邮件专题' : 'Email Assistant Workflow', href: `${featuresPrefix}/email-assistant` },
     ],
   }
+  const previews = {
+    workstation: renderPreviewWorkstation(locale, copy),
+    canvas: renderPreviewCanvas(locale, copy),
+    ecommerce: renderPreviewEcommerce(locale, copy),
+    toolbox: renderPreviewToolbox(copy),
+    email: renderPreviewEmail(locale, copy),
+  }
   const shellOpts = {
     locale,
     activeNav: 'home' as const,
@@ -486,65 +549,8 @@ export function renderLandingBody(locale: MarketingLocale, assetTags: RenderAsse
   return `
     ${renderSiteHeader(shellOpts)}
 
-    <main id="main-content" tabindex="-1">
-      <section class="hero-section">
-        <div class="container hero-grid">
-          <div class="hero-copy">
-            <h1>${escapeHtml(copy.hero.title)}</h1>
-            <p class="hero-lead">${escapeHtml(copy.hero.lead)}</p>
-            <div class="hero-actions">
-              <a
-                class="btn-primary btn-lg"
-                href="/register"
-                data-auth-cta
-                data-cta="landing-hero-register"
-                data-guest-href="/register"
-                data-guest-label="${escapeHtml(copy.hero.primaryCtaGuest)}"
-                data-authed-href="/dashboard"
-                data-authed-label="${escapeHtml(copy.hero.primaryCtaAuthed)}"
-              ><span>${escapeHtml(copy.hero.primaryCtaGuest)}</span>${arrowRightSvg()}</a>
-              <a class="btn-secondary btn-lg" href="${tryHref}" data-cta="landing-hero-try">${isZh ? '免登录试玩本地工具' : 'Try Local Tools Free'}</a>
-              <a class="btn-secondary btn-lg" href="${pricingHref}">${escapeHtml(copy.hero.secondaryCta)}</a>
-            </div>
-            <ul class="hero-guarantees">
-              ${copy.hero.guarantees.map(item => `<li>${checkCircleSvg()}<span>${escapeHtml(item)}</span></li>`).join('')}
-            </ul>
-          </div>
-
-          <div class="hero-workbench" aria-label="${escapeHtml(copy.hero.previewTitle)}">
-            <div class="workbench-chrome">
-              <div class="chrome-dots" aria-hidden="true"><span></span><span></span><span></span></div>
-              <span class="chrome-title">${escapeHtml(copy.hero.previewTitle)}</span>
-              <span class="chrome-route" data-preview-route>/image-workstation</span>
-            </div>
-            <div class="workbench-tabs" role="tablist" aria-label="${escapeHtml(copy.hero.previewTabsAria)}">
-              ${copy.hero.previewTabs.map((tab, index) => `
-                <button
-                  type="button"
-                  role="tab"
-                  id="tab-${tab.id}"
-                  aria-controls="panel-${tab.id}"
-                  aria-selected="${index === 0 ? 'true' : 'false'}"
-                  tabindex="${index === 0 ? '0' : '-1'}"
-                  data-preview-tab="${tab.id}"
-                  data-preview-route-value="${tab.route}"
-                  data-preview-summary="${escapeHtml(tab.summary)}"
-                  class="wb-tab${index === 0 ? ' is-active' : ''}"
-                >${escapeHtml(tab.shortLabel)}</button>
-              `).join('')}
-            </div>
-            <p class="workbench-summary" data-preview-summary-text>${escapeHtml(copy.hero.previewTabs[0].summary)}</p>
-            <div class="workbench-stage">
-              ${renderPreviewWorkstation(locale, copy)}
-              ${renderPreviewCanvas(locale, copy)}
-              ${renderPreviewEcommerce(locale, copy)}
-              ${renderPreviewToolbox(copy)}
-              ${renderPreviewEmail(locale, copy)}
-            </div>
-          </div>
-        </div>
-      </section>
-
+    <main class="landing" id="main-content" tabindex="-1">
+      ${renderLandingHero(locale, copy)}
       ${renderShowcaseSection(locale, copy)}
 
       <section class="section-band" id="capabilities">
@@ -554,30 +560,31 @@ export function renderLandingBody(locale: MarketingLocale, assetTags: RenderAsse
               <h2>${escapeHtml(copy.capabilitiesSection.title)}</h2>
               <p>${escapeHtml(copy.capabilitiesSection.lead)}</p>
             </div>
-            <div class="cap-head-actions">
-              <a class="btn-secondary" href="${featuresPrefix}">${isZh ? '全部 6 大场景专题' : 'All 6 Feature Guides'} ${arrowRightSvg()}</a>
-            </div>
+            <a class="btn-secondary" href="${featuresPrefix}">${isZh ? '全部场景专题' : 'All feature guides'} ${arrowRightSvg()}</a>
           </div>
-          <div class="cap-bento">
-            ${copy.capabilitiesSection.items.map(cap => `
-              <article class="cap-card${cap.span === 'wide' ? ' is-wide' : ''}">
-                <div class="cap-card-head">
+          <div class="workbench-tabs" role="tablist" aria-label="${escapeHtml(copy.hero.previewTabsAria)}">
+            ${copy.capabilitiesSection.items.map((tab, index) => `
+              <button type="button" class="wb-tab${index === 0 ? ' is-active' : ''}" role="tab"
+                id="tab-${tab.id}" aria-controls="panel-${tab.id}" aria-selected="${index === 0}"
+                tabindex="${index === 0 ? '0' : '-1'}" data-preview-tab="${tab.id}"
+              >${escapeHtml(tab.shortLabel)}</button>`).join('')}
+          </div>
+          ${copy.capabilitiesSection.items.map((cap, index) => {
+            const { id } = cap
+            return `
+              <div class="preview-pane" role="tabpanel" id="panel-${id}" aria-labelledby="tab-${id}"
+                data-preview-panel="${id}" ${index === 0 ? '' : 'hidden'}>
+                <div class="preview-copy">
                   <h3>${escapeHtml(cap.title)}</h3>
-                  <code class="route-pill">${escapeHtml(cap.routeTag)}</code>
-                </div>
-                <p class="cap-desc">${escapeHtml(cap.description)}</p>
-                <ul class="cap-chips">
-                  ${cap.items.map(item => `<li>${escapeHtml(item)}</li>`).join('')}
-                </ul>
-                <div class="cap-foot-row">
+                  <p>${escapeHtml(cap.description)}</p>
                   <p class="cap-foot">${escapeHtml(cap.footnote)}</p>
                   <div class="cap-links">
-                    ${(capLinks[cap.id] ?? []).map(link => `<a class="cap-feature-link" href="${link.href}"${link.cta ? ` data-cta="${link.cta}"` : ''}>${escapeHtml(link.label)} ${arrowRightSvg()}</a>`).join('')}
+                    ${capLinks[id].map(link => `<a class="cap-feature-link" href="${link.href}"${link.cta ? ` data-cta="${link.cta}"` : ''}>${escapeHtml(link.label)} ${arrowRightSvg()}</a>`).join('')}
                   </div>
                 </div>
-              </article>
-            `).join('')}
-          </div>
+                <div class="workbench-stage" role="group" aria-label="${escapeHtml(copy.hero.previewTitle)}">${previews[id]}</div>
+              </div>`
+          }).join('')}
         </div>
       </section>
 
@@ -592,6 +599,7 @@ export function renderLandingBody(locale: MarketingLocale, assetTags: RenderAsse
               <button type="button" class="filter-btn is-active" data-model-filter="all" aria-pressed="true">${escapeHtml(copy.modelsSection.filters.all)}</button>
               <button type="button" class="filter-btn" data-model-filter="image" aria-pressed="false">${escapeHtml(copy.modelsSection.filters.image)}</button>
               <button type="button" class="filter-btn" data-model-filter="video" aria-pressed="false">${escapeHtml(copy.modelsSection.filters.video)}</button>
+              <button type="button" class="filter-btn" data-model-filter="email" aria-pressed="false">${isZh ? '邮件' : 'Email'}</button>
             </div>
           </div>
           <div class="models-stack">
@@ -640,8 +648,8 @@ export function renderLandingBody(locale: MarketingLocale, assetTags: RenderAsse
         </div>
       </section>
 
-      <section class="section-band is-alt" id="faq">
-        <div class="container">
+      <section class="section-band" id="faq">
+        <div class="container landing-faq">
           <div class="section-head">
             <h2>${escapeHtml(copy.faqSection.title)}</h2>
             <p>${escapeHtml(copy.faqSection.lead)}</p>
