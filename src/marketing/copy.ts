@@ -11,21 +11,11 @@ export const OG_IMAGE_URLS: Record<MarketingLocale, string> = {
 export const OG_IMAGE_URL = OG_IMAGE_URLS['zh-CN']
 
 export interface CapabilityItem {
-  id: string
-  span: 'wide' | 'normal'
-  title: string
-  routeTag: string
-  description: string
-  items: string[]
-  footnote: string
-}
-
-export interface PreviewWorkspaceTab {
   id: 'workstation' | 'canvas' | 'ecommerce' | 'toolbox' | 'email'
-  label: string
   shortLabel: string
-  route: string
-  summary: string
+  title: string
+  description: string
+  footnote: string
 }
 
 export interface QuotaHighlight {
@@ -71,25 +61,25 @@ export interface LandingLocaleCopy {
     mobileMenuClose: string
   }
   hero: {
-    title: string
-    lead: string
+    title: string[]
+    gallery: Record<'original' | 'main' | 'scene' | 'detail' | 'video', {
+      label: string
+      alt: string
+      description: string
+    }>
     primaryCtaGuest: string
     primaryCtaAuthed: string
     secondaryCta: string
-    guarantees: string[]
     previewTitle: string
     previewTabsAria: string
-    previewTabs: PreviewWorkspaceTab[]
     workstationPreview: {
       tools: string[]
-      activeTool: string
       promptLabel: string
       promptText: string
       resolutionLabel: string
       outputLabel: string
       modelLabel: string
       costSuffix: string
-      actionLabel: string
     }
     canvasPreview: {
       modeLabels: string[]
@@ -239,66 +229,27 @@ export const LANDING_COPY: Record<MarketingLocale, LandingLocaleCopy> = {
       mobileMenuClose: '关闭导航菜单',
     },
     hero: {
-      title: '一站式 AI 视觉与电商创作工作台',
-      lead: '把商品精修、7 槽位电商套图、自由画布与视频复刻、批量抠图水印以及 8 语种外贸邮件装进同一间工作室。提交前明示积分，未出图自动退回。',
+      title: ['一张商品照，', '做出套图和视频'],
+      gallery: {
+        original: { label: '原图', alt: '日常光线下木桌上的琥珀色泵瓶', description: '先选一张商品轮廓完整、细节清晰的照片。' },
+        main: { label: '白底主图', alt: '纯白背景下的琥珀色泵瓶', description: '在电商套图中生成白底主图，导出前检查尺寸和背景。' },
+        scene: { label: '场景图', alt: '阳光照在石台上的琥珀瓶和鲜橙上', description: '选择场景图，描述想要的布景和光线，例如阳光下的石台、绿叶和鲜橙。' },
+        detail: { label: '细节图', alt: '黑色按压泵头和螺纹微距特写', description: '用特写展示按压泵头的出液口和细密纹路。' },
+        video: { label: '商品视频', alt: '播放橙子与水花中的泵瓶短片', description: '这段示例由商品图剪辑而成。在自由画布中，选择一张图作为首帧即可生成视频。' },
+      },
       primaryCtaGuest: '免费开始',
       primaryCtaAuthed: '进入工作台',
       secondaryCta: '查看积分与试算',
-      guarantees: [
-        `注册即赠 ${MARKETING_CATALOG.initialCredits} 积分`,
-        `抠图每月 ${MARKETING_CATALOG.bgRemoveMonthlyFree} 张免费`,
-        '纯本地水印 0 积分',
-        '失败任务自动退回积分',
-      ],
       previewTitle: 'PixelsAI · AIGC 工作台预览',
       previewTabsAria: '工作台模块预览切换',
-      previewTabs: [
-        {
-          id: 'workstation',
-          label: '图片工作站',
-          shortLabel: '图片工作站',
-          route: '/image-workstation',
-          summary: '8 项单图与多图精修能力，输入原图与参数即可并排对比输出。',
-        },
-        {
-          id: 'canvas',
-          label: '自由画布与视频',
-          shortLabel: '自由画布',
-          route: '/canvas',
-          summary: '在同一无限画布中组织文生图、裂变、文生视频、图生视频与视频复刻。',
-        },
-        {
-          id: 'ecommerce',
-          label: '电商套图',
-          shortLabel: '电商套图',
-          route: '/ecommerce',
-          summary: '7 槽位结构化出图、规格标注图层微调、Amazon 合规预检与 ZIP 打包导出。',
-        },
-        {
-          id: 'toolbox',
-          label: '批量工具箱',
-          shortLabel: '工具箱',
-          route: '/toolbox',
-          summary: '智能抠图、转比例、纯本地加水印与转比例→加水印流水线。',
-        },
-        {
-          id: 'email',
-          label: '外贸邮件助手',
-          shortLabel: '邮件助手',
-          route: '/email',
-          summary: '8 语种回复、总结、润色与语法检查，支持 CSV 批量队列处理。',
-        },
-      ],
       workstationPreview: {
         tools: ['智能编辑', '重新打光', '消除', '重绘', '裂变', '融合', '扩图', '精修'],
-        activeTool: '智能编辑',
         promptLabel: '编辑要求',
         promptText: '换成浅灰石材桌面与柔和自然侧光，完整保留商品结构与瓶身印刷文字',
         resolutionLabel: '渲染分辨率',
         outputLabel: '生成 1 张',
         modelLabel: 'GPT Image 2',
         costSuffix: '积分',
-        actionLabel: '提交生成',
       },
       canvasPreview: {
         modeLabels: ['文生图', '文生视频 / 图生视频', '视频复刻'],
@@ -311,7 +262,7 @@ export const LANDING_COPY: Record<MarketingLocale, LandingLocaleCopy> = {
         replicationNote: '支持 9:16 / 16:9 / 1:1 比例与可选首帧图',
       },
       ecommercePreview: {
-        projectTitle: '家居收纳套图项目 · Amazon US',
+        projectTitle: '琥珀色泵瓶套图 · Amazon US',
         marketplace: '7 槽位套图工作台',
         slots: [
           { key: 'main', name: '01 主图白底', status: '已就绪' },
@@ -345,72 +296,62 @@ export const LANDING_COPY: Record<MarketingLocale, LandingLocaleCopy> = {
       },
     },
     capabilitiesSection: {
-      title: '五大创作模块，覆盖电商出图到跨境沟通',
-      lead: '所有能力均已在工作台上线，无需在多套工具间导出导入。',
+      title: '工作台预览',
+      lead: '切换预览，了解修图、套图、视频、批量处理和外贸邮件。',
       items: [
         {
           id: 'workstation',
-          span: 'wide',
+          shortLabel: '图片工作站',
           title: '图片工作站 · 8 项专业修图能力',
-          routeTag: '/image-workstation',
           description: '针对商品图的精准修改、光影重构与局部控制，支持原图与生成结果滑块对比以及继续编辑回填。',
-          items: ['智能编辑', '重新打光', '消除', '重绘', '裂变', '融合', '扩图', '精修'],
-          footnote: '消除/重绘 5 积分/次 · 扩图 5–10 积分/次 · 生图/编辑按模型与分辨率计价',
+          footnote: `消除 ${MARKETING_CATALOG.syncPrices.erase} 积分/次，重绘 ${MARKETING_CATALOG.syncPrices.repaint} 积分/次，扩图 ${MARKETING_CATALOG.syncPrices.outpaintMin}–${MARKETING_CATALOG.syncPrices.outpaintMax} 积分/次。生图和编辑按模型与分辨率计价。`,
         },
         {
           id: 'ecommerce',
-          span: 'wide',
+          shortLabel: '电商套图',
           title: '电商套图工作台 · 7 槽位结构化出图',
-          routeTag: '/ecommerce',
           description: '上传商品主体图并确认规格与卖点，在一个项目里统一规划 7 个标准槽位，支持单槽位生成、整套异步批量生成与图层微调。',
-          items: ['主图 / 场景 / 副图 / 卖点 / 尺寸 / 细节 / 使用 7 槽位', 'Amazon 美国站合规预检', '图片工作站精修回填', '全套 ZIP 打包导出'],
           footnote: '图层排版、规格标注、合规预检与 ZIP 打包导出均为 0 积分',
         },
         {
           id: 'canvas',
-          span: 'normal',
+          shortLabel: '自由画布',
           title: '自由画布与视频复刻',
-          routeTag: '/canvas',
           description: '在无限画布上自由摆放素材、文生图、多图参考裂变，并直接发起文生视频、图生视频与视频复刻任务。',
-          items: ['无限画布 + 图层管理', '6 款图像模型文生图', 'Seedance 2.0 fast / MiniMax H3 / HappyWan 视频', '720p 视频复刻'],
-          footnote: '视频成品在「我的资产」保留 30 天',
+          footnote: `视频成品在「我的资产」保留 ${MARKETING_CATALOG.videoReplication.outputRetentionDays} 天`,
         },
         {
           id: 'toolbox',
-          span: 'normal',
+          shortLabel: '工具箱',
           title: '批量工具箱 · 4 项高频工具',
-          routeTag: '/toolbox',
           description: '面向日常上架前的标准化批处理：智能抠图、平台尺寸转比例、纯本地隐私水印与自动串联流水线。',
-          items: [`智能抠图：每月前 ${MARKETING_CATALOG.bgRemoveMonthlyFree} 张免费（上海时间重置）`, '转比例：留白填充 / 智能裁剪 0 积分', '加水印：纯本地处理不上传 0 积分', '流水线：转比例 → 加水印 0 积分'],
           footnote: `抠图超出免费额度后 ${MARKETING_CATALOG.syncPrices.bgRemove} 积分/张`,
         },
         {
           id: 'email',
-          span: 'normal',
+          shortLabel: '邮件助手',
           title: '外贸邮件助手 · 单封与 CSV 批量',
-          routeTag: '/email',
           description: '围绕回复、总结、润色、语法检查 4 类操作生成符合目标语种习惯的商务邮件，支持上传 CSV 批量运行并导出。',
-          items: [`${MARKETING_CATALOG.emailLanguageCount} 语种输出`, '回复 / 总结 / 润色 / 语法检查', 'CSV 批量处理队列', '3 款平台文本模型按次计费'],
-          footnote: 'DeepSeek Flash 1 积分 · V4 Pro / Gemini 3.8 Flash 3 积分',
+          footnote: MARKETING_CATALOG.emailModels.map(m => `${m.label} ${m.credits} 积分`).join(' · '),
         },
       ],
     },
     showcaseSection: {
-      title: '工作室真实对比示例',
-      lead: '拖动滑块或使用键盘左右方向键，直接检验重打光换景与批量透明抠图的细节保留效果。',
-      disclaimer: '以下展示均为无第三方品牌标识的商品创作示例效果',
-      studioTitle: '图片工作站 · 棚拍重打光与换景',
-      studioCaption: '普通木桌实拍原图 → 浅灰洞石棚拍重打光，完整保留磨砂瓶身结构与泵头轮廓',
+      title: '看看修图前后',
+      lead: '拖动分隔线或按左右方向键，对比换景和抠图效果。',
+      disclaimer: '商品图片均为示例',
+      studioTitle: '换背景，调整光线',
+      studioCaption: '将木桌换成浅灰洞石，用侧光勾勒瓶身和泵头的轮廓。',
       studioBeforeLabel: '原图 · 示例',
       studioAfterLabel: '棚拍效果 · 示例',
       studioSliderAria: '拖动对比原图与棚拍重打光效果',
-      cutoutTitle: '批量智能抠图 · 每月前 20 张免费',
-      cutoutCaption: '复杂厨房背景实拍 → 精准透明底分离，支持本地切换透明 PNG 与纯色背景（0 积分）',
+      cutoutTitle: '去掉背景，保留杯身轮廓',
+      cutoutCaption: '抠图后可以导出透明 PNG，也可以在本地换成纯色背景，切换底色不额外扣费。',
       cutoutBeforeLabel: '原图 · 示例',
       cutoutAfterLabel: '透明抠图 · 示例',
       cutoutSliderAria: '拖动对比原图与智能抠图透明背景效果',
-      suiteTitle: '电商套图工作台 · 同款商品 7 槽位结构化出图',
-      suiteLead: '一次上传主体图与规格，统一规划主图白底、场景图、细节特写与规格标注图层，Amazon 合规预检与 ZIP 导出均为 0 积分。',
+      suiteTitle: '一次规划整套商品图',
+      suiteLead: '确认商品规格和卖点后，可按需生成单张图片或整套图片。排版、Amazon 主图预检和 ZIP 导出均不扣积分。',
       suiteSlots: [
         { code: '01', label: '主图白底' },
         { code: '02', label: '场景图' },
@@ -421,7 +362,7 @@ export const LANDING_COPY: Record<MarketingLocale, LandingLocaleCopy> = {
         { code: '07', label: '使用示例' },
       ],
       suitePhotos: [
-        { src: '/brand/showcase/suite-main.webp', badge: '01 主图白底 · 示例', alt: '纯白底无品牌磨砂琥珀玻璃滴管精华瓶电商主图示例' },
+        { src: '/brand/showcase/suite-main.webp', badge: '01 主图白底 · 示例', alt: '白底琥珀色磨砂玻璃泵瓶主图示例' },
         { src: '/brand/showcase/suite-scene.webp', badge: '02 场景图 · 示例', alt: '浅色洗漱台自然光场景下的琥珀玻璃精华瓶示例' },
         { src: '/brand/showcase/suite-detail.webp', badge: '06 材质细节 · 示例', alt: '磨砂琥珀玻璃瓶肩部与哑光罗纹泵头微距特写示例' },
       ],
@@ -429,10 +370,10 @@ export const LANDING_COPY: Record<MarketingLocale, LandingLocaleCopy> = {
       guideLinkLabel: '阅读电商套图指南',
     },
     modelsSection: {
-      title: '真实模型矩阵与积分单价',
-      lead: '模型名称、支持分辨率、参考图上限与积分单价均直接同步自工作台模型目录，提交任务前可核对精确预扣积分。',
+      title: '模型与积分',
+      lead: '比较不同模型的画质选项和积分用量。实际可用模型与预扣积分以提交前的提示为准。',
       filters: {
-        all: `全部能力 (${IMAGE_MODEL_COUNT + VIDEO_CAPABILITY_COUNT})`,
+        all: `全部`,
         image: `图像模型 (${IMAGE_MODEL_COUNT})`,
         video: `视频与复刻 (${VIDEO_CAPABILITY_COUNT})`,
       },
@@ -452,7 +393,7 @@ export const LANDING_COPY: Record<MarketingLocale, LandingLocaleCopy> = {
       perImageUnit: '积分/张',
     },
     creditsSection: {
-      title: '免费额度与透明计费规则',
+      title: '免费额度与计费规则',
       lead: '先享赠送额度再按需消耗积分，无月费或年费捆绑，所有生成与编辑前均明确显示所需积分。',
       freeColumnTitle: '免费起步权益与 0 积分能力',
       freeItems: [
@@ -498,7 +439,7 @@ export const LANDING_COPY: Record<MarketingLocale, LandingLocaleCopy> = {
     },
     faqSection: {
       title: '常见问题',
-      lead: '关于账号权益、模型计费、本地工具与隐私处理的真实说明。',
+      lead: '了解免费额度、任务退款和本地处理方式。',
       items: [
         {
           question: '注册后可以免费试用哪些功能？',
@@ -509,7 +450,7 @@ export const LANDING_COPY: Record<MarketingLocale, LandingLocaleCopy> = {
           answer: '不会。所有云端生成任务提交时先按请求量预扣，完成后仅按实际成功返回的数量结算；失败或超时会自动将未成功的积分退回账户余额，可在顶栏「积分明细」核对每笔流水。',
         },
         {
-          question: '智能抠图的每月 20 张免费额度什么时候重置？',
+          question: '智能抠图的免费额度什么时候重置？',
           answer: `每月免费 ${MARKETING_CATALOG.bgRemoveMonthlyFree} 张额度按上海时间（Asia/Shanghai）每月重置一次。用完免费额度后，每张抠图按 ${MARKETING_CATALOG.syncPrices.bgRemove} 积分计费；在结果页切换透明 PNG 与纯色背景只在浏览器本地合成，不会额外扣费。`,
         },
         {
@@ -527,7 +468,7 @@ export const LANDING_COPY: Record<MarketingLocale, LandingLocaleCopy> = {
       ],
     },
     bottomCta: {
-      title: '把日常电商视觉与外贸文案交给同一个工作台',
+      title: '从你的第一张商品照开始',
       lead: `注册即享 ${MARKETING_CATALOG.initialCredits} 积分与每月 ${MARKETING_CATALOG.bgRemoveMonthlyFree} 张免费抠图，无需绑定订阅。`,
       primaryGuest: '免费注册并开始',
       primaryAuthed: '进入工作台',
@@ -594,66 +535,27 @@ export const LANDING_COPY: Record<MarketingLocale, LandingLocaleCopy> = {
       mobileMenuClose: 'Close navigation menu',
     },
     hero: {
-      title: 'AI Visual & E-Commerce Creative Workbench',
-      lead: 'Product photo retouching, 7-slot marketplace suites, infinite Free Canvas with video replication, batch cutout/watermark utilities, and an 8-language email assistant in one studio. Credit costs are shown upfront and refunded automatically on failures.',
+      title: ['One photo.', 'Listing images', 'and video.'],
+      gallery: {
+        original: { label: 'Original', alt: 'Amber pump bottle on a wooden table', description: 'Start with a clear photo that shows the entire product.' },
+        main: { label: 'Main image', alt: 'Amber pump bottle on a white background', description: 'Create a white-background shot in E-Commerce Suite. Check dimensions and background before export.' },
+        scene: { label: 'Lifestyle', alt: 'Amber bottle and fresh oranges on a sunlit stone plinth', description: 'Describe the setting and light for your lifestyle shot, like sunlit stone, green leaves and fresh oranges.' },
+        detail: { label: 'Detail', alt: 'Close-up of the black pump and its ribbed collar', description: 'Show shoppers the dispenser and the fine ridges around the pump.' },
+        video: { label: 'Video', alt: 'Play a short clip featuring the bottle, oranges and water', description: 'This sample is edited from still photos. To generate a video in Free Canvas, choose an image as the first frame.' },
+      },
       primaryCtaGuest: 'Get Started',
       primaryCtaAuthed: 'Open Workbench',
       secondaryCta: 'View Pricing & Calculator',
-      guarantees: [
-        `${MARKETING_CATALOG.initialCredits} free credits on signup`,
-        `${MARKETING_CATALOG.bgRemoveMonthlyFree} free cutouts / month`,
-        'Local watermark: 0 credits',
-        'Auto-refund on failed runs',
-      ],
       previewTitle: 'PixelsAI Workbench Preview',
       previewTabsAria: 'Switch workbench module preview',
-      previewTabs: [
-        {
-          id: 'workstation',
-          label: 'Image Studio',
-          shortLabel: 'Image Studio',
-          route: '/image-workstation',
-          summary: '8 focused editing tools with side-by-side comparison and iterative refinement.',
-        },
-        {
-          id: 'canvas',
-          label: 'Free Canvas & Video',
-          shortLabel: 'Free Canvas',
-          route: '/canvas',
-          summary: 'Infinite canvas combining multi-model Text-to-Image, Text/Image-to-Video, and Video Replication.',
-        },
-        {
-          id: 'ecommerce',
-          label: 'E-Commerce Suite',
-          shortLabel: 'E-Commerce',
-          route: '/ecommerce',
-          summary: '7-slot visual workspace with spec layers, Amazon US precheck, and 0-credit ZIP export.',
-        },
-        {
-          id: 'toolbox',
-          label: 'Batch Toolbox',
-          shortLabel: 'Toolbox',
-          route: '/toolbox',
-          summary: 'Background Removal, Aspect Ratio, local Watermark, and Resize → Watermark Pipeline.',
-        },
-        {
-          id: 'email',
-          label: 'Email Assistant',
-          shortLabel: 'Email',
-          route: '/email',
-          summary: '8-language drafting, reply, polish, grammar check, and CSV batch processing.',
-        },
-      ],
       workstationPreview: {
         tools: ['Smart Edit', 'Relight', 'Erase', 'Inpaint', 'Variation', 'Fusion', 'Outpaint', 'Retouch'],
-        activeTool: 'Smart Edit',
         promptLabel: 'Edit Instructions',
         promptText: 'Place on a matte light-stone surface with soft directional daylight while preserving bottle text and geometry',
         resolutionLabel: 'Render Resolution',
         outputLabel: 'Generate 1 image',
         modelLabel: 'GPT Image 2',
         costSuffix: 'credits',
-        actionLabel: 'Generate',
       },
       canvasPreview: {
         modeLabels: ['Text to Image', 'Text / Image to Video', 'Video Replication'],
@@ -666,7 +568,7 @@ export const LANDING_COPY: Record<MarketingLocale, LandingLocaleCopy> = {
         replicationNote: 'Supports 9:16, 16:9, and 1:1 with optional source frame',
       },
       ecommercePreview: {
-        projectTitle: 'Home & Kitchen Listing Suite · Amazon US',
+        projectTitle: 'Amber pump bottle · Amazon US',
         marketplace: '7-Slot Suite Workbench',
         slots: [
           { key: 'main', name: '01 Main White', status: 'Ready' },
@@ -700,71 +602,61 @@ export const LANDING_COPY: Record<MarketingLocale, LandingLocaleCopy> = {
       },
     },
     capabilitiesSection: {
-      title: 'Five workspaces from product visuals to cross-border outreach',
-      lead: 'Every tool listed below is live inside the workbench with unified asset storage and transparent per-run credits.',
+      title: 'Explore the workbench',
+      lead: 'Preview photo editing, listing sets, video, batch tools and email in one place.',
       items: [
         {
           id: 'workstation',
-          span: 'wide',
+          shortLabel: 'Image Studio',
           title: 'Image Studio · 8 Specialized Editing Tools',
-          routeTag: '/image-workstation',
           description: 'Precision product photo editing, directional relighting, object removal, region inpainting, variations, scene fusion, outpainting, and detail retouching with split-view comparison.',
-          items: ['Smart Edit', 'Relight', 'Erase', 'Inpaint', 'Variation', 'Fusion', 'Outpaint', 'Retouch'],
-          footnote: 'Erase/Inpaint 5 cr/run · Outpaint 5–10 cr/run · Model-based edits per resolution',
+          footnote: `Erase costs ${MARKETING_CATALOG.syncPrices.erase} credits, inpainting costs ${MARKETING_CATALOG.syncPrices.repaint} and outpainting costs ${MARKETING_CATALOG.syncPrices.outpaintMin}–${MARKETING_CATALOG.syncPrices.outpaintMax}. Other edits depend on model and resolution.`,
         },
         {
           id: 'ecommerce',
-          span: 'wide',
+          shortLabel: 'E-Commerce',
           title: 'E-Commerce Suite · 7-Slot Listing Builder',
-          routeTag: '/ecommerce',
           description: 'Start from a single product hero shot and confirmed specs to build a structured 7-slot listing set with single-slot or async full-suite generation and non-destructive text layers.',
-          items: ['7 Slots (Main, Scene, Secondary, Feature, Size, Detail, Use)', 'Amazon US compliance precheck', 'Round-trip studio refinement', 'Full ZIP package export'],
           footnote: 'Layer editing, spec annotations, compliance precheck, and ZIP export cost 0 credits',
         },
         {
           id: 'canvas',
-          span: 'normal',
+          shortLabel: 'Free Canvas',
           title: 'Free Canvas & Video Replication',
-          routeTag: '/canvas',
           description: 'Arrange assets and variations on an infinite board, generate images across 6 models, and launch Text-to-Video, Image-to-Video, and Video Replication jobs.',
-          items: ['Infinite canvas + layer stack', '6 Text-to-Image models', 'Seedance 2.0 fast / MiniMax H3 / HappyWan video', '720p Video Replication'],
-          footnote: 'Generated videos remain stored in My Assets for 30 days',
+          footnote: `Generated videos stay in My Assets for ${MARKETING_CATALOG.videoReplication.outputRetentionDays} days.`,
         },
         {
           id: 'toolbox',
-          span: 'normal',
+          shortLabel: 'Toolbox',
           title: 'Batch Toolbox · 4 High-Frequency Utilities',
-          routeTag: '/toolbox',
           description: 'Prepare marketplace uploads at scale with batch background removal, platform resizing, local privacy watermarking, and automated resize-to-watermark pipelines.',
-          items: [`Background Removal: ${MARKETING_CATALOG.bgRemoveMonthlyFree} free/month (Shanghai time reset)`, 'Aspect Ratio: Padding Fill & Smart Crop (0 cr)', 'Watermark: local browser rendering (0 cr)', 'Pipeline: Resize → Watermark (0 cr)'],
           footnote: `${MARKETING_CATALOG.syncPrices.bgRemove} credit/image after monthly free cutout quota`,
         },
         {
           id: 'email',
-          span: 'normal',
+          shortLabel: 'Email',
           title: 'Email Assistant · Single & CSV Batch',
-          routeTag: '/email',
           description: 'Reply, summarize, polish, or check grammar across 8 cross-border languages, or run structured CSV batches with clear per-message credit billing.',
-          items: [`${MARKETING_CATALOG.emailLanguageCount} output languages`, 'Reply / Summarize / Polish / Fix Grammar', 'CSV batch queue', '3 platform language models'],
-          footnote: 'DeepSeek Flash 1 cr · DeepSeek V4 Pro & Gemini 3.8 Flash 3 cr',
+          footnote: MARKETING_CATALOG.emailModels.map(m => `${m.label} ${m.credits} cr`).join(' · '),
         },
       ],
     },
     showcaseSection: {
-      title: 'Studio Before & After Examples',
-      lead: 'Drag the comparison handle or press Left/Right arrow keys to inspect relighting fidelity and transparent cutout precision.',
-      disclaimer: 'All showcase visuals are unbranded example product outputs',
-      studioTitle: 'Image Studio · Directional Relight & Scene Swap',
+      title: 'Before and after',
+      lead: 'Drag the divider or use the arrow keys to compare the edits.',
+      disclaimer: 'Sample product images',
+      studioTitle: 'Change the scene and lighting',
       studioCaption: 'Casual wooden table snapshot → light-stone travertine studio relight while preserving frosted glass & cap details',
       studioBeforeLabel: 'Original · Example',
       studioAfterLabel: 'Studio Relight · Example',
       studioSliderAria: 'Compare original snapshot and studio relighted output',
-      cutoutTitle: 'Batch Background Removal · 20 Free / Month',
+      cutoutTitle: 'Remove the background',
       cutoutCaption: 'Warm kitchen counter scene → crisp transparent PNG cutout with 0-credit local solid-color switching',
       cutoutBeforeLabel: 'Original · Example',
       cutoutAfterLabel: 'Transparent Cutout · Example',
       cutoutSliderAria: 'Compare original photo and transparent cutout result',
-      suiteTitle: 'E-Commerce Suite · 7-Slot Product Visual System',
+      suiteTitle: 'Plan your listing images together',
       suiteLead: 'Upload one product photo and confirmed specs to plan Main White, Lifestyle, Secondary, Feature, Dimensions, Detail, and In-Use slots — precheck & ZIP export cost 0 credits.',
       suiteSlots: [
         { code: '01', label: 'Main White' },
@@ -784,10 +676,10 @@ export const LANDING_COPY: Record<MarketingLocale, LandingLocaleCopy> = {
       guideLinkLabel: 'Read E-Commerce Suite Guide',
     },
     modelsSection: {
-      title: 'Live Model Directory & Per-Run Credits',
+      title: 'Models and credit costs',
       lead: 'Model names, supported resolutions, reference limits, and credit rates are read directly from the workbench catalog.',
       filters: {
-        all: `All Capabilities (${IMAGE_MODEL_COUNT + VIDEO_CAPABILITY_COUNT})`,
+        all: `All`,
         image: `Image Models (${IMAGE_MODEL_COUNT})`,
         video: `Video & Replication (${VIDEO_CAPABILITY_COUNT})`,
       },
@@ -807,14 +699,14 @@ export const LANDING_COPY: Record<MarketingLocale, LandingLocaleCopy> = {
       perImageUnit: 'cr / image',
     },
     creditsSection: {
-      title: 'Free Quotas & Transparent Credit Rules',
+      title: 'Free allowances and billing',
       lead: 'Start with free starter credits and zero-credit local utilities — no recurring subscriptions or hidden fees.',
       freeColumnTitle: 'Free Starter Allowances & 0-Credit Utilities',
       freeItems: [
         {
           badge: `${MARKETING_CATALOG.initialCredits} Credits`,
           title: `${MARKETING_CATALOG.initialCredits} free credits upon registration`,
-          description: 'New accounts receive 30 credits right after sign-up to try Image Studio, Free Canvas, E-Commerce Suite, and Email Assistant.',
+          description: 'Use your starter credits to try Image Studio, Free Canvas, E-Commerce Suite, and Email Assistant.',
         },
         {
           badge: `${MARKETING_CATALOG.bgRemoveMonthlyFree} / Month`,
@@ -864,7 +756,7 @@ export const LANDING_COPY: Record<MarketingLocale, LandingLocaleCopy> = {
           answer: 'No. Credits are reserved upfront and settled only for successful outputs. Any failed or timed-out generation automatically refunds the unused credits back to your ledger.',
         },
         {
-          question: 'When does the 20 free background removals quota reset?',
+          question: 'When do my free background removals reset?',
           answer: `The ${MARKETING_CATALOG.bgRemoveMonthlyFree} monthly free cutouts reset on the 1st of each month in Asia/Shanghai time. Additional cutouts cost ${MARKETING_CATALOG.syncPrices.bgRemove} credit per image, and switching output background colors runs locally for free.`,
         },
         {
@@ -882,7 +774,7 @@ export const LANDING_COPY: Record<MarketingLocale, LandingLocaleCopy> = {
       ],
     },
     bottomCta: {
-      title: 'Launch your studio workflow in one workspace',
+      title: 'Start with your first product photo',
       lead: `Register for ${MARKETING_CATALOG.initialCredits} starter credits and ${MARKETING_CATALOG.bgRemoveMonthlyFree} free background removals every month.`,
       primaryGuest: 'Create Free Account',
       primaryAuthed: 'Open Workbench',
