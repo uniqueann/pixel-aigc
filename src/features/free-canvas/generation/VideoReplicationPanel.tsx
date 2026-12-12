@@ -2,12 +2,14 @@ import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Alert, App, Button, Input, InputNumber, Select, Space } from 'antd'
 import GenerationTaskStatus from '@/components/GenerationTaskStatus'
+import ModelChoice, { type ModelChoiceOption } from '@/components/ModelChoice'
 import type { VideoReplicationDraft } from '@/editor/persistence/types'
 import type { ImageAsset, VideoAsset } from '@/editor/types'
 import { translateApiError } from '@/i18n/apiErrors'
 import { formatMegabytes } from '@/i18n/format'
 import { VIDEO_PROMPT_MAX } from '@shared/prompt-limits'
 import { VIDEO_REPLICATION_RATIOS } from '@shared/video-replication'
+import { HAPPY_WAN_REPLICATION_PROFILE, VIDEO_REPLICATION_MODELS, type VideoModelProfile } from '@shared/video-models'
 import type { useFreeCanvasGenerationController } from './useFreeCanvasGenerationController'
 import { downloadOwnedVideo } from '@/services/api/ownedVideos'
 
@@ -19,8 +21,10 @@ const RATIO_KEYS = {
 
 interface Props {
   draft: VideoReplicationDraft
-  status: ReturnType<typeof useFreeCanvasGenerationController>
-  available: boolean
+  status: Pick<ReturnType<typeof useFreeCanvasGenerationController>, 'task' | 'submitting' | 'active' | 'polling' |
+    'preparationPhase' | 'submissionError' | 'protocolError' | 'pollError' | 'historySaved' | 'historyError' | 'retryHistory' | 'modifyParameters' | 'refetch'>
+  models: VideoModelProfile[]
+  modelProfileId: string
   cloud: boolean
   locked: boolean
   busy: boolean
@@ -28,6 +32,7 @@ interface Props {
   preview?: string
   previewError?: string
   referenceExpired: boolean
+  referenceFrameRateUnsupported: boolean
   product?: ImageAsset
   invalidProduct?: boolean
   referenceChoices: VideoAsset[]
@@ -44,14 +49,20 @@ interface Props {
 }
 
 export default function VideoReplicationPanel(props: Props) {
-  const { t } = useTranslation('canvas')
+  const { t } = useTranslation(['canvas', 'errors'])
   const { message } = App.useApp()
-  const { draft, status, busy, locked, available, cloud, product, credits, balance } = props
+  const { draft, status, busy, locked, models, modelProfileId, cloud, product, credits, balance } = props
   const videoInput = useRef<HTMLInputElement>(null)
   const imageInput = useRef<HTMLInputElement>(null)
-  const enabled = available && !cloud
+  const enabled = models.length > 0 && !cloud
   const disabled = !enabled || locked || busy
-  const { referenceExpired } = props
+  const { referenceExpired, referenceFrameRateUnsupported } = props
+  const modelAvailable = models.some(model => model.id === modelProfileId)
+  const modelChoices: ModelChoiceOption[] = [...models]
+  if (!modelAvailable) {
+    const original = VIDEO_REPLICATION_MODELS.find(model => model.id === modelProfileId)
+    modelChoices.push({ id: modelProfileId, label: original?.label ?? t('video.settings.modelUnavailableOption'), vendor: original?.vendor, disabled: true })
+  }
   const task = status.task && 'mode' in status.task.params && status.task.params.mode === 'video_replication' ? status.task : undefined
   const insufficient = credits !== undefined && balance !== undefined && balance < credits
   const taskErrorSummary = task?.errorMessage
@@ -67,14 +78,20 @@ export default function VideoReplicationPanel(props: Props) {
       {!enabled && <Alert showIcon type="info" message={cloud ? t('replication.cloudNotice') : t('replication.unavailable')}
         action={!cloud ? <Button size="small" onClick={props.onReload}>{t('replication.recheck')}</Button> : undefined} />}
       {enabled && <>
+        <ModelChoice className="free-canvas-field" label={t('video.settings.modelLabel')} ariaLabel={t('replication.modelAria')}
+          models={modelChoices} value={modelProfileId} disabled={disabled} onChange={id => props.onChange({ modelProfileId: id })} />
+        {!modelAvailable && <p role="status">{t('video.settings.modelUnavailableNotice')}</p>}
         <div className="free-canvas-field">
           <strong>{t('replication.referenceVideo')}</strong>
           <p className="free-canvas-field-hint">{t('replication.referenceHint', { maxSize: formatMegabytes(50 * 1024 * 1024) })}</p>
+          {modelAvailable && modelProfileId === HAPPY_WAN_REPLICATION_PROFILE.id && !referenceFrameRateUnsupported &&
+            <p className="free-canvas-field-hint">{t('replication.happyWanReferenceHint')}</p>}
           {draft.reference && <div className="free-canvas-replication-media">
             {props.preview && !referenceExpired && <video key={draft.reference.key} aria-label={t('replication.referencePreviewAria')} src={props.preview} controls muted playsInline preload="metadata" />}
             <span>{draft.reference.name} · {t('panel.durationSeconds', { count: Number(draft.reference.durationSeconds.toFixed(2)) })}</span>
           </div>}
           {referenceExpired && <Alert showIcon type="warning" message={t('replication.referenceExpired')} />}
+          {referenceFrameRateUnsupported && !referenceExpired && <Alert showIcon type="warning" message={t('errors:codes.VIDEO_REFERENCE_FRAME_RATE_UNSUPPORTED')} />}
           {props.previewError && !referenceExpired && <Alert showIcon type="warning" message={props.previewError} />}
           <Space wrap>
             <Button disabled={disabled} onClick={() => videoInput.current?.click()}>{draft.reference ? t('replication.replaceReference') : t('replication.uploadReference')}</Button>
@@ -143,10 +160,11 @@ export default function VideoReplicationPanel(props: Props) {
       }}>{t('replication.downloadResult')}</Button>}
     </div>
     {enabled && <div className="free-canvas-panel-footer">
-      <p aria-live="polite">{credits === undefined ? t('replication.selectTwoInputsHint') : t('replication.estimatedCredits', { credits })}</p>
+      {modelAvailable && !referenceFrameRateUnsupported &&
+        <p aria-live="polite">{credits === undefined ? t('replication.selectTwoInputsHint') : t('replication.estimatedCredits', { credits })}</p>}
       {insufficient && <p role="status" className="free-canvas-credit-warning">{t('replication.insufficientCredits')}</p>}
       <Button type="primary" block className="free-canvas-generate" data-task-generate loading={status.submitting}
-        disabled={disabled || !product || !props.preview || referenceExpired || credits === undefined || insufficient}
+        disabled={disabled || !modelAvailable || referenceFrameRateUnsupported || !product || !props.preview || referenceExpired || credits === undefined || insufficient}
         onClick={props.onGenerate}>{t('replication.generateButton')}</Button>
     </div>}
   </aside>

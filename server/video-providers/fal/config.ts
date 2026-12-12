@@ -13,10 +13,11 @@ export function falConfig(env = process.env) {
   return { apiKey, queueBaseUrl: `${parsed.origin}${parsed.pathname.replace(/\/+$/, '')}` }
 }
 
-/** 文生与图生分别受独立开关控制，且都必须先打开全局视频总开关。 */
+/** 图生和复刻分别有独立开关，均依赖全局视频和 fal 通道。 */
 export function falVideoAvailable(mode: VideoMode, env = process.env) {
-  if (mode !== 'text_to_video' && mode !== 'image_to_video') return false
+  if (mode !== 'text_to_video' && mode !== 'image_to_video' && mode !== 'video_replication') return false
   if (env.VIDEO_GENERATION_ENABLED !== 'true' || env.FAL_VIDEO_ENABLED !== 'true') return false
   if (mode === 'image_to_video' && env.FAL_IMAGE_TO_VIDEO_ENABLED !== 'true') return false
+  if (mode === 'video_replication' && env.FAL_VIDEO_REPLICATION_ENABLED !== 'true') return false
   return !!falConfig(env) && COMMON_VIDEO_ENV.every(key => !!env[key])
 }

@@ -1,4 +1,5 @@
 import { VIDEO_RATIOS } from '../../../shared/video-models.js'
+import { VIDEO_REPLICATION_RATIOS } from '../../../shared/video-replication.js'
 
 /** HappyWan 按总像素面积分配各比例尺寸，因此按长短边区间而不是固定宽高识别档位。 */
 function matchesResolution(width: number, height: number, resolution: unknown) {
@@ -25,8 +26,9 @@ export function validHappyWanVideoShape(
       || !Number.isFinite(source.width) || !Number.isFinite(source.height) || source.width <= 0 || source.height <= 0) return false
     return Math.abs((width / height) / (source.width / source.height) - 1) <= .05
   }
-  if (params.mode !== 'text_to_video') return false
-  const ratio = VIDEO_RATIOS.find(value => value === params.ratio)
+  const replication = params.mode === 'video_replication'
+  if ((replication && params.resolution !== '720p') || (!replication && params.mode !== 'text_to_video')) return false
+  const ratio = (replication ? VIDEO_REPLICATION_RATIOS : VIDEO_RATIOS).find(value => value === params.ratio)
   if (!ratio) return false
   const [ratioWidth, ratioHeight] = ratio.split(':').map(Number)
   return Math.abs((width / height) / (ratioWidth / ratioHeight) - 1) <= .04

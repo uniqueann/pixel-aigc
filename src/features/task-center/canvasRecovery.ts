@@ -72,7 +72,9 @@ export async function applyRecoveredCanvasTask(detail:TaskCenterDetail,context:C
   const remove=placeholders.filter(node=>terminal||fresh.some(output=>output.node.id===`generated-node:${task.sourceId}:${node.type==='generation'?node.resultIndex??0:0}`)).map(node=>node.id)
   if(fresh.length||remove.length)current.executeCommand(new ResolveGenerationCommand(context.sceneId,remove,fresh))
   const previous=useEditorStore.getState().project!.generations[generationId]
+  const modelProfileId=task.modelProfileId??previous?.modelProfileId
   if(matched||explicit)current.registerGeneration({id:generationId,backendTaskId:task.sourceId,capability:task.capability as Capability,
+    ...(modelProfileId?{ modelProfileId }:{}),
     status:task.state==='expired'?'failed':detached&&!terminal?'succeeded':task.state,input:detail.params??previous?.input??{},inputAssetIds:record?.context.inputAssetIds??previous?.inputAssetIds??[],
     outputAssetIds:[...new Set([...(previous?.outputAssetIds??[]),...fresh.map(output=>output.asset.id)])],createdAt:task.createdAt,updatedAt:task.updatedAt,error:formatTaskErrorMessage(task,detail.errorMessage)??undefined})
   if(record&&terminal)usePersistenceStore.getState().setRecovery({...record,applied:true})

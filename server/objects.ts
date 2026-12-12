@@ -43,9 +43,10 @@ export async function readOwnedVideoMetadata(user: User, key: string) {
   return withIdentity(user.id, user.email, async sql => {
     await requireActive(sql, user.id)
     const row = await requireOwnedVideo(sql, user.id, key)
-    const metadata = row.result_metadata as { durationSeconds?: number; videoCodec?: string } | null
+    const metadata = row.result_metadata as { durationSeconds?: number; videoCodec?: string; frameRate?: number } | null
     return { width: Number(row.result_width), height: Number(row.result_height),
       durationSeconds: Number(metadata?.durationSeconds), videoCodec: metadata?.videoCodec,
+      frameRate: metadata?.frameRate,
       retentionExpiresAt: new Date(row.expires_at as string | Date).toISOString() }
   })
 }

@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { HAPPY_WAN_REPLICATION_PROFILE, VIDEO_REPLICATION_PROFILE } from '../../shared/video-models.js'
+import { videoReplicationPricing } from '../video-jobs/replication-pricing.js'
 import { publicVideoModels, videoGenerationAvailable, videoModelAvailable } from './registry.js'
 
 const env = { VIDEO_GENERATION_ENABLED: 'true', AI_GATEWAY_VIDEO_ENABLED: 'true', AI_GATEWAY_API_KEY: 'test-key',
@@ -41,5 +43,38 @@ describe('独立视频模型开关', () => {
     expect(publicVideoModels(image)[2]).toMatchObject({ id: 'happy-wan', available: true, availableModes: ['text_to_video', 'image_to_video'] })
     expect(publicVideoModels(env)[2]).toMatchObject({ id: 'happy-wan', available: false })
     expect(videoModelAvailable('minimax-h3', 'text_to_video', image)).toBe(true)
+  })
+
+  const seedanceCredits = [[15, 25, 35], [45, 55, 65], [75, 85, 95]]
+  const falCredits = [[120, 180, 240], [180, 240, 300], [240, 300, 360]]
+  const replicas = { ...env, VIDEO_REPLICATION_ENABLED: 'true', FAL_KEY: 'fal-key', FAL_VIDEO_ENABLED: 'true',
+    FAL_VIDEO_REPLICATION_ENABLED: 'true', VIDEO_REPLICATION_PRICING: JSON.stringify({ version: '报价', credits: seedanceCredits }),
+    FAL_VIDEO_REPLICATION_PRICING: JSON.stringify({ version: '报价', credits: falCredits }) }
+
+  it('复刻模型按固定顺序公布独立报价，普通 HappyWan 目录不变', () => {
+    const models = publicVideoModels(replicas)
+    expect(models[2]).toMatchObject({ id: 'happy-wan', availableModes: ['text_to_video'] })
+    expect(models.slice(3)).toMatchObject([
+      { id: VIDEO_REPLICATION_PROFILE.id, availableModes: ['video_replication'], replicationPricing: { credits: seedanceCredits } },
+      { id: HAPPY_WAN_REPLICATION_PROFILE.id, availableModes: ['video_replication'], replicationPricing: { credits: falCredits } },
+    ])
+    expect(models[3].pricing.version).toMatch(/^报价:[a-f0-9]{12}$/)
+    expect(models[4].pricing.version).toMatch(/^happy-wan-video-replication:报价:[a-f0-9]{12}$/)
+    expect(models.slice(3).every(model => model.pricing.version === model.replicationPricing?.version)).toBe(true)
+    expect(videoReplicationPricing(replicas, 'happy-wan')).toBeUndefined()
+    expect(videoModelAvailable('happy-wan', 'video_replication', replicas)).toBe(false)
+  })
+
+  it('HappyWan 复刻可单独开放，缺开关、报价或凭据只隐藏不可用模型', () => {
+    const fal = { ...replicas, AI_GATEWAY_VIDEO_ENABLED: 'false', AI_GATEWAY_API_KEY: '', FAL_IMAGE_TO_VIDEO_ENABLED: 'false' }
+    expect(videoGenerationAvailable('video_replication', fal)).toBe(true)
+    expect(publicVideoModels(fal).slice(3).map(model => model.id)).toEqual([HAPPY_WAN_REPLICATION_PROFILE.id])
+    for (const key of ['VIDEO_GENERATION_ENABLED', 'VIDEO_REPLICATION_ENABLED', 'FAL_VIDEO_ENABLED', 'FAL_VIDEO_REPLICATION_ENABLED']) {
+      expect(videoGenerationAvailable('video_replication', { ...fal, [key]: 'false' })).toBe(false)
+    }
+    expect(videoGenerationAvailable('video_replication', { ...fal, FAL_KEY: '' })).toBe(false)
+    expect(videoGenerationAvailable('video_replication', { ...fal, FAL_VIDEO_REPLICATION_PRICING: '' })).toBe(false)
+    expect(publicVideoModels({ ...replicas, FAL_VIDEO_REPLICATION_PRICING: '[]' }).slice(3).map(model => model.id))
+      .toEqual([VIDEO_REPLICATION_PROFILE.id])
   })
 })

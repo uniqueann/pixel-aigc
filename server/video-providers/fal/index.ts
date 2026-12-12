@@ -1,4 +1,5 @@
-import { HAPPY_WAN_VIDEO_MODEL, VIDEO_RATIOS } from '../../../shared/video-models.js'
+import { HAPPY_WAN_REPLICATION_PROFILE, HAPPY_WAN_VIDEO_MODEL, VIDEO_RATIOS } from '../../../shared/video-models.js'
+import { VIDEO_REPLICATION_RATIOS } from '../../../shared/video-replication.js'
 import type { ProviderContext } from '../../image-providers/types.js'
 import { downloadVideoResult } from '../download.js'
 import { VideoProviderError, type VideoProvider, type VideoSubmitInput, type VideoTaskState } from '../types.js'
@@ -8,6 +9,7 @@ const MODEL_BASE = HAPPY_WAN_VIDEO_MODEL.model
 const ENDPOINTS = {
   text_to_video: `${MODEL_BASE}/text-to-video`,
   image_to_video: `${MODEL_BASE}/image-to-video`,
+  video_replication: HAPPY_WAN_REPLICATION_PROFILE.model,
 } as const
 const REQUEST_ID = /^[a-zA-Z0-9_-]{8,128}$/
 const CONTENT_REJECTED = /content.?policy|safety|nsfw|moderation|审核|违规|敏感/i
@@ -55,17 +57,33 @@ function badResponse(submitting: boolean, message = '视频服务返回异常，
   return new VideoProviderError('BAD_RESPONSE', message, true, submitting)
 }
 
-function validateSubmit(input: VideoSubmitInput) {
-  const image = input.sourceImageUrl !== undefined
+function validMediaUrl(value: string) {
+  const url = URL.parse(value)
+  return url?.protocol === 'https:' && !url.username && !url.password
+}
+
+function endpointFor(input: VideoSubmitInput) {
+  const { referenceMedia, sourceImageUrl } = input
+  if (input.model === ENDPOINTS.video_replication) {
+    if (!referenceMedia || sourceImageUrl !== undefined || input.generateAudio || input.resolution !== '720p'
+      || !VIDEO_REPLICATION_RATIOS.some(ratio => ratio === input.ratio)
+      || !Number.isInteger(input.durationSeconds) || input.durationSeconds < 4 || input.durationSeconds > 15) {
+      throw new VideoProviderError('VIDEO_PARAMS_INVALID', 'HappyWan 复刻需要参考视频、商品图和有效的输出参数')
+    }
+    if (!validMediaUrl(referenceMedia.videoUrl) || !validMediaUrl(referenceMedia.productImageUrl)) {
+      throw new VideoProviderError('VIDEO_PARAMS_INVALID', '复刻素材地址无效')
+    }
+    return ENDPOINTS.video_replication
+  }
+  const image = sourceImageUrl !== undefined
   if (input.model !== MODEL_BASE || (input.resolution !== '720p' && input.resolution !== '1080p')
-    || (input.durationSeconds !== 5 && input.durationSeconds !== 10) || input.referenceMedia
+    || (input.durationSeconds !== 5 && input.durationSeconds !== 10) || referenceMedia
     || (image ? input.ratio !== 'adaptive' : !VIDEO_RATIOS.some(ratio => ratio === input.ratio))) {
     throw new VideoProviderError('VIDEO_PARAMS_INVALID', 'HappyWan 支持 720p 或 1080p 的文生视频与单图首帧视频')
   }
-  if (!image) return
-  let url: URL
-  try { url = new URL(input.sourceImageUrl!) } catch { throw new VideoProviderError('VIDEO_PARAMS_INVALID', '视频首帧地址无效') }
-  if (url.protocol !== 'https:' || url.username || url.password) throw new VideoProviderError('VIDEO_PARAMS_INVALID', '视频首帧地址无效')
+  if (!image) return ENDPOINTS.text_to_video
+  if (!validMediaUrl(sourceImageUrl)) throw new VideoProviderError('VIDEO_PARAMS_INVALID', '视频首帧地址无效')
+  return ENDPOINTS.image_to_video
 }
 
 async function queueRequest(url: string, apiKey: string, ctx: ProviderContext, body?: Record<string, unknown>) {
@@ -105,16 +123,19 @@ function traceHeaders(response: Response) {
 export const falVideoProvider: VideoProvider = {
   id: 'fal',
   async submit(input, ctx) {
-    validateSubmit(input)
+    const endpointId = endpointFor(input)
     const config = falConfig()
     if (!config) throw new VideoProviderError('VIDEO_UNAVAILABLE', '视频服务配置不完整')
-    const image = input.sourceImageUrl !== undefined
-    const endpointId = image ? ENDPOINTS.image_to_video : ENDPOINTS.text_to_video
+    const { referenceMedia, sourceImageUrl } = input
     const body = {
       prompt: input.prompt,
-      ...(image ? { start_image_url: input.sourceImageUrl } : {}),
+      ...(sourceImageUrl ? { start_image_url: sourceImageUrl } : {}),
+      ...(referenceMedia ? {
+        reference_image_urls: [referenceMedia.productImageUrl],
+        reference_video_urls: [referenceMedia.videoUrl],
+      } : {}),
       resolution: input.resolution,
-      aspect_ratio: image ? 'adaptive' : input.ratio,
+      aspect_ratio: input.ratio,
       duration: input.durationSeconds,
       audio: input.generateAudio === true,
       enable_safety_checker: true,
@@ -135,18 +156,19 @@ export const falVideoProvider: VideoProvider = {
     }
     return {
       providerTaskId: requestId,
-      operation: { endpointId, modelId: MODEL_BASE, statusUrl, responseUrl, ...(cancelUrl ? { cancelUrl } : {}) },
+      operation: { endpointId, modelId: input.model, statusUrl, responseUrl, ...(cancelUrl ? { cancelUrl } : {}) },
     }
   },
   async getStatus(id, ctx, stored): Promise<VideoTaskState> {
     if (!REQUEST_ID.test(id)) throw new VideoProviderError('BAD_RESPONSE', '视频任务标识无效')
     const config = falConfig()
     if (!config) throw new VideoProviderError('VIDEO_UNAVAILABLE', '视频服务配置不完整')
-    const operation = stored && typeof stored === 'object' ? stored as { statusUrl?: unknown; responseUrl?: unknown } : undefined
-    const base = `${config.queueBaseUrl}/${MODEL_BASE}/requests/${encodeURIComponent(id)}`
+    const operation = stored && typeof stored === 'object' ? stored as { modelId?: unknown; statusUrl?: unknown; responseUrl?: unknown } : undefined
+    const model = operation?.modelId === ENDPOINTS.video_replication ? ENDPOINTS.video_replication : MODEL_BASE
+    const base = `${config.queueBaseUrl}/${model}/requests/${encodeURIComponent(id)}`
     const statusUrl = queueUrl(operation?.statusUrl, config.queueBaseUrl) ?? `${base}/status`
     const responseUrl = queueUrl(operation?.responseUrl, config.queueBaseUrl) ?? base
-    const common = { model: MODEL_BASE }
+    const common = { model }
 
     const expired = { ...common, state: 'failed', code: 'TASK_TIMEOUT', message: '视频任务已过期或不存在，积分将退回' } as const
     const statusResponse = await queueRequest(statusUrl, config.apiKey, ctx)

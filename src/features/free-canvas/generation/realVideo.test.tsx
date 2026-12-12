@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { MINIMAX_H3_VIDEO_MODEL, SEEDANCE_VIDEO_MODEL } from '@shared/video-models'
+import { HAPPY_WAN_REPLICATION_PROFILE, MINIMAX_H3_VIDEO_MODEL, SEEDANCE_VIDEO_MODEL, VIDEO_REPLICATION_PROFILE } from '@shared/video-models'
 import { createImageAsset } from '@/editor/services/assetService'
 import { useEditorStore } from '@/editor/store'
 import { usePersistenceStore, recoveryForTask } from '@/editor/persistence/persistenceStore'
@@ -11,7 +11,7 @@ import { useUserStore } from '@/store/useUserStore'
 import { Capability, type GenerationTask } from '@/types'
 import { useCanvasVideoConfiguration } from './availability'
 import { IMAGE_SIZE_PRESETS } from './config'
-import { buildImageToVideoRequest, buildTextToVideoRequest, type CanvasGenerationRequest } from './requestBuilder'
+import { buildImageToVideoRequest, buildTextToVideoRequest, buildVideoReplicationRequest, type CanvasGenerationRequest } from './requestBuilder'
 import { useFreeCanvasGenerationController } from './useFreeCanvasGenerationController'
 
 const OWNER = '11111111-1111-4111-8111-111111111111'
@@ -19,7 +19,9 @@ const preset = IMAGE_SIZE_PRESETS.find(item => item.key === '16:9')!
 const mocks = vi.hoisted(() => ({ create: vi.fn(), find: vi.fn(), upload: vi.fn(), history: vi.fn(), flush: vi.fn(), polled: undefined as GenerationTask<unknown> | undefined }))
 vi.mock('@/cloud/client', () => ({ authEnabled: true, cloudEnabled: false }))
 vi.mock('@/services/api/task', () => ({ createTask: mocks.create, findTaskByRequest: mocks.find }))
-vi.mock('@/services/api/imageInput', () => ({ taskInputKey: mocks.upload }))
+vi.mock('@/services/api/imageInput', async importOriginal => ({
+  ...await importOriginal<typeof import('@/services/api/imageInput')>(), taskInputKey: mocks.upload,
+}))
 vi.mock('./history', () => ({ saveCanvasTaskHistory: mocks.history }))
 vi.mock('@/editor/persistence/projectPersistence', () => ({ flushProject: mocks.flush }))
 vi.mock('@/hooks/useTaskPolling', async () => {
@@ -49,6 +51,44 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.unstubAllEnvs(); useUserStore.setState({ userId: null }) })
 
 describe('自由画布真实视频闭环的受控验证', () => {
+  it('HappyWan 复刻携带独立报价和商品素材，停用后仍恢复原任务', async () => {
+    const happyWan = { ...HAPPY_WAN_REPLICATION_PROFILE, pricing: { version: 'happy-wan-replication-quote' } }
+    useCanvasVideoConfiguration.setState({ replicationReady: true, models: [VIDEO_REPLICATION_PROFILE, happyWan] })
+    const source = createImageAsset({ name: '商品图', url: 'data:image/png;base64,aa', width: 800, height: 1000 })
+    useEditorStore.getState().registerAsset(source)
+    const sceneId = useEditorStore.getState().project!.document.activeSceneId
+    const request = buildVideoReplicationRequest('reference', '  亮色瓶身  ', '9:16', 7, { modelProfileId: happyWan.id, priceVersion: happyWan.pricing.version })
+    const hook = renderHook(() => useFreeCanvasGenerationController(sceneId))
+    await act(async () => hook.result.current.generate(request, { x: 100, y: 100 }, { inputAssetIds: [source.id], referenceLabel: '参考片' }))
+    expect(hook.result.current.submissionError).toBeUndefined()
+    expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({
+      modelProfileId: happyWan.id,
+      priceVersion: happyWan.pricing.version,
+      params: { mode: 'video_replication', referenceVideoKey: 'reference', sourceImageKey: `temporary/task-inputs/${OWNER}/source`,
+        prompt: '亮色瓶身', ratio: '9:16', size: { width: 720, height: 1280 }, count: 1, durationSeconds: 7, resolution: '720p', generateAudio: false },
+      origin: expect.objectContaining({ tool: 'video-replication', projectSource: 'local' }),
+    }))
+    expect(useEditorStore.getState().project!.generations['generation:video-task']?.modelProfileId).toBe(happyWan.id)
+    hook.unmount(); useTaskStore.setState({ tasks: {} })
+    useCanvasVideoConfiguration.setState({ models: [VIDEO_REPLICATION_PROFILE] })
+    const restored = renderHook(() => useFreeCanvasGenerationController(sceneId))
+    expect(restored.result.current.task?.modelProfileId).toBe(happyWan.id)
+    expect(mocks.create).toHaveBeenCalledTimes(1)
+  })
+
+  it('Seedance 仍可用时，停用的 HappyWan 不会尝试上传或换模型提交', async () => {
+    useCanvasVideoConfiguration.setState({ replicationReady: true, models: [VIDEO_REPLICATION_PROFILE] })
+    const request = buildVideoReplicationRequest('reference', '', '1:1', 6, {
+      modelProfileId: HAPPY_WAN_REPLICATION_PROFILE.id, priceVersion: 'happy-wan-replication-quote',
+    })
+    const sceneId = useEditorStore.getState().project!.document.activeSceneId
+    const hook = renderHook(() => useFreeCanvasGenerationController(sceneId))
+    await act(async () => hook.result.current.generate(request, { x: 100, y: 100 }))
+    expect(hook.result.current.submissionError).toContain('原视频模型暂不可用')
+    expect(mocks.create).not.toHaveBeenCalled()
+    expect(mocks.upload).not.toHaveBeenCalled()
+  })
+
   it('H3 图生视频保存原参数，手动重试重新上传首帧且恢复不再创建', async () => {
     const source = createImageAsset({ name: '商品原图', url: 'data:image/png;base64,aa', width: 800, height: 1000 })
     useEditorStore.getState().registerAsset(source)

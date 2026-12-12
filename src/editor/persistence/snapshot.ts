@@ -84,6 +84,7 @@ function validateProject(value: unknown): asserts value is PixelProject {
     if (id !== job.id) throw new Error(i18n.t('canvas:snapshot.errors.generationIdMismatch'))
     string(job.id); string(job.createdAt); string(job.updatedAt)
     if (job.backendTaskId !== undefined) string(job.backendTaskId)
+    if (job.modelProfileId !== undefined) string(job.modelProfileId)
     if (job.error !== undefined && typeof job.error !== 'string') throw new Error(i18n.t('canvas:snapshot.errors.invalidGenerationError'))
     if (!Object.values(Capability).includes(job.capability as Capability)) throw new Error(i18n.t('canvas:snapshot.errors.invalidGenerationCapability'))
     if (!['pending', 'queued', 'processing', 'succeeded', 'failed', 'cancelled'].includes(String(job.status))) throw new Error(i18n.t('canvas:snapshot.errors.invalidGenerationStatus'))
@@ -159,6 +160,7 @@ export function parseSnapshot(input: unknown): ProjectSnapshot {
       if (typeof draft.prompt !== 'string' || !VIDEO_REPLICATION_RATIOS.some(ratio => ratio === draft.ratio)
         || typeof draft.durationSeconds !== 'number' || !Number.isInteger(draft.durationSeconds)
         || draft.durationSeconds < 4 || draft.durationSeconds > 15) throw new Error(i18n.t('canvas:snapshot.errors.invalidReplicationDraft'))
+      if (draft.modelProfileId !== undefined) string(draft.modelProfileId)
       if (draft.productAssetId !== undefined) string(draft.productAssetId)
       if (draft.reference !== undefined) {
         const reference = draft.reference
@@ -169,6 +171,7 @@ export function parseSnapshot(input: unknown): ProjectSnapshot {
           || typeof reference.retentionExpiresAt !== 'string' || !Number.isFinite(Date.parse(reference.retentionExpiresAt))) {
           throw new Error(i18n.t('canvas:snapshot.errors.invalidReferenceDraft'))
         }
+        if (reference.frameRate !== undefined) finite(reference.frameRate, true)
         if (reference.assetId !== undefined) string(reference.assetId)
       }
     }

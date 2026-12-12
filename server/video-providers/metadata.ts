@@ -41,5 +41,7 @@ export function probeVideo(bytes: Uint8Array, options?: { reference?: boolean })
     || (audio && !options?.reference && !/^mp4a\.40\./.test(audio.codec))) {
     throw new VideoProviderError('VIDEO_RESULT_INVALID', '视频文件不完整或编码暂不支持，积分将退回')
   }
-  return { width, height, durationSeconds, sizeBytes: bytes.byteLength, hasAudio: !!audio, videoCodec: track.codec, audioCodec: audio?.codec }
+  const frameRate = track.nb_samples * track.timescale / track.duration
+  return { width, height, durationSeconds, sizeBytes: bytes.byteLength, hasAudio: !!audio, videoCodec: track.codec, audioCodec: audio?.codec,
+    ...(Number.isFinite(frameRate) && frameRate > 0 ? { frameRate } : {}) }
 }

@@ -21,7 +21,7 @@ import DerivedGenerationPanel, {
 } from '@/features/free-canvas/generation/DerivedGenerationPanel'
 import VideoReplicationPanel from '@/features/free-canvas/generation/VideoReplicationPanel'
 import { inspectVideoReference, uploadVideoReference } from '@/services/api/videoReferences'
-import { videoReplicationCredits, videoReplicationDefaults, type VideoReplicationTaskParams } from '@shared/video-replication'
+import { isHappyWanReferenceFrameRateSupported, VIDEO_REPLICATION_MODEL_ID, videoReplicationCredits, videoReplicationDefaults, type VideoReplicationTaskParams } from '@shared/video-replication'
 import GenerationPanel from '@/features/free-canvas/generation/GenerationPanel'
 import { resolveSelectedImageSource } from '@/features/free-canvas/generation/derivedSource'
 import { isCanvasMockGateway, isFreeCanvasTextToImageEntryEnabled, isFreeCanvasVariationEntryEnabled } from '@/features/free-canvas/generation/availability'
@@ -29,7 +29,7 @@ import { useCanvasTextToImageModels, useCanvasVariationModels } from '@/features
 import { useCanvasVideoModels } from '@/features/free-canvas/generation/useCanvasVideoModels'
 import { resolveCanvasTextToImageParameters } from '@/features/free-canvas/generation/textToImageParameters'
 import { selectedCanvasVideoModel, videoModelIdForDraft } from '@/features/free-canvas/generation/videoParameters'
-import { videoModelModes, videoModelAvailableForMode, videoGenerateAudio } from '@shared/video-models'
+import { HAPPY_WAN_REPLICATION_PROFILE, videoModelModes, videoModelAvailableForMode, videoGenerateAudio } from '@shared/video-models'
 import { videoCreditsForDuration } from '@/features/free-canvas/generation/videoCredits'
 import { resultAssetForTask } from '@/features/free-canvas/generation/resultAsset'
 import { useCanvasImages } from '@/features/free-canvas/images/useCanvasImages'
@@ -109,9 +109,12 @@ export default function FreeCanvas() {
   const activeSlug = CANVAS_MODES.find((m) => m.slug === mode)?.slug === 'text-to-video' ? 'text-to-video' : 'text-to-image'
   const drafts = usePersistenceStore((state) => state.drafts)
   const replicationTab = mode === VIDEO_REPLICATION_MODE.slug
-  const replicationPricing = videoConfiguration.replicationModel?.replicationPricing
+  const { replicationReady, replicationModels } = videoConfiguration
   const defaultReplication: VideoReplicationDraft = { ownerId, prompt: '', ratio: '9:16', durationSeconds: 5 }
   const replication = drafts.videoReplication?.ownerId === ownerId ? drafts.videoReplication : defaultReplication
+  const replicationModelId = replication.modelProfileId ?? VIDEO_REPLICATION_MODEL_ID
+  const replicationModel = replicationModels.find(model => model.id === replicationModelId)
+  const replicationPricing = replicationModel?.replicationPricing
   const referenceKey = replication.reference?.key
   const referenceExpired = !!replication.reference && Date.parse(replication.reference.retentionExpiresAt) <= referenceClock
   useEffect(() => {
@@ -122,7 +125,7 @@ export default function FreeCanvas() {
   const referenceQuery = useQuery({
     queryKey: ['canvas-video-reference', ownerId, referenceKey],
     queryFn: ({ signal }) => inspectVideoReference(referenceKey!, signal),
-    enabled: replicationTab && !!replicationPricing && !cloudProject && !!referenceKey
+    enabled: replicationTab && replicationReady && !cloudProject && !!referenceKey
       && !referenceExpired,
     retry: false,
     staleTime: 8 * 60_000,
@@ -188,7 +191,10 @@ export default function FreeCanvas() {
   const validProduct = !!product && !product.missing && !product.loadError
     && Math.min(product.width, product.height) >= 300 && Math.max(product.width, product.height) <= 6000
     && product.width / product.height >= .4 && product.width / product.height <= 2.5
-  const replicationCredits = validProduct && !referenceExpired && referenceQuery.data && !referenceQuery.isError
+  const referenceFrameRate = referenceQuery.data?.frameRate ?? replication.reference?.frameRate
+  const referenceFrameRateUnsupported = replicationModelId === HAPPY_WAN_REPLICATION_PROFILE.id && referenceFrameRate !== undefined
+    && !isHappyWanReferenceFrameRateSupported(referenceFrameRate)
+  const replicationCredits = validProduct && !referenceExpired && !referenceFrameRateUnsupported && referenceQuery.data && !referenceQuery.isError
     ? videoReplicationCredits(replicationPricing, referenceQuery.data.durationSeconds, replication.durationSeconds)
     : undefined
   const selectedVideo = scene?.nodes.find(node => node.id === selectedNodeId && node.type === 'video')
@@ -198,9 +204,10 @@ export default function FreeCanvas() {
   const selectedReplication = selectedVideoInput && typeof selectedVideoInput === 'object'
     && 'mode' in selectedVideoInput && selectedVideoInput.mode === 'video_replication'
     ? selectedVideoInput as VideoReplicationTaskParams : undefined
-  const referenceLabel = usePersistenceStore(state => selectedVideoGeneration?.backendTaskId
-    ? Object.values(state.recoveries).find(record => record.backendTaskId === selectedVideoGeneration.backendTaskId)?.context.referenceLabel
+  const selectedReplicationRecovery = usePersistenceStore(state => selectedReplication && selectedVideoGeneration?.backendTaskId
+    ? Object.values(state.recoveries).find(record => record.backendTaskId === selectedVideoGeneration.backendTaskId)
     : undefined)
+  const referenceLabel = selectedReplicationRecovery?.context.referenceLabel
   const replicationInputs = selectedVideoGeneration?.inputAssetIds.map(id => project?.assets[id]) ?? []
   const replicationSourceSummary = selectedReplication
     ? t('replication.sourceSummary', {
@@ -556,9 +563,9 @@ export default function FreeCanvas() {
 
   const selectReference = async (
     source: File | { key: string; name: string; assetId?: string },
-    previous?: Pick<VideoReplicationDraft, 'prompt' | 'durationSeconds' | 'ratio' | 'productAssetId'>,
+    previous?: Pick<VideoReplicationDraft, 'prompt' | 'durationSeconds' | 'ratio' | 'productAssetId' | 'modelProfileId'>,
   ) => {
-    if (!replicationPricing || cloudProject || !writable || generation.formLocked || referenceGate.current || !project || !scene) return
+    if (!replicationReady || cloudProject || !writable || generation.formLocked || referenceGate.current || !project || !scene) return
     referenceGate.current = true
     setReferenceBusy(true)
     setReferenceError(undefined)
@@ -609,15 +616,16 @@ export default function FreeCanvas() {
     const product = replicationInputs.find(asset => asset?.type === 'image')
     void selectReference({ key: selectedReplication.referenceVideoKey, name: reference?.name ?? referenceLabel ?? t('replication.defaultOriginalReferenceName'), assetId: reference?.id }, {
       prompt: selectedReplication.prompt, ratio: selectedReplication.ratio, durationSeconds: selectedReplication.durationSeconds, productAssetId: product?.id,
+      modelProfileId: selectedVideoGeneration?.modelProfileId ?? selectedReplicationRecovery?.request.modelProfileId ?? VIDEO_REPLICATION_MODEL_ID,
     })
   }
 
   const submitReplication = () => {
-    if (!replicationPricing || !replication.reference || !product || !replicationCredits || !scene
+    if (!replicationModel || !replicationPricing || !replication.reference || !product || !replicationCredits || !scene
       || !referenceQuery.data || referenceQuery.isError || generation.formLocked
       || Date.parse(replication.reference.retentionExpiresAt) <= Date.now()) return
     const request = buildVideoReplicationRequest(replication.reference.key, replication.prompt, replication.ratio,
-      replication.durationSeconds, replicationPricing.version)
+      replication.durationSeconds, { modelProfileId: replicationModel.id, priceVersion: replicationPricing.version })
     const center = stageRef.current?.getViewportCenter() ?? { x: scene.width / 2, y: scene.height / 2 }
     const referenceAssetId = replication.reference.assetId
     const inputs = [product.id, ...(referenceAssetId && project?.assets[referenceAssetId] ? [referenceAssetId] : [])]
@@ -924,7 +932,7 @@ export default function FreeCanvas() {
         <Segmented
           // 能力不可用不再做成禁用页签（禁用态文字读不清，且点不进去看不到原因）：
           // 页签照常可切，落地后用 VideoAvailabilityNotice 说明原因并提供重试。
-          options={[...CANVAS_MODES, ...(replicationPricing || replicationTab ? [VIDEO_REPLICATION_MODE] : [])]
+          options={[...CANVAS_MODES, ...(replicationReady || replicationTab ? [VIDEO_REPLICATION_MODE] : [])]
             .map((item) => ({ label: canvasModeLabel(item.slug), value: item.slug }))}
           value={replicationTab ? VIDEO_REPLICATION_MODE.slug : activeSlug}
           onChange={(value) => {
@@ -971,8 +979,8 @@ export default function FreeCanvas() {
           imageToVideoEnabled={videoConfiguration.imageReady}
           imageToVideoState={videoConfiguration.imageState}
           onNodeGenerationAction={handleNodeGenerationAction}
-          onUseVideoReference={replicationPricing && !cloudProject && writable ? handleVideoReferenceNode : undefined}
-          onReuseVideoReplication={replicationPricing && !cloudProject && writable && selectedReplication ? reuseReplication : undefined}
+          onUseVideoReference={replicationReady && !cloudProject && writable ? handleVideoReferenceNode : undefined}
+          onReuseVideoReplication={replicationReady && !cloudProject && writable && selectedReplication ? reuseReplication : undefined}
           replicationSourceSummary={replicationSourceSummary}
           onAssetLoadError={handleAssetLoadError}
         >
@@ -984,10 +992,11 @@ export default function FreeCanvas() {
           />
         </FreeCanvasStage>
         {replicationTab ? (
-          <VideoReplicationPanel draft={replication} status={generation} available={!!replicationPricing} cloud={!!cloudProject}
+          <VideoReplicationPanel draft={replication} status={generation} models={replicationModels} modelProfileId={replicationModelId} cloud={!!cloudProject}
             locked={generation.formLocked || !writable} busy={referenceBusy || importing} error={referenceError}
             preview={referenceQuery.isError ? undefined : referenceQuery.data?.url}
-            referenceExpired={referenceExpired} previewError={referenceQuery.error instanceof Error ? referenceQuery.error.message : undefined}
+            referenceExpired={referenceExpired} referenceFrameRateUnsupported={referenceFrameRateUnsupported}
+            previewError={referenceQuery.error instanceof Error ? referenceQuery.error.message : undefined}
             product={product} invalidProduct={!!product && !validProduct} credits={replicationCredits} balance={balance}
             referenceChoices={Object.values(videos.assets).filter((asset): asset is VideoAsset => asset.type === 'video'
               && Boolean(asset.objectKey ?? asset.storage?.objectKey) && (!asset.retentionExpiresAt || Date.parse(asset.retentionExpiresAt) > referenceClock))}
