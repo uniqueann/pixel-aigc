@@ -8,6 +8,7 @@ import {
 } from '@ant-design/icons'
 import { useTranslation } from 'react-i18next'
 import VideoPlayer from '@/components/VideoPlayer'
+import VideoPoster from '@/components/VideoPoster'
 import type { TaskCenterDetail, TaskCenterMedia, TaskTool } from '@shared/task-center'
 import { useRecoveredTask } from './useRecoveredTask'
 import { useTaskCenter } from './context'
@@ -26,6 +27,8 @@ export interface RecoveryActionContext { actor: TaskActor; signal: AbortSignal }
 interface Props {
   tools: readonly TaskTool[]
   projectId?: string
+  /** 原画布在本机不可用时，允许在当前画布以独立模式恢复任意画布任务。 */
+  allowDetachedCanvas?: boolean
   onUseImage?: (result: TaskCenterMedia, image: Awaited<ReturnType<typeof readRecoveryImage>>, detail: TaskCenterDetail, context: RecoveryActionContext) => Promise<void> | void
   onLoadParameters?: (prepared: PreparedRecoveryParameters, detail: TaskCenterDetail, context: RecoveryActionContext) => Promise<void | boolean> | void | boolean
   onAddResult?: (result: TaskCenterMedia, detail: TaskCenterDetail, context: RecoveryActionContext) => Promise<void> | void
@@ -40,9 +43,9 @@ export default function TaskRecoveryPanel(props: Props) {
   return <RecoveryPanelContent key={`${owner}:${scope}:${location.location.pathname}:${new URLSearchParams(location.location.search).get('task')}`} {...props}/>
 }
 
-function RecoveryPanelContent({ tools, projectId, onUseImage, onLoadParameters, onAddResult, blockedReason, onObserve }: Props) {
+function RecoveryPanelContent({ tools, projectId, allowDetachedCanvas, onUseImage, onLoadParameters, onAddResult, blockedReason, onObserve }: Props) {
   const { t } = useTranslation('taskCenter')
-  const recovery = useRecoveredTask(tools, projectId), center = useTaskCenter()
+  const recovery = useRecoveredTask(tools, projectId, true, allowDetachedCanvas), center = useTaskCenter()
   const { message } = App.useApp()
   const [busy, setBusy] = useState(false), [actionError, setActionError] = useState<string>()
   const controller = useRef<AbortController>()
@@ -166,6 +169,7 @@ function RecoveryPanelContent({ tools, projectId, onUseImage, onLoadParameters, 
     await onAddResult(result, detail, context)
   })
 
+  const detached = !!allowDetachedCanvas && detail.task.origin?.entry === 'canvas' && detail.task.origin.projectId !== projectId
   const toolName = taskToolLabel(detail.task.tool, 'history')
   const billingLabel = localizedTaskBillingLabel(detail.task)
   const detailError = formatTaskErrorMessage(detail.task, detail.errorMessage)
@@ -191,7 +195,9 @@ function RecoveryPanelContent({ tools, projectId, onUseImage, onLoadParameters, 
           {billingLabel ? (
             <span className="task-recovery-meta-tag">{billingLabel}</span>
           ) : null}
-          {detail.task.origin?.entry === 'canvas' && detail.task.origin.sceneId !== undefined ? (
+          {detached ? (
+            <span className="task-recovery-meta-tag" title={t('recovery.detachedNotice')}>{t('recovery.detachedTag')}</span>
+          ) : detail.task.origin?.entry === 'canvas' && detail.task.origin.sceneId !== undefined ? (
             <span className="task-recovery-meta-tag">{t('recovery.originScene', { sceneId: detail.task.origin.sceneId })}</span>
           ) : null}
         </div>
@@ -240,11 +246,17 @@ function RecoveryPanelContent({ tools, projectId, onUseImage, onLoadParameters, 
                   }
                   placement="bottom"
                 >
-                  <img
-                    src={medias[0].url}
-                    alt={t('recovery.resultAlt')}
-                    className="task-recovery-thumb-single"
-                  />
+                  {medias[0].kind === 'video' ? (
+                    <span className="task-recovery-thumb-single is-video">
+                      <VideoPoster variant="cover" posterKey={medias[0].video?.posterKey} videoKey={medias[0].objectKey} ownerId={recovery.actor?.owner} retentionExpiresAt={detail.task.resultExpiresAt ?? undefined} />
+                    </span>
+                  ) : (
+                    <img
+                      src={medias[0].url}
+                      alt={t('recovery.resultAlt')}
+                      className="task-recovery-thumb-single"
+                    />
+                  )}
                 </Popover>
               ) : null}
               {onUseImage && medias[0].kind === 'image' && medias[0].availability === 'available' ? (
@@ -337,7 +349,9 @@ function RecoveryPanelContent({ tools, projectId, onUseImage, onLoadParameters, 
                     tabIndex={0}
                     title={t('recovery.thumbTooltip', { index: result.ordinal + 1 })}
                   >
-                    <img src={result.url} alt={t('recovery.indexedResultAlt', { index: result.ordinal + 1 })} />
+                    {result.kind === 'video'
+                      ? <span className="task-recovery-video-thumb"><VideoPoster variant="cover" posterKey={result.video?.posterKey} videoKey={result.objectKey} ownerId={recovery.actor?.owner} retentionExpiresAt={detail.task.resultExpiresAt ?? undefined} /></span>
+                      : <img src={result.url} alt={t('recovery.indexedResultAlt', { index: result.ordinal + 1 })} />}
                     <span className="task-recovery-thumb-index">{result.ordinal + 1}</span>
                   </div>
                 </Popover>
@@ -391,6 +405,7 @@ function RecoveryPanelContent({ tools, projectId, onUseImage, onLoadParameters, 
       {detailError ? (
         <Alert type="warning" showIcon message={detailError} style={{ margin: 0 }} />
       ) : null}
+      {detached ? <Alert type="info" showIcon message={t('recovery.detachedNotice')} style={{ margin: 0 }} /> : null}
       {blockedReason ? (
         <Alert type="info" showIcon message={blockedReason} style={{ margin: 0 }} />
       ) : null}

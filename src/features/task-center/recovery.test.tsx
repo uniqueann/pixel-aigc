@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act,cleanup,fireEvent,render,screen,waitFor } from '@testing-library/react'
 import { QueryClient,QueryClientProvider } from '@tanstack/react-query'
+import { readFileSync } from 'node:fs'
 import { App } from 'antd'
 import { MemoryRouter,useNavigate } from 'react-router-dom'
 import { afterEach,beforeEach,describe,expect,it,vi } from 'vitest'
@@ -10,10 +11,11 @@ import { parseTaskRoute,taskDestination } from './route'
 import { recoveryActor,recoveryDetail,recoveryId,recoverySummary,recoveryOwner } from './recovery.fixture'
 import TaskRecoveryPanel from './TaskRecoveryPanel'
 
-const mocks=vi.hoisted(()=>({request:vi.fn(),read:vi.fn()}))
+const mocks=vi.hoisted(()=>({request:vi.fn(),read:vi.fn(),video:vi.fn()}))
 vi.mock('@/cloud/client',()=>({authEnabled:true,cloudEnabled:false,supabase:null,cloudRequest:mocks.request,
   CloudError:class extends Error{constructor(public status:number,message:string,public code:string){super(message)}}}))
 vi.mock('@/services/api/ownedImages',()=>({readOwnedImage:mocks.read}))
+vi.mock('@/services/api/ownedVideos',()=>({readOwnedVideoUrl:mocks.video}))
 vi.mock('@/features/image-workstation/imageMetadata',()=>({readResultImage:async(blob:Blob)=>({blob,width:64,height:64,mimeType:'image/png'})}))
 let client:QueryClient
 function account(owner=recoveryOwner,scope:'local'|'preview'|'production'='preview') {
@@ -21,7 +23,7 @@ function account(owner=recoveryOwner,scope:'local'|'preview'|'production'='previ
 }
 beforeEach(()=>{
   account();client=new QueryClient({defaultOptions:{queries:{retry:false,gcTime:0}}})
-  mocks.request.mockReset();mocks.read.mockReset();mocks.read.mockResolvedValue(new Blob(['fixture'],{type:'image/png'}))
+  mocks.request.mockReset();mocks.read.mockReset();mocks.video.mockReset();mocks.video.mockReturnValue(new Promise(()=>undefined));mocks.read.mockResolvedValue(new Blob(['fixture'],{type:'image/png'}))
   vi.stubGlobal('matchMedia',()=>({matches:false,addEventListener:vi.fn(),removeEventListener:vi.fn(),addListener:vi.fn(),removeListener:vi.fn()}))
 })
 afterEach(()=>{cleanup();client.clear();useUserStore.getState().setAccount(null);vi.unstubAllGlobals()})
@@ -91,5 +93,42 @@ describe('任务定位与只读工具绑定',()=>{
     fireEvent.click(await screen.findByText('恢复原参数'))
     await waitFor(()=>expect(load).toHaveBeenCalledOnce())
     expect(mocks.request.mock.calls.some(call=>call[1]==='POST')).toBe(false)
+  })
+  it('视频任务缩略图不把 mp4 当图片加载',async()=>{
+    const video={kind:'video' as const,ordinal:0,objectKey:`videos/${recoveryOwner}/${recoveryId}/0.mp4`,mimeType:'video/mp4',width:640,height:360,url:'https://example.invalid/0.mp4',
+      urlExpiresAt:new Date(Date.now()+900000).toISOString(),availability:'available' as const,video:{durationSeconds:5,hasAudio:false,posterKey:'poster.jpg',retentionExpiresAt:'2099-01-01T00:00:00Z'}}
+    mount(recoveryDetail({task:recoverySummary({tool:'smart-edit',capability:'image_edit'}),results:[video as never]}))
+    await screen.findByText('恢复原参数')
+    expect(document.querySelector('img[src$=".mp4"]')).toBeNull()
+    expect(document.querySelector('.task-recovery-single-media')).not.toBeNull()
+    cleanup();client.clear()
+    mount(recoveryDetail({task:recoverySummary({tool:'smart-edit',capability:'image_edit'}),results:[video as never,{...video,ordinal:1} as never]}))
+    await screen.findByText('恢复原参数')
+    expect(document.querySelector('img[src$=".mp4"]')).toBeNull()
+    await waitFor(()=>expect(document.querySelectorAll('.task-recovery-thumb-item').length).toBe(2))
+  })
+  it('无海报的视频任务（如 HappyWan）用视频 objectKey 取首帧封面，并裁进固定缩略图容器',async()=>{
+    const objectKey=`videos/${recoveryOwner}/${recoveryId}/0.mp4`
+    const video={kind:'video' as const,ordinal:0,objectKey,mimeType:'video/mp4',width:640,height:360,url:'https://example.invalid/0.mp4',
+      urlExpiresAt:new Date(Date.now()+900000).toISOString(),availability:'available' as const,video:{durationSeconds:5,hasAudio:false,retentionExpiresAt:'2099-01-01T00:00:00Z'}}
+    mount(recoveryDetail({task:recoverySummary({tool:'smart-edit',capability:'image_edit'}),results:[video as never]}))
+    await screen.findByText('恢复原参数')
+    await waitFor(()=>expect(mocks.video).toHaveBeenCalledWith(expect.objectContaining({objectKey}),expect.objectContaining({ownerId:recoveryOwner})))
+    expect(document.querySelector('.task-recovery-thumb-single.is-video')).not.toBeNull()
+    expect(document.querySelector('.preview-video-poster')).toBeNull()
+    expect(document.querySelector('img[src$=".mp4"]')).toBeNull()
+    cleanup();client.clear();mocks.video.mockClear()
+    mount(recoveryDetail({task:recoverySummary({tool:'smart-edit',capability:'image_edit'}),results:[video as never,{...video,ordinal:1,objectKey:`${objectKey}.1`} as never]}))
+    await waitFor(()=>expect(mocks.video).toHaveBeenCalledTimes(2))
+    expect(document.querySelectorAll('.task-recovery-video-thumb').length).toBe(2)
+  })
+  it('视频缩略图样式把海报、首帧与占位约束在 28px 容器内',()=>{
+    const css=readFileSync('src/styles/global.css','utf8')
+    for(const rule of ['.task-recovery-video-thumb','.task-recovery-thumb-single.is-video']){
+      expect(css).toContain(rule)
+    }
+    expect(css).toMatch(/\.task-recovery-video-thumb,\s*\.task-recovery-thumb-single\.is-video \{[^}]*width: 28px;[^}]*height: 28px;[^}]*overflow: hidden;/)
+    expect(css).toMatch(/\.video-poster-anchor,[^{]*\.video-poster-anchor \{[^}]*display: grid;/)
+    expect(css).toMatch(/\.cover-backdrop[^{]*\{[^}]*display: none;/)
   })
 })

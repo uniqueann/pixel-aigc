@@ -175,7 +175,9 @@
     "exitTooltip": "Exit recovery and return to editor",
     "exit": "Exit recovery",
     "sourceAssetName": "Original task input",
-    "referenceAssetName": "Original reference image"
+    "referenceAssetName": "Original reference image",
+    "detachedNotice": "The original canvas isn't available on this device. Opened in the current canvas in standalone recovery mode.",
+    "detachedTag": "Standalone recovery"
   },
   "workstation": {
     "activeLoadFailed": "Failed to load active tasks",

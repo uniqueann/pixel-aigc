@@ -73,6 +73,34 @@ async function openProject(id: string, source: 'local' | 'cloud', options?: Open
     useCloudStore.setState({ error: undefined, status: source === 'cloud' ? i18n.t('auth:cloudSync.cloudSaved') : i18n.t('auth:cloudSync.localRestored') })
   } finally { useCloudStore.setState({ busy: false }) }
 }
+export type OpenProjectTarget = 'local' | 'cloud' | 'missingLocal'
+
+/**
+ * 打开前预检：本机存档存在则用本机；缺失时回退到同 ID 云端项目（任务提交后才同步的画布）。
+ * 本机缺失且云端 404 或未启用时返回 missingLocal，由界面给出专门提示而不是误导性的保留存档确认。
+ */
+export async function resolveOpenProjectSource(id: string, source: 'local' | 'cloud', options?: OpenProjectOptions): Promise<OpenProjectTarget> {
+  if (source === 'cloud') return 'cloud'
+  const ownerId = options?.expectedUserId ?? persistenceScope()
+  const check = () => {
+    options?.signal?.throwIfAborted()
+    if (persistenceScope() !== ownerId || (authEnabled && useUserStore.getState().userId !== ownerId)) throw new Error(i18n.t('auth:cloudSync.accountSwitchedOpen'))
+  }
+  check()
+  const raw = await readSavedProjectSnapshot(id, ownerId)
+  check()
+  if (raw) return 'local'
+  if (!cloudEnabled) return 'missingLocal'
+  try {
+    const remote = await cloudRequest<CloudProject>(`/projects/${encodeURIComponent(id)}`, 'GET', undefined, { signal: options?.signal, expectedUserId: authEnabled ? ownerId : undefined })
+    check()
+    return remote.id === id ? 'cloud' : 'missingLocal'
+  } catch (error) {
+    check()
+    if (error instanceof CloudError && error.status === 404) return 'missingLocal'
+    throw error
+  }
+}
 export const openCloudProject = (id: string, options?: OpenProjectOptions) => openProject(id, 'cloud', options)
 export const openLocalProject = (id: string, options?: OpenProjectOptions) => openProject(id, 'local', options)
 async function createRemote(snapshot: ProjectSnapshot) {
