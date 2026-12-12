@@ -8,7 +8,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vites
 import { defaultImageModel, IMAGE_MODEL_PROFILES, publicImageModel } from '@shared/image-models'
 import { VIDEO_PROMPT_MAX } from '@shared/prompt-limits'
 import { VARIATION_USER_PROMPT_MAX } from '@shared/variation'
-import { MINIMAX_H3_VIDEO_MODEL, SEEDANCE_VIDEO_MODEL } from '@shared/video-models'
+import { HAPPY_WAN_REPLICATION_PROFILE, MINIMAX_H3_VIDEO_MODEL, SEEDANCE_VIDEO_MODEL, VIDEO_REPLICATION_PROFILE } from '@shared/video-models'
 import { adaptGenerationTask } from '@/editor/adapters/taskAdapter'
 import { parseSnapshot } from '@/editor/persistence/snapshot'
 import { usePersistenceStore } from '@/editor/persistence/persistenceStore'
@@ -425,12 +425,7 @@ describe('FreeCanvas & Editor en-US i18n', () => {
         status={{
           task: undefined,
           submitting: false,
-          autoRetrying: false,
-          pendingSubmission: undefined,
-          resumeSubmission: vi.fn(),
-          abandonSubmission: vi.fn(),
           active: false,
-          formLocked: false,
           submissionError: 'Video pricing updated. Refresh configuration and confirm again.',
           preparationPhase: undefined,
           historyError: undefined,
@@ -439,20 +434,17 @@ describe('FreeCanvas & Editor en-US i18n', () => {
           protocolError: undefined,
           pollError: null,
           polling: false,
-          generate: vi.fn(),
-          generateDerived: vi.fn(),
-          retry: vi.fn(),
           modifyParameters: vi.fn(),
-          dismissTask: vi.fn(),
           refetch: vi.fn(),
-          observeRecoveredTask: vi.fn(),
         }}
-        available
+        models={[VIDEO_REPLICATION_PROFILE, HAPPY_WAN_REPLICATION_PROFILE]}
+        modelProfileId={HAPPY_WAN_REPLICATION_PROFILE.id}
         cloud={false}
         locked={false}
         busy={false}
         preview="https://example.com/ref.mp4"
         referenceExpired={false}
+        referenceFrameRateUnsupported={false}
         product={sampleImage}
         referenceChoices={[sampleVideo]}
         productChoices={[sampleImage]}
@@ -470,7 +462,11 @@ describe('FreeCanvas & Editor en-US i18n', () => {
       const { container, unmount } = render(<App>{element}</App>)
       assertNoCjkInDom(container)
       // 比例 key 不能带冒号：否则会被 i18next 当成命名空间分隔符，渲染成 "16" 之类的残缺文本。
-      if (element.key === 'rep') expect(container.textContent).toContain('Portrait 9:16')
+      if (element.key === 'rep') {
+        expect(container.textContent).toContain('Portrait 9:16')
+        expect(container.textContent).toContain('HappyWan requires a reference video at 24–60 fps.')
+        expect(screen.getByRole('combobox', { name: 'Video replication model' })).toBeTruthy()
+      }
       unmount()
     }
   })

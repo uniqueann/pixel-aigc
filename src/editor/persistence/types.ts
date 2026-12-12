@@ -45,6 +45,7 @@ export interface VideoReplicationDraft {
   prompt: string
   ratio: VideoReplicationRatio
   durationSeconds: number
+  modelProfileId?: string
   reference?: VideoReference & { name: string; assetId?: string }
   productAssetId?: string
 }

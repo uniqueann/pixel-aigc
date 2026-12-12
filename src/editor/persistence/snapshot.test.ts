@@ -3,7 +3,10 @@ import { useEditorStore } from '@/editor/store'
 import { DEMO_IMAGE_ASSET } from '@/editor/services/demoImageAsset'
 import { ensureFreeCanvasContent } from '@/features/free-canvas/initialize'
 import { calculateInitialImageNode } from '@/features/free-canvas/geometry'
+import { buildVideoReplicationRequest } from '@/features/free-canvas/generation/requestBuilder'
 import { Capability } from '@/types'
+import { HAPPY_WAN_REPLICATION_PROFILE } from '@shared/video-models'
+import { VIDEO_REPLICATION_MODEL_ID } from '@shared/video-replication'
 import { defaultDrafts, type ProjectSnapshot } from './types'
 import { parseSnapshot, persistableSnapshot, restoreHistoryCommands, serializeSnapshot } from './snapshot'
 import { restoreTaskDrafts } from './restoreDrafts'
@@ -21,6 +24,53 @@ beforeEach(() => {
 })
 
 describe('项目快照校验与迁移', () => {
+  it('往返保留复刻草稿中的模型与帧率，任务恢复优先使用原请求模型', () => {
+    const modelId = HAPPY_WAN_REPLICATION_PROFILE.id
+    snapshot.drafts.videoReplication = {
+      ownerId: 'actor', prompt: '商品展示', ratio: '9:16', durationSeconds: 7, modelProfileId: modelId,
+      reference: { key: 'reference', name: '参考片', width: 720, height: 1280, durationSeconds: 7, frameRate: 30,
+        retentionExpiresAt: '2030-01-01T00:00:00.000Z' },
+    }
+    const restored = parseSnapshot(serializeSnapshot(snapshot))
+    expect(restored.drafts.videoReplication).toEqual(snapshot.drafts.videoReplication)
+    restored.drafts.videoReplication!.modelProfileId = VIDEO_REPLICATION_MODEL_ID
+    restored.recoveries.request = {
+      projectId: snapshot.project.id, sceneId: snapshot.project.document.activeSceneId,
+      request: { capability: Capability.TextToVideo, requestId: 'request', modelProfileId: modelId, priceVersion: 'happy-wan-replication-quote',
+        params: { mode: 'video_replication', prompt: '', ratio: '9:16', durationSeconds: 7, size: { width: 720, height: 1280 },
+          sourceImageKey: 'product', referenceVideoKey: 'reference', count: 1, resolution: '720p', generateAudio: false } },
+      context: { inputAssetIds: [], autoRetryRemaining: 0, automaticRetry: false }, placements: [], replacedPlaceholderIds: [], applied: false,
+    }
+    expect(restoreTaskDrafts(parseSnapshot(serializeSnapshot(restored))).videoReplication?.modelProfileId).toBe(modelId)
+    delete restored.recoveries.request.request.modelProfileId
+    expect(restoreTaskDrafts(parseSnapshot(serializeSnapshot(restored))).videoReplication?.modelProfileId).toBe(VIDEO_REPLICATION_MODEL_ID)
+    delete restored.drafts.videoReplication!.modelProfileId
+    delete restored.drafts.videoReplication!.reference!.frameRate
+    expect(parseSnapshot(serializeSnapshot(restored)).drafts.videoReplication).toEqual(restored.drafts.videoReplication)
+  })
+
+  it.each(['failed', 'cancelled', 'succeeded'] as const)('终态复刻任务 %s 不覆盖用户之后选择的模型', status => {
+    const scene = snapshot.project.document.scenes[0]
+    const request = buildVideoReplicationRequest('reference', '原任务', '9:16', 5, {
+      modelProfileId: VIDEO_REPLICATION_MODEL_ID, priceVersion: 'seedance-replication-quote',
+    })
+    const generationId = 'generation:old-task'
+    const timestamp = '2026-12-12T03:00:00.000Z'
+    snapshot.project.generations[generationId] = { id: generationId, backendTaskId: 'old-task', status,
+      capability: Capability.TextToVideo, modelProfileId: request.modelProfileId, input: request.params,
+      inputAssetIds: [], outputAssetIds: [], createdAt: timestamp, updatedAt: timestamp }
+    scene.nodes.push({ id: 'old-placeholder', type: 'generation', generationId, x: 0, y: 0, width: 100, height: 100,
+      rotation: 0, opacity: 1, zIndex: 1, visible: true, locked: false })
+    const modelProfileId = HAPPY_WAN_REPLICATION_PROFILE.id
+    snapshot.drafts.videoReplication = { ownerId: 'actor', prompt: '新草稿', ratio: '1:1', durationSeconds: 7, modelProfileId }
+    expect(restoreTaskDrafts(snapshot).videoReplication?.modelProfileId).toBe(modelProfileId)
+
+    snapshot.recoveries[request.requestId] = { projectId: snapshot.project.id, sceneId: scene.id, request,
+      backendTaskId: 'old-task', context: { inputAssetIds: [], autoRetryRemaining: 0, automaticRetry: false },
+      placements: [], replacedPlaceholderIds: [], applied: false }
+    expect(restoreTaskDrafts(snapshot).videoReplication?.modelProfileId).toBe(modelProfileId)
+  })
+
   it('H3 档位独立保存在视频草稿中，导入导出不影响图片分辨率', () => {
     snapshot.drafts['text-to-video'] = { ...snapshot.drafts['text-to-video'], modelProfileId: 'minimax-h3', videoResolution: '2k', durationSeconds: 10, generateAudio: true }
     snapshot.drafts['text-to-image'].resolution = '4k'

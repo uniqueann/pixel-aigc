@@ -22,6 +22,14 @@ describe('HappyWan 成片档位与比例校验', () => {
     expect(validHappyWanVideoShape({ width: 720, height: 1280, durationSeconds: 5 }, params, undefined)).toBe(false)
     expect(validHappyWanVideoShape({ width: 720, height: 1280, durationSeconds: 5 }, params, { width: 0, height: 1000 })).toBe(false)
   })
+  it('复刻按请求比例接受 720p 的三种画幅并拒绝错档', () => {
+    const params = { mode: 'video_replication', resolution: '720p', durationSeconds: 15 }
+    expect(validHappyWanVideoShape({ width: 1280, height: 720, durationSeconds: 15.042 }, { ...params, ratio: '16:9' }, undefined)).toBe(true)
+    expect(validHappyWanVideoShape({ width: 720, height: 1280, durationSeconds: 15 }, { ...params, ratio: '9:16' }, undefined)).toBe(true)
+    expect(validHappyWanVideoShape({ width: 720, height: 720, durationSeconds: 15 }, { ...params, ratio: '1:1' }, undefined)).toBe(true)
+    expect(validHappyWanVideoShape({ width: 1920, height: 1080, durationSeconds: 15 }, { ...params, ratio: '16:9' }, undefined)).toBe(false)
+    expect(validHappyWanVideoShape({ width: 1280, height: 720, durationSeconds: 15 }, { ...params, ratio: '9:16' }, undefined)).toBe(false)
+  })
   it('拒绝错档、改比例、时长超差与未知档位', () => {
     const text = { mode: 'text_to_video', ratio: '16:9', resolution: '720p', durationSeconds: 5 }
     expect(validHappyWanVideoShape({ width: 854, height: 480, durationSeconds: 5 }, text, undefined)).toBe(false)

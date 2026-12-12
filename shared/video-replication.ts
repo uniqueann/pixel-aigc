@@ -22,7 +22,12 @@ export interface VideoReference {
   width: number
   height: number
   durationSeconds: number
+  frameRate?: number
   retentionExpiresAt: string
+}
+
+export function isHappyWanReferenceFrameRateSupported(frameRate: number | undefined) {
+  return typeof frameRate === 'number' && frameRate >= 24 && frameRate <= 60
 }
 
 export interface VideoReplicationTaskParams {

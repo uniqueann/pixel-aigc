@@ -9,6 +9,11 @@ const responseUrl = `https://queue.fal.run/alibaba/happy-wan/requests/${requestI
 const accepted = { request_id: requestId, status_url: statusUrl, response_url: responseUrl, cancel_url: `${responseUrl}/cancel` }
 const input: VideoSubmitInput = { model: 'alibaba/happy-wan', prompt: '雨夜城市', durationSeconds: 5,
   resolution: '720p', ratio: '16:9', generateAudio: true, idempotencyKey: 'request-key' }
+const replicaEndpoint = 'alibaba/happy-wan/reference-to-video'
+const referenceMedia = { videoUrl: 'https://r2.test/reference.mp4?signature=test',
+  productImageUrl: 'https://r2.test/product.png?signature=test', productImageMime: 'image/png' }
+const replicaInput: VideoSubmitInput = { ...input, model: replicaEndpoint, prompt: '用 Image 1 的商品重拍 Video 1',
+  durationSeconds: 7, ratio: '9:16', generateAudio: false, referenceMedia }
 function context() {
   return { fetch: vi.fn(), now: Date.now, sleep: async () => {}, log: vi.fn() } satisfies ProviderContext
 }
@@ -44,6 +49,42 @@ describe('fal HappyWan 队列适配器', () => {
       resolution: '720p', duration: 5, audio: false, enable_safety_checker: true })
     expect(body).not.toHaveProperty('image')
     expect(body).not.toHaveProperty('generate_audio')
+  })
+  it('复刻同传两种参考素材，记录独立模型与端点，沿用 fal 队列结果地址', async () => {
+    const ctx = context()
+    ctx.fetch.mockResolvedValueOnce(Response.json(accepted))
+      .mockResolvedValueOnce(Response.json({ status: 'COMPLETED' }))
+      .mockResolvedValueOnce(Response.json({ video: { url: 'https://fal.media/result.mp4' } }))
+    const result = await falVideoProvider.submit(replicaInput, ctx)
+    expect(result.operation).toMatchObject({ modelId: replicaEndpoint, endpointId: replicaEndpoint, statusUrl, responseUrl })
+    expect(ctx.fetch).toHaveBeenCalledTimes(1)
+    const [url, init] = ctx.fetch.mock.calls[0] as unknown as [string, RequestInit]
+    expect(url).toBe(`https://queue.fal.run/${replicaEndpoint}`)
+    expect(JSON.parse(init.body as string)).toEqual({ prompt: replicaInput.prompt, resolution: '720p', aspect_ratio: '9:16',
+      duration: 7, audio: false, enable_safety_checker: true, reference_image_urls: [referenceMedia.productImageUrl],
+      reference_video_urls: [referenceMedia.videoUrl] })
+    await expect(falVideoProvider.getStatus(result.providerTaskId, ctx, result.operation)).resolves.toMatchObject({
+      model: replicaEndpoint, state: 'succeeded', videoUrl: 'https://fal.media/result.mp4',
+    })
+    expect(ctx.fetch.mock.calls.slice(1).map(([url]) => url)).toEqual([statusUrl, responseUrl])
+  })
+  it('复刻缺素材或规格超界时拒绝提交', async () => {
+    const ctx = context()
+    const invalid: VideoSubmitInput[] = [
+      { ...replicaInput, referenceMedia: undefined },
+      { ...replicaInput, sourceImageUrl: referenceMedia.productImageUrl },
+      { ...replicaInput, referenceMedia: { ...referenceMedia, videoUrl: 'http://r2.test/a.mp4' } },
+      { ...replicaInput, referenceMedia: { ...referenceMedia, productImageUrl: 'https://user:pass@r2.test/a.png' } },
+      { ...replicaInput, generateAudio: true },
+      { ...replicaInput, resolution: '1080p' },
+      { ...replicaInput, ratio: 'adaptive' },
+      { ...replicaInput, ratio: '4:3' },
+      { ...replicaInput, durationSeconds: 3 },
+      { ...replicaInput, durationSeconds: 4.5 },
+      { ...replicaInput, durationSeconds: 16 },
+    ]
+    for (const input of invalid) await expect(falVideoProvider.submit(input, ctx)).rejects.toMatchObject({ code: 'VIDEO_PARAMS_INVALID' })
+    expect(ctx.fetch).not.toHaveBeenCalled()
   })
   it('拒绝不支持的模型、档位、时长、模式与首帧地址，且不发起请求', async () => {
     const ctx = context()
@@ -127,6 +168,14 @@ describe('fal HappyWan 队列适配器', () => {
     ctx.fetch.mockResolvedValueOnce(Response.json({ status: 'IN_PROGRESS' }))
     await expect(falVideoProvider.getStatus(requestId, ctx)).resolves.toMatchObject({ state: 'processing' })
     expect((ctx.fetch.mock.calls[0] as unknown as [string])[0]).toBe(statusUrl)
+  })
+  it('复刻追踪地址缺失时按已保存的复刻模型重建地址', async () => {
+    const ctx = context()
+    ctx.fetch.mockResolvedValueOnce(Response.json({ status: 'IN_PROGRESS' }))
+    await expect(falVideoProvider.getStatus(requestId, ctx, { modelId: replicaEndpoint })).resolves.toEqual({
+      model: replicaEndpoint, state: 'processing',
+    })
+    expect(ctx.fetch.mock.calls[0][0]).toBe(`https://queue.fal.run/${replicaEndpoint}/requests/${requestId}/status`)
   })
   it('状态响应自带错误时直接终止并映射内容审核', async () => {
     const ctx = context()

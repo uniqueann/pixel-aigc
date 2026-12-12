@@ -238,7 +238,7 @@ const PRICING_COPY: Record<MarketingLocale, PricingLocaleCopy> = {
         tenSec: '10 秒成片',
         audio: '音频支持',
       },
-      repHeading: '视频复刻 3×3 时长档位计费矩阵',
+      repHeading: 'Seedance 2.0 Fast 视频复刻计费矩阵',
       repLead: '使用 Seedance 2.0 Fast 双素材参考（参考视频 + 可选商品首帧图），输出 720p 无声 MP4。费用由「参考片时长档位 × 成片时长档位」决定，提交前实时展示当期矩阵精确报价。',
       repSpecs: [
         `参考视频：2–15 秒 MP4，≤ ${MARKETING_CATALOG.videoReplication.maxBytesMb} MB（保留 ${MARKETING_CATALOG.videoReplication.refRetentionDays} 天）`,
@@ -247,7 +247,7 @@ const PRICING_COPY: Record<MarketingLocale, PricingLocaleCopy> = {
       ],
       repCorner: '参考时长 \\ 成片时长',
       repPendingText: '按当期矩阵报价',
-      repFoot: '提示：客户端加载后若当前环境已开启视频复刻并公开报价矩阵，上表将自动刷新为各档位确切积分数；若未公开则以提交前弹窗确认为准。',
+      repFoot: '上表显示 Seedance 2.0 Fast 复刻的时长档位。实际报价以画布中所选模型提交前显示的积分为准。',
     },
     suiteEmailSection: {
       title: '电商套图与外贸邮件助手计费',
@@ -410,7 +410,7 @@ const PRICING_COPY: Record<MarketingLocale, PricingLocaleCopy> = {
         tenSec: '10s Clip',
         audio: 'Audio',
       },
-      repHeading: 'Video Replication 3×3 Duration-Tier Matrix',
+      repHeading: 'Seedance 2.0 Fast Video Replication Pricing',
       repLead: 'Powered by Seedance 2.0 Fast (reference clip + optional product frame → 720p silent MP4). Billed by reference tier × output tier with exact upfront quotes before submission.',
       repSpecs: [
         `Reference MP4: 2–15s, ≤ ${MARKETING_CATALOG.videoReplication.maxBytesMb} MB (retained ${MARKETING_CATALOG.videoReplication.refRetentionDays} days)`,
@@ -419,7 +419,7 @@ const PRICING_COPY: Record<MarketingLocale, PricingLocaleCopy> = {
       ],
       repCorner: 'Reference \\ Output',
       repPendingText: 'Quoted live by tier',
-      repFoot: 'Note: When live Video Replication pricing is configured on the connected backend, this 3×3 table hydrates with exact per-tier credits automatically.',
+      repFoot: 'This table shows duration tiers for Seedance 2.0 Fast. Review the quote for your selected model in Free Canvas before submitting.',
     },
     suiteEmailSection: {
       title: 'E-Commerce Suite & Email Assistant Billing',

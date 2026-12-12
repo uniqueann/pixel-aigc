@@ -1,5 +1,6 @@
 import { Capability } from '@/types'
 import type { VideoResolution } from '@shared/video-models'
+import { VIDEO_REPLICATION_MODEL_ID } from '@shared/video-replication'
 import type { ImageNode } from '@/editor/types'
 import { IMAGE_SIZE_PRESETS } from '@/features/free-canvas/generation/config'
 import type { ProjectSnapshot } from './types'
@@ -13,7 +14,14 @@ export function restoreTaskDrafts(snapshot: ProjectSnapshot) {
   const request = record?.request ?? (job ? { capability: job.capability, params: job.input } : undefined)
   if (!request || !request.params || typeof request.params !== 'object') return drafts
   const params = request.params as { prompt?: string; size?: { width: number; height: number }; count?: number; durationSeconds?: number; sourceImageUrl?: string; sourceImageKey?: string; mode?: string; generateAudio?: boolean; enableThinking?: boolean; resolution?: '1k' | '2k' | '4k' | VideoResolution }
-  if (params.mode === 'video_replication') return { ...drafts, derived: undefined }
+  if (params.mode === 'video_replication') {
+    const recordedJob = record?.backendTaskId ? project.generations[`generation:${record.backendTaskId}`] : undefined
+    const status = record ? recordedJob?.status : job?.status
+    const stillActive = status ? status === 'pending' || status === 'queued' || status === 'processing' : !!record
+    if (!stillActive || !drafts.videoReplication) return { ...drafts, derived: undefined }
+    const modelProfileId = (record ? record.request.modelProfileId : job?.modelProfileId) ?? VIDEO_REPLICATION_MODEL_ID
+    return { ...drafts, derived: undefined, videoReplication: { ...drafts.videoReplication, modelProfileId } }
+  }
   const sourceId = record?.context.inputAssetIds[0] ?? job?.inputAssetIds[0]
   const source = sourceId ? project.assets[sourceId] : undefined
   if (source?.type === 'image' && (request.capability === Capability.Variation || params.mode === 'image_to_video' || params.sourceImageKey || params.sourceImageUrl)) {

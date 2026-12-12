@@ -1,4 +1,4 @@
-import { VIDEO_REPLICATION_MODEL_ID, VIDEO_REPLICATION_SIZES, type VideoReplicationRatio, type VideoReplicationTaskParams } from '@shared/video-replication'
+import { VIDEO_REPLICATION_SIZES, type VideoReplicationRatio, type VideoReplicationTaskParams } from '@shared/video-replication'
 import type { TaskOrigin } from '@shared/task-center'
 import {
   Capability,
@@ -137,9 +137,15 @@ export function buildImageToVideoRequest(
   }
 }
 
-export function buildVideoReplicationRequest(referenceVideoKey: string, prompt: string, ratio: VideoReplicationRatio, durationSeconds: number, priceVersion: string): CanvasGenerationRequest {
+export function buildVideoReplicationRequest(
+  referenceVideoKey: string,
+  prompt: string,
+  ratio: VideoReplicationRatio,
+  durationSeconds: number,
+  quote: { modelProfileId: string; priceVersion: string },
+): CanvasGenerationRequest {
   return {
-    capability: Capability.TextToVideo, requestId: crypto.randomUUID(), priceVersion, modelProfileId: VIDEO_REPLICATION_MODEL_ID,
+    capability: Capability.TextToVideo, requestId: crypto.randomUUID(), ...quote,
     params: { mode: 'video_replication', referenceVideoKey, prompt: prompt.trim(), ratio, durationSeconds,
       size: VIDEO_REPLICATION_SIZES[ratio], count: 1, resolution: '720p', generateAudio: false },
   }

@@ -65,8 +65,17 @@ export const VIDEO_REPLICATION_PROFILE: VideoModelProfile = {
   pricing: { version: 'video-replication' },
 }
 
+export const HAPPY_WAN_REPLICATION_PROFILE: VideoModelProfile = {
+  id: 'happy-wan-video-replication', label: HAPPY_WAN_VIDEO_MODEL.label, provider: 'fal', vendor: 'alibaba',
+  model: 'alibaba/happy-wan/reference-to-video', resolution: '720p', durations: [], modes: ['video_replication'],
+  ratios: VIDEO_REPLICATION_RATIOS, supportsAudio: false,
+  pricing: { version: 'happy-wan-video-replication' },
+}
+
+export const VIDEO_REPLICATION_MODELS = [VIDEO_REPLICATION_PROFILE, HAPPY_WAN_REPLICATION_PROFILE] as const
+
 export function videoModel(id: string | undefined) {
-  return id === VIDEO_REPLICATION_PROFILE.id ? VIDEO_REPLICATION_PROFILE : VIDEO_MODELS.find(model => model.id === id)
+  return VIDEO_REPLICATION_MODELS.find(model => model.id === id) ?? VIDEO_MODELS.find(model => model.id === id)
 }
 export function videoModelModes(model: VideoModelProfile) { return model.modes ?? ['text_to_video', 'image_to_video'] as const }
 export function videoModelAvailableForMode(model: VideoModelProfile | undefined, mode: VideoMode) {

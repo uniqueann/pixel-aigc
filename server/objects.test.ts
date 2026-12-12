@@ -13,7 +13,7 @@ vi.mock('./db', () => ({
   runtimeScope: () => 'local',
 }))
 
-import { loadOwnedObject, objectContentDisposition, signOwnedObjectRead } from './objects.js'
+import { loadOwnedObject, objectContentDisposition, readOwnedVideoMetadata, signOwnedObjectRead } from './objects.js'
 
 const user = { id: 'user-1', email: 'user@example.com' } as Awaited<ReturnType<typeof import('./auth.js').authenticate>>
 
@@ -82,5 +82,13 @@ describe('同域读取私有对象', () => {
     sqlRows.value = []
     await expect(signOwnedObjectRead(user, key)).rejects.toMatchObject({ code: 'VIDEO_EXPIRED' })
     expect(signRead).toHaveBeenCalledTimes(1)
+  })
+
+  it('用于复刻的成片元数据包含已保存的帧率', async () => {
+    sqlRows.value = [{ expires_at: new Date(Date.now() + 86400_000), result_width: 720, result_height: 1280,
+      result_metadata: { durationSeconds: 5, videoCodec: 'avc1.64001E', frameRate: 24 } }]
+    await expect(readOwnedVideoMetadata(user, `generated/${user.id}/video/job-1/0.mp4`)).resolves.toMatchObject({
+      width: 720, height: 1280, durationSeconds: 5, videoCodec: 'avc1.64001E', frameRate: 24,
+    })
   })
 })

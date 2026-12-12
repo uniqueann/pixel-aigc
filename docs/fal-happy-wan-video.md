@@ -11,7 +11,7 @@
 
 价格版本为 `happy-wan-video-v1`。目录估价不等于已核实账单或最终利润；开启生产开关前必须完成受控真实验收并核对 fal 控制台实际计费账单。若上线前需要调整积分档位，仅修改目录报价及对应价格版本测试即可。
 
-本期不包括 HappyWan Prime 加速版、尾帧控制、多参考图、视频复刻（`reference-to-video`）与任意时长。零数据库迁移：完整复用 `aigc.image_jobs`、`aigc.image_job_items`、`provider_params.operation`、预扣／结算／退款账本以及分钟维护调度 `maintainVideoJobs()`，不新增表、新状态或 webhook。
+视频任务复用 `aigc.image_jobs`、`aigc.image_job_items`、`provider_params.operation`、预扣／结算／退款账本及分钟维护调度 `maintainVideoJobs()`。
 
 ## 服务端配置与上线顺序
 
@@ -20,15 +20,24 @@
 | `VIDEO_GENERATION_ENABLED` | 视频生成总开关，默认关闭 |
 | `FAL_VIDEO_ENABLED` | fal 通道开关，默认关闭 |
 | `FAL_IMAGE_TO_VIDEO_ENABLED` | fal 图生独立开关，默认关闭；必须同时满足视频总开关和 fal 通道开关 |
+| `VIDEO_REPLICATION_ENABLED` | 视频复刻总开关，默认关闭 |
+| `FAL_VIDEO_REPLICATION_ENABLED` | HappyWan 复刻开关，默认关闭 |
+| `FAL_VIDEO_REPLICATION_PRICING` | HappyWan 复刻报价，JSON 格式的版本和 3×3 积分矩阵 |
 | `FAL_KEY` | fal API Key，请求头格式为 `Authorization: Key <FAL_KEY>` |
 | `FAL_QUEUE_BASE_URL` | 可选，默认 `https://queue.fal.run`；仅接受无凭证、无查询串的 HTTPS 地址 |
 | `VIDEO_CRON_SECRET` | 复用现有分钟维护接口鉴权 |
 
-fal 通道还要求现有数据库与 R2 配置就绪（`AIGC_DATABASE_URL`、`R2_ACCOUNT_ID`、`R2_ACCESS_KEY_ID`、`R2_SECRET_ACCESS_KEY`、`R2_BUCKET`），不依赖 `AI_GATEWAY_API_KEY`、`ARK_API_KEY` 或 `SEEDANCE_CALLBACK_SECRET`。只打开 `FAL_VIDEO_ENABLED` 时仅开放文生视频；另开 `FAL_IMAGE_TO_VIDEO_ENABLED` 后才开放图生。关闭开关不影响存量任务继续查询与转存。
+fal 通道还要求现有数据库与 R2 配置就绪（`AIGC_DATABASE_URL`、`R2_ACCOUNT_ID`、`R2_ACCESS_KEY_ID`、`R2_SECRET_ACCESS_KEY`、`R2_BUCKET`）。文生需启用视频生成总开关与 fal 通道开关。图生还需启用 fal 图生开关。HappyWan 复刻需同时启用视频生成总开关、fal 通道开关、复刻总开关与 HappyWan 复刻开关，并配置独立报价。关闭生成开关后，存量任务继续查询与转存。
 
 上线顺序：先部署关闭开关的代码，再在受控环境验证参数、存储、恢复与费用；通过验收后才具备生产开放条件。本轮没有数据库结构迁移、新业务表或新任务状态，也不需要新增一套维护调度。
 
 预览验收沿用现有 [视频维护配置](seedance-video-integration.md)，将调度指向预览部署的 `POST /api/internal/video-jobs-maintenance`，使用与该部署一致的独立 `VIDEO_CRON_SECRET` 和 `AIGC_RUNTIME_SCOPE=preview`。在首笔付费生成前核对调度和部署的运行日志。HTTP `202` 表示维护请求已受理，后台推进完成以任务状态和账本记录为准。生产开闸前核对视频维护按分钟触发，给队列结果留出重试时间。
+
+## 视频复刻
+
+- 复刻模型 ID 为 `happy-wan-video-replication`。服务端向 `alibaba/happy-wan/reference-to-video` 提交一张商品参考图和一段参考视频，指定 `audio: false`、`resolution: "720p"` 和用户选择的画幅及时长。生成前校验参考片为 2–15 秒、50 MB 以内的 H.264 MP4，且帧率为 24–60 fps。[fal 复刻 API](https://fal.ai/models/alibaba/happy-wan/reference-to-video/api)
+- Preview 报价可配置为 `{"version":"happy-wan-replication-preview-v1","credits":[[120,180,240],[180,240,300],[240,300,360]]}`。行是参考片时长档位，列是成片时长档位。每轴档位为 ≤5 秒、≤10 秒和 ≤15 秒。核对 fal 实际账单后设置生产报价。[fal 复刻定价](https://fal.ai/models/alibaba/happy-wan/reference-to-video)
+- 按[复刻验收标准](freecanvas-video-replication-plan.md#验收与开放)使用同一批 12 组素材分别运行 Seedance 和 HappyWan。覆盖 4 秒和 15 秒成片、三种画幅及无音轨输出。记录 fal 请求 ID、实际费用及积分流水，确认至少 9 组通过商品外观与镜头节奏检查，再开放 HappyWan 生产选项。
 
 ## 接口合同
 

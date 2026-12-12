@@ -68,6 +68,7 @@ export function adaptGenerationTask<TParams>(
       parentGenerationId: options.parentGenerationId,
       retryOfGenerationId: options.retryOfGenerationId,
       backendTaskId: task.id,
+      ...(task.modelProfileId ? { modelProfileId: task.modelProfileId } : {}),
       error: task.errorMessage,
       createdAt: task.createdAt,
       updatedAt: task.updatedAt,

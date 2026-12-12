@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { VIDEO_REFERENCE_RETENTION_MS } from '../../shared/video-replication.js'
+import { VIDEO_REFERENCE_MAX_BYTES, VIDEO_REFERENCE_RETENTION_MS } from '../../shared/video-replication.js'
+import { readOwnedVideoMetadata } from '../objects.js'
 import { handleVideoReferenceRoute, resolveVideoReference } from './reference-video.js'
 
 const storage = vi.hoisted(() => ({
@@ -36,9 +37,9 @@ describe('视频复刻参考素材', () => {
     const base = `temporary/video-replication/local/${user.id}/`
     expect(storage.signUpload).toHaveBeenCalledWith(`${base}pending/${upload.uploadId}`, 'video/mp4', sample.length)
     const reference = await handleVideoReferenceRoute(user, 'POST', ['video-references', 'complete'], { uploadId: upload.uploadId, size: sample.length })
-    expect(reference).toMatchObject({ width: 640, height: 360, durationSeconds: 5, url: 'https://r2.test/get' })
+    expect(reference).toMatchObject({ width: 640, height: 360, durationSeconds: 5, frameRate: 24, url: 'https://r2.test/get' })
     expect(storage.putObject).toHaveBeenCalledWith(expect.stringMatching(new RegExp(`^${base}ready/${upload.uploadId}-[0-9a-f]{64}\\.mp4$`)),
-      sample, 'video/mp4', expect.any(AbortSignal), { width: '640', height: '360', duration: '5' })
+      sample, 'video/mp4', expect.any(AbortSignal), { width: '640', height: '360', duration: '5', framerate: '24' })
   })
 
   it('拒绝过期、跨账号、跨环境和伪造视频，未校验素材不获读取地址', async () => {
@@ -62,5 +63,40 @@ describe('视频复刻参考素材', () => {
     expect(ttl).toBeGreaterThan(0)
     expect(ttl).toBeLessThanOrEqual(45)
     expect(storage.getObjectLimited).not.toHaveBeenCalled()
+  })
+
+  it.each([24, 60])('HappyWan 接受 %s fps 的边界并使用已验证的帧率', async frameRate => {
+    const key = validKey(Date.now())
+    storage.headObject.mockResolvedValue({ bytes: sample.length, contentType: 'video/mp4',
+      metadata: { width: '640', height: '360', duration: '5', framerate: String(frameRate) } })
+    await expect(resolveVideoReference(user, key, 7200, { requireHappyWanFrameRate: true })).resolves.toMatchObject({ frameRate })
+    expect(storage.getObjectLimited).not.toHaveBeenCalled()
+  })
+
+  it.each([23.976, 60.01])('仅 HappyWan 拒绝 %s fps 的参考视频', async frameRate => {
+    const key = validKey(Date.now())
+    storage.headObject.mockResolvedValue({ bytes: sample.length, contentType: 'video/mp4',
+      metadata: { width: '640', height: '360', duration: '5', framerate: String(frameRate) } })
+    await expect(resolveVideoReference(user, key, 7200, { requireHappyWanFrameRate: true })).rejects.toMatchObject({
+      status: 400, code: 'VIDEO_REFERENCE_FRAME_RATE_UNSUPPORTED',
+    })
+    expect(storage.signRead).not.toHaveBeenCalled()
+    await expect(resolveVideoReference(user, key)).resolves.toMatchObject({ frameRate })
+    expect(storage.getObjectLimited).not.toHaveBeenCalled()
+  })
+
+  it('HappyWan 按需补测没有帧率记录的已上传和已生成素材', async () => {
+    const uploadedKey = validKey(Date.now())
+    const generatedKey = `generated/${user.id}/video/${uuid}/0.mp4`
+    storage.headObject.mockResolvedValue({ bytes: sample.length, contentType: 'video/mp4', metadata: { width: '640', height: '360', duration: '5' } })
+    storage.getObjectLimited.mockResolvedValue({ bytes: sample })
+    vi.mocked(readOwnedVideoMetadata).mockResolvedValue({ width: 640, height: 360, durationSeconds: 5, videoCodec: 'avc1.64001E',
+      frameRate: undefined, retentionExpiresAt: new Date(Date.now() + 3600_000).toISOString() })
+
+    for (const key of [uploadedKey, generatedKey]) {
+      await expect(resolveVideoReference(user, key, 7200, { requireHappyWanFrameRate: true })).resolves.toMatchObject({ key, frameRate: 24 })
+      expect(storage.getObjectLimited).toHaveBeenCalledWith(key, VIDEO_REFERENCE_MAX_BYTES, expect.any(AbortSignal))
+    }
+    expect(readOwnedVideoMetadata).toHaveBeenCalledWith(user, generatedKey)
   })
 })

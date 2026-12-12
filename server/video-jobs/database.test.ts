@@ -1,19 +1,21 @@
 import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { PGlite } from '@electric-sql/pglite'
+import sharp from 'sharp'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { MINIMAX_H3_VIDEO_MODEL, HAPPY_WAN_VIDEO_MODEL, SEEDANCE_VIDEO_MODEL } from '../../shared/video-models.js'
+import { MINIMAX_H3_VIDEO_MODEL, HAPPY_WAN_VIDEO_MODEL, HAPPY_WAN_REPLICATION_PROFILE, SEEDANCE_VIDEO_MODEL } from '../../shared/video-models.js'
 import type { Transaction } from '../db.js'
 
-const mocks = vi.hoisted(() => ({ identity: vi.fn(), database: vi.fn(), remove: vi.fn() }))
+const mocks = vi.hoisted(() => ({ identity: vi.fn(), database: vi.fn(), remove: vi.fn(), head: vi.fn(), signRead: vi.fn() }))
 vi.mock('../db.js', () => ({ withIdentity: mocks.identity, database: mocks.database, runtimeScope: () => process.env.AIGC_RUNTIME_SCOPE ?? 'production' }))
-vi.mock('../storage.js', async original => ({ ...await original<typeof import('../storage.js')>(), deleteObject: mocks.remove }))
+vi.mock('../storage.js', async original => ({ ...await original<typeof import('../storage.js')>(), deleteObject: mocks.remove, headObject: mocks.head, signRead: mocks.signRead }))
 import { createSqlStore } from '../image-jobs/repository.js'
 import { createSqlBilling } from '../image-jobs/billing.js'
 import { defaultVideoJobRuntime, createVideoTaskSchema, createVideoJobInStore, applyVideoSubmission, submitVideoTask } from './service.js'
 import { maintainVideoJobs, recordVideoCallback } from './maintenance.js'
 import { callbackToken } from '../video-providers/seedance/config.js'
 import { signOwnedObjectRead, loadOwnedObject } from '../objects.js'
+import { videoReplicationPricing } from './replication-pricing.js'
 
 const users = ['00000000-0000-4000-8000-000000000011', '00000000-0000-4000-8000-000000000022']
 let db: PGlite
@@ -63,13 +65,16 @@ async function create(id = users[0], scope = 'production', requestId = randomUUI
 async function callback(jobId: string, id = 'cgt-test') {
   return recordVideoCallback(new URLSearchParams({ jobId, scope: 'production', token: callbackToken(jobId, 'production') }), { id, status: 'succeeded' })
 }
-async function createHappy() {
+function enableFalVideo() {
   for (const key of ['FAL_KEY', 'AIGC_DATABASE_URL', 'R2_ACCOUNT_ID', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_BUCKET', 'VIDEO_CRON_SECRET']) {
     vi.stubEnv(key, 'local-test')
   }
   vi.stubEnv('FAL_QUEUE_BASE_URL', 'https://queue.fal.run')
   vi.stubEnv('VIDEO_GENERATION_ENABLED', 'true')
   vi.stubEnv('FAL_VIDEO_ENABLED', 'true')
+}
+async function createHappy() {
+  enableFalVideo()
   const providerTaskId = 'req_12345678'
   const operation = { endpointId: 'alibaba/happy-wan/text-to-video', modelId: HAPPY_WAN_VIDEO_MODEL.model,
     statusUrl: `https://queue.fal.run/alibaba/happy-wan/requests/${providerTaskId}/status`,
@@ -112,6 +117,8 @@ beforeEach(async () => {
   vi.stubEnv('AIGC_RUNTIME_SCOPE', 'production')
   vi.stubEnv('SEEDANCE_CALLBACK_SECRET', '测试回调签名密钥')
   mocks.remove.mockReset().mockResolvedValue(undefined)
+  mocks.head.mockReset()
+  mocks.signRead.mockReset()
   await db.exec('truncate aigc.image_jobs,aigc.credit_ledger,aigc.credit_accounts cascade')
   for (const id of users) for (const scope of ['production', 'preview'])
     await db.query('insert into aigc.credit_accounts(user_id,scope,balance) values($1,$2,1000)', [id, scope])
@@ -281,5 +288,68 @@ describe('视频数据库状态机与隔离', () => {
     expect(wrong.writeVideo).not.toHaveBeenCalled()
     expect((await db.query('select kind,delta from aigc.credit_ledger where job_id=$1 order by created_at', [jobId])).rows)
       .toEqual([{ kind: 'reserve', delta: -120 }, { kind: 'refund', delta: 120 }])
+  })
+  it('HappyWan 复刻按所选模型报价并在预扣前校验帧率，停用后原请求仍可恢复和结算', async () => {
+    enableFalVideo()
+    vi.stubEnv('VIDEO_REPLICATION_ENABLED', 'true')
+    vi.stubEnv('FAL_VIDEO_REPLICATION_ENABLED', 'true')
+    vi.stubEnv('VIDEO_REPLICATION_PRICING', JSON.stringify({ version: 'seedance-v1', credits: [[11, 12, 13], [21, 22, 23], [31, 32, 33]] }))
+    vi.stubEnv('FAL_VIDEO_REPLICATION_PRICING', JSON.stringify({ version: 'fal-v1', credits: [[120, 180, 240], [180, 240, 300], [240, 300, 360]] }))
+    const user = { id: users[0], email: 'happy-wan@example.test', providers: ['email'], avatarUrl: null, suggestedName: '' }
+    const videoKey = `temporary/video-replication/production/${user.id}/ready/${Date.now()}-${randomUUID()}-${'a'.repeat(64)}.mp4`
+    const imageKey = `temporary/task-inputs/${user.id}/source`
+    const endpointId = HAPPY_WAN_REPLICATION_PROFILE.model
+    const providerTaskId = 'req_replica_12345678'
+    const responseUrl = `https://queue.fal.run/alibaba/happy-wan/requests/${providerTaskId}`
+    const statusUrl = `${responseUrl}/status`
+    const videoUrl = 'https://fal.media/replica.mp4'
+    const bytes = readFileSync('public/mock/text-to-video-5s.mp4')
+    const product = await sharp({ create: { width: 400, height: 400, channels: 3, background: 'red' } }).png().toBuffer()
+    const rt = { ...runtime(), readSource: vi.fn(async () => ({ bytes: product, contentType: 'image/png' })),
+      fetch: vi.fn<typeof fetch>()
+        .mockResolvedValueOnce(Response.json({ request_id: providerTaskId, status_url: statusUrl, response_url: responseUrl }))
+        .mockResolvedValueOnce(Response.json({ status: 'COMPLETED' }))
+        .mockResolvedValueOnce(Response.json({ video: { url: videoUrl } }, { headers: { 'x-fal-billable-units': '10' } }))
+        .mockResolvedValueOnce(new Response(new Uint8Array(bytes))),
+      probe: () => ({ width: 1280, height: 720, durationSeconds: 4, sizeBytes: bytes.byteLength, hasAudio: false, videoCodec: 'avc1.42', audioCodec: undefined }),
+    }
+    const request = { capability: 'text_to_video', requestId: randomUUID(),
+      modelProfileId: HAPPY_WAN_REPLICATION_PROFILE.id, priceVersion: videoReplicationPricing(process.env, HAPPY_WAN_REPLICATION_PROFILE.id)!.version,
+      origin: { entry: 'canvas', tool: 'video-replication', projectId: 'project', sceneId: 'scene', projectSource: 'local' },
+      params: { mode: 'video_replication', sourceImageKey: imageKey, referenceVideoKey: videoKey, ratio: '16:9', resolution: '720p',
+        generateAudio: false, prompt: '保持红色包装', count: 1, size: { width: 1280, height: 720 }, durationSeconds: 4 },
+    }
+    const referenceHead = (framerate: string) => ({ bytes: bytes.byteLength, contentType: 'video/mp4',
+      metadata: { width: '1280', height: '720', duration: '6', framerate } })
+    mocks.head.mockResolvedValueOnce(referenceHead('23.976')).mockResolvedValueOnce(referenceHead('24'))
+    mocks.signRead.mockImplementation(rt.signRead)
+    await expect(submitVideoTask(user, { ...request, priceVersion: videoReplicationPricing()!.version }, rt))
+      .rejects.toMatchObject({ status: 409, code: 'VIDEO_PRICE_CHANGED' })
+    await expect(submitVideoTask(user, request, rt)).rejects.toMatchObject({ status: 400, code: 'VIDEO_REFERENCE_FRAME_RATE_UNSUPPORTED' })
+    expect((await db.query('select job_id from aigc.credit_ledger')).rows).toEqual([])
+    expect(rt.fetch).not.toHaveBeenCalled()
+
+    const task = await submitVideoTask(user, request, rt)
+    expect(task).toMatchObject({ modelProfileId: request.modelProfileId, phase: 'queued' })
+    const [submitUrl, submitInit] = rt.fetch.mock.calls[0]
+    expect(submitUrl).toBe(`https://queue.fal.run/${endpointId}`)
+    const body = JSON.parse(String(submitInit?.body))
+    expect(body).toMatchObject({ reference_video_urls: [`https://r2.test/${videoKey}`], reference_image_urls: [`https://r2.test/${imageKey}`],
+      audio: false, duration: 4, resolution: '720p', aspect_ratio: '16:9' })
+    expect(body.prompt).toContain('以 Image 1 中的商品')
+    expect(body.prompt).toContain('借鉴 Video 1 的镜头顺序')
+
+    vi.stubEnv('FAL_VIDEO_REPLICATION_ENABLED', 'false')
+    expect((await submitVideoTask(user, request, rt)).id).toBe(task.id)
+    await expect(submitVideoTask(user, { ...request, requestId: randomUUID() }, rt)).rejects.toMatchObject({ code: 'VIDEO_UNAVAILABLE' })
+    await maintainVideoJobs(task.id, rt)
+    await maintainVideoJobs(task.id, rt)
+    expect(rt.fetch.mock.calls.map(([url]) => url)).toEqual([submitUrl, statusUrl, responseUrl, videoUrl])
+    expect(rt.writeVideo).toHaveBeenCalledTimes(1)
+    expect((await db.query('select status,billing_state,credits_charged,provider_params from aigc.image_jobs where id=$1', [task.id])).rows[0])
+      .toMatchObject({ status: 'succeeded', billing_state: 'settled', credits_charged: 180,
+        provider_params: { operation: { endpointId, modelId: endpointId, statusUrl, responseUrl }, vendor: { billableUnits: 10 } } })
+    expect((await db.query('select kind,delta from aigc.credit_ledger where job_id=$1 order by created_at', [task.id])).rows)
+      .toEqual([{ kind: 'reserve', delta: -180 }, { kind: 'settle', delta: 0 }])
   })
 })

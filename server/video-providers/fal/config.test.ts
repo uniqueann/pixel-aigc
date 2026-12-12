@@ -28,7 +28,7 @@ describe('fal 视频配置与开关', () => {
     expect(falVideoAvailable('image_to_video', { ...image, FAL_KEY: '' })).toBe(false)
     expect(falVideoAvailable('text_to_video', { ...image, FAL_IMAGE_TO_VIDEO_ENABLED: 'false' })).toBe(true)
   })
-  it('缺少公共视频基础设施时不可用，其他模式一律关闭', () => {
+  it('缺少公共视频基础设施时不可用，复刻默认关闭', () => {
     for (const key of Object.keys(infra)) expect(falVideoAvailable('text_to_video', { ...enabled, [key]: '' })).toBe(false)
     expect(falVideoAvailable('video_replication', enabled)).toBe(false)
   })

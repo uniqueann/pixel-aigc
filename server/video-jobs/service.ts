@@ -95,7 +95,7 @@ interface PreparedVideoSource {
 
 function requireVideoPrice(parsed: VideoRequest) {
   const replication = parsed.params.mode === 'video_replication'
-  const pricing = replication ? videoReplicationPricing() : undefined
+  const pricing = replication ? videoReplicationPricing(process.env, parsed.modelProfileId) : undefined
   const expected = replication ? pricing?.version : videoModel(parsed.modelProfileId)?.pricing.version
   if (parsed.priceVersion !== expected) throw new HttpError(409, '视频价格已更新，请刷新配置后重新确认', 'VIDEO_PRICE_CHANGED')
   return pricing
@@ -255,7 +255,9 @@ export async function submitVideoTask(user: User, body: unknown, runtime = defau
   requireVideoPrice(parsed)
   const source = await prepareVideoSource(user.id, parsed, runtime)
   if (source && parsed.params.mode === 'video_replication') {
-    source.reference = await resolveVideoReference(user, parsed.params.referenceVideoKey, 7200)
+    source.reference = await resolveVideoReference(user, parsed.params.referenceVideoKey, 7200, {
+      requireHappyWanFrameRate: profile.provider === 'fal',
+    })
   }
   const created = await withIdentity(user.id, user.email, async sql => {
     await requireActive(sql, user.id)
@@ -269,9 +271,11 @@ export async function submitVideoTask(user: User, body: unknown, runtime = defau
   let failure: VideoProviderError | undefined
   try {
     const references = source?.reference
+    const imageReference = profile.provider === 'fal' ? 'Image 1' : '[Image 1]'
+    const videoReference = profile.provider === 'fal' ? 'Video 1' : '[Video 1]'
     const prompt = references
-      ? ['以 [Image 1] 中的商品为唯一主体，保持其包装、轮廓、主色和可辨识标识。',
-        '借鉴 [Video 1] 的镜头顺序、运镜和节奏。画面使用新商品，避免原片商品、品牌标识、水印和字幕。输出无声。',
+      ? [`以 ${imageReference} 中的商品为唯一主体，保持其包装、轮廓、主色和可辨识标识。`,
+        `借鉴 ${videoReference} 的镜头顺序、运镜和节奏。画面使用新商品，避免原片商品、品牌标识、水印和字幕。输出无声。`,
         parsed.params.prompt ? `补充要求（优先保留商品外观）：${parsed.params.prompt}` : ''].filter(Boolean).join('\n')
       : parsed.params.prompt
     const result = await providerFor(created.bundle.job.provider, runtime).submit({ model: profile.model, ...parsed.params, prompt,

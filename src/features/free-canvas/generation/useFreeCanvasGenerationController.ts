@@ -228,7 +228,7 @@ export function useFreeCanvasGenerationController(sceneId: SceneId | undefined,r
     const recoveredModelProfileId = Object.values(recoveries).find((record) => (
       record.backendTaskId === restoredGeneration.backendTaskId && record.projectId === project?.id
     ))?.request.modelProfileId
-    const modelProfileId = stored?.modelProfileId ?? recoveredModelProfileId
+    const modelProfileId = stored?.modelProfileId ?? recoveredModelProfileId ?? restoredGeneration.modelProfileId
     if (stored) return (stored.modelProfileId || !modelProfileId) ? stored : { ...stored, modelProfileId }
     return {
       id: restoredGeneration.backendTaskId,

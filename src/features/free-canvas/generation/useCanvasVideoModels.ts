@@ -25,8 +25,8 @@ export function useCanvasVideoModels() {
   const imageModels = models.filter(model => videoModelAvailableForMode(model, 'image_to_video'))
   const textState = mock ? 'ready' : videoModelAvailability(flags.capabilities.textToVideo, flags.error, textModels, query.isPending, query.error && !query.data)
   const imageState = mock ? 'ready' : videoModelAvailability(flags.capabilities.imageToVideo, flags.error, imageModels, query.isPending, query.error && !query.data)
-  const replicationModel = models.find(model => videoModelAvailableForMode(model, 'video_replication') && model.replicationPricing)
-  const replicationReady = !!replicationModel
+  const replicationModels = models.filter(model => videoModelAvailableForMode(model, 'video_replication') && model.replicationPricing)
+  const replicationReady = replicationModels.length > 0
   const error = flags.error ?? (textState === 'error' || imageState === 'error' ? query.error : null)
   const loading = textState === 'loading' || imageState === 'loading'
   const ready = textState === 'ready'
@@ -35,6 +35,6 @@ export function useCanvasVideoModels() {
     useCanvasVideoConfiguration.setState({ ready, imageReady, replicationReady, models, loading, ownerId: userId })
     return () => useCanvasVideoConfiguration.setState({ ready: false, imageReady: false, replicationReady: false, loading: true, models: [] })
   }, [ready, imageReady, replicationReady, loading, models, userId])
-  return { ready, imageReady, replicationModel, models, loading, error, textState, imageState,
+  return { ready, imageReady, replicationReady, replicationModels, models, loading, error, textState, imageState,
     reload: () => { void query.refetch(); void flags.refetch() } }
 }

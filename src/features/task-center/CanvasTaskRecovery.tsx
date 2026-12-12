@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 import { i18n } from '@/i18n'
-import { VIDEO_REPLICATION_RATIOS } from '@shared/video-replication'
+import { VIDEO_REPLICATION_MODEL_ID, VIDEO_REPLICATION_RATIOS } from '@shared/video-replication'
 import { VIDEO_RESOLUTIONS } from '@shared/video-models'
 import { inspectVideoReference } from '@/services/api/videoReferences'
 import { useEditorStore } from '@/editor/store'
@@ -86,7 +86,7 @@ export default function CanvasTaskRecovery({onTaskObserved}:{onTaskObserved:(det
           ||durationSeconds<4||durationSeconds>15||typeof values.referenceVideoKey!=='string'||!prepared.source||!prepared.sourceBlob){
           throw new Error(t('errors.replicationParamsUnavailable'))
         }
-        const { key, width, height, durationSeconds: referenceDuration, retentionExpiresAt } =
+        const { key, width, height, frameRate, durationSeconds: referenceDuration, retentionExpiresAt } =
           await inspectVideoReference(values.referenceVideoKey,input.signal)
         assertRecoveryActor(input.actor,input.signal)
         const current=usePersistenceStore.getState()
@@ -99,7 +99,8 @@ export default function CanvasTaskRecovery({onTaskObserved}:{onTaskObserved:(det
         editor.registerAsset(source)
         current.setDrafts({...current.drafts,derived:undefined,videoReplication:{
           ownerId: input.actor.owner, productAssetId:source.id, prompt:values.prompt, ratio, durationSeconds,
-          reference:{ key,width,height,durationSeconds:referenceDuration,retentionExpiresAt,name:t('canvas.referenceVideoName') },
+          modelProfileId: detail.task.modelProfileId ?? VIDEO_REPLICATION_MODEL_ID,
+          reference:{ key,width,height,frameRate,durationSeconds:referenceDuration,retentionExpiresAt,name:t('canvas.referenceVideoName') },
         }})
       } else if(origin.tool==='variation'||origin.tool==='image-to-video') {
         if(!prepared.source||!prepared.sourceBlob)throw new Error(t('errors.sourceImageUnreadable'))
