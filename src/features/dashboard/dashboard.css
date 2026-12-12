@@ -66,8 +66,14 @@
   right: 0; background: linear-gradient(to left, var(--color-bg), color-mix(in srgb, var(--color-bg) 0%, transparent));
 }
 .dashboard-work-tile { display: flex; flex: 0 0 158px; flex-direction: column; gap: 6px; min-width: 0; padding: 0; border: 0; border-radius: var(--radius-md); text-align: left; background: transparent; color: var(--color-text-primary); cursor: pointer; scroll-snap-align: start; }
-.dashboard-work-cover { position: relative; display: grid; place-items: center; width: 100%; height: auto; aspect-ratio: 158 / 126; overflow: hidden; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-canvas); color: var(--color-text-secondary); font-size: 28px; }
-.dashboard-work-cover img { width: 100%; height: 100%; object-fit: contain; }
+/* 作品封面：图片与视频共用同一几何；视频海报、首帧和占位都铺满封面，加载前后不产生布局跳动。 */
+.dashboard-work-cover { position: relative; display: grid; place-items: center; width: 100%; height: auto; aspect-ratio: 158 / 126; overflow: hidden; isolation: isolate; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-canvas); color: var(--color-text-secondary); font-size: 28px; }
+.dashboard-work-cover img:not(.cover-backdrop) { width: 100%; height: 100%; object-fit: contain; }
+/* 视频首帧只做视觉，交互仍由整张封面按钮接收。 */
+.dashboard-work-cover .assets-cover-video { position: relative; width: 100%; height: 100%; object-fit: contain; background: var(--color-canvas); pointer-events: none; }
+/* 首帧兜底需要观察封面是否进入视口；给观察锚点实际盒子（资产页由 .assets-cover 承担这一步）。 */
+.dashboard-work-cover .video-poster-anchor { display: grid; place-items: center; width: 100%; height: 100%; }
+.dashboard-work-cover .cover-placeholder { display: grid; place-items: center; line-height: 1; }
 .dashboard-work-tile strong { padding: 0 2px; font-size: 13px; font-weight: 500; }
 .dashboard-work-tile time { padding: 0 2px; color: var(--color-text-secondary); font-size: 12px; }
 .dashboard-work-tile:hover .dashboard-work-cover { border-color: var(--color-accent); }

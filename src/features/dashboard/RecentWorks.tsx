@@ -1,14 +1,16 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { PictureOutlined, PlayCircleOutlined } from '@ant-design/icons'
+import { PictureOutlined } from '@ant-design/icons'
 import { Button, Skeleton } from 'antd'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import PreviewGallery, { type PreviewItem } from '@/components/PreviewGallery'
+import VideoPoster from '@/components/VideoPoster'
 import { usePreviewGallery } from '@/components/usePreviewGallery'
 import { useBlobUrls } from '@/components/useBlobUrls'
 import { authEnabled } from '@/cloud/client'
 import { hydrateWorkstationHistoryFromImageJobs } from '@/features/assets/hydrateImageJobs'
 import { hydrateVideoJobs } from '@/features/assets/hydrateVideoJobs'
+import { formatVideoDuration } from '@/features/assets/labels'
 import { HISTORY_CHANGED, listHistoryPreviews, type WorkstationHistoryListItem } from '@/features/assets/workstationHistory'
 import { isCurrentWorkstationHistoryOwner } from '@/features/assets/historyOwner'
 import { dashboardTime, getQuickStartGroups } from './catalog'
@@ -89,6 +91,7 @@ export default function RecentWorks({ ownerId }: { ownerId: string }) {
     const label = workLabel(item, t)
     return {
       id: item.id, mediaType: item.mediaType, thumbSrc: item.thumbnail ? urls.get(item.thumbnail) ?? '' : '', fullSrc: '',
+      // 视频预览只接受 R2 对象键：优先视频结果的对象键，旧记录缺失时回退历史记录里的键。
       historyId: item.id, objectKey: item.video?.objectKey ?? item.objectKey, ownerId,
       retentionExpiresAt: item.video?.retentionExpiresAt, posterKey: item.video?.posterKey, title: label,
       meta: { tool: label, resolution: `${item.width}×${item.height}`, createdAt: item.createdAt },
@@ -140,8 +143,19 @@ export default function RecentWorks({ ownerId }: { ownerId: string }) {
         return <button className="dashboard-work-tile" type="button" key={item.id} onClick={() => openAt(item.id)}
           aria-label={item.video ? t('dashboard:recentWorks.playAria', { label, time }) : t('dashboard:recentWorks.previewAria', { label, time })}>
           <span className="dashboard-work-cover">
-            {item.thumbnail && urls.get(item.thumbnail) ? <img src={urls.get(item.thumbnail)} alt="" loading="lazy" /> : item.video ? <PlayCircleOutlined /> : <PictureOutlined />}
-            {item.video ? <span className="dashboard-video-duration">{t('dashboard:recentWorks.durationSeconds', { seconds: item.video.durationSeconds })}</span> : null}
+            {item.video ? <>
+              {/* 视频封面复用资产页组件：有海报用海报，没有则用视频首帧兜底。 */}
+              <VideoPoster
+                posterKey={item.video.posterKey}
+                videoKey={item.video.objectKey ?? item.objectKey}
+                retentionExpiresAt={item.video.retentionExpiresAt}
+                ownerId={ownerId}
+                variant="cover"
+              />
+              <span className="dashboard-video-duration">{t('common:time.seconds', { count: formatVideoDuration(item.video.durationSeconds) })}</span>
+            </> : item.thumbnail && urls.get(item.thumbnail)
+              ? <img src={urls.get(item.thumbnail)} alt="" loading="lazy" />
+              : <PictureOutlined />}
           </span><strong>{label}</strong><time dateTime={item.createdAt}>{time}</time>
         </button>
       })}

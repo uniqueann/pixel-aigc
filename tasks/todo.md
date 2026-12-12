@@ -2319,3 +2319,30 @@
 - 在用户实际域名的真实浏览器中，页面申请签名并上传自制 4,194,304 字节 PNG，PUT 返回 200，耗时 4,803 ms。
 - 测试在原图上传后主动停止；收费生成 fetch/XHR 经拦截验证未发出。积分余额保持 46。临时拦截与诊断内存已撤除，页面已离开受控失败态。
 - 生产 CORS 修复已生效，无需部署代码；本次提交交付备用预算、失败诊断、测试和文档。完整供应商扩图生成未执行，不作为本次上传故障修复的已完成项。
+
+# 首页「最近作品」视频展示修复
+
+目标：复用资产页 PR #318 的视频封面/时长能力，修复 /dashboard 最近作品的视频角标、首帧封面与预览对象键。
+
+## 计划
+
+- [x] 时长角标复用 `formatVideoDuration()`，显示整秒（5 秒 / 10 秒）
+- [x] 视频卡片复用 `VideoPoster`（cover 变体），无 posterKey 时用视频对象键换签首帧
+- [x] 调整 dashboard.css：封面铺满、占位不抖动、保留横向滚动渐隐与 tile 尺寸
+- [x] 确认预览传入视频 objectKey，不回退供应商临时 URL
+- [x] 补充 Dashboard 测试：时长、海报、首帧兜底、占位回退、图片不变、预览 objectKey
+- [x] 运行 test / check:i18n / lint / build
+
+## 验收
+
+- [x] 视频角标只出现整秒，不出现长浮点
+- [x] 视频封面有 posterKey 用海报、无海报用首帧、失败回退占位
+- [x] 图片卡片缩略图逻辑不变
+- [x] 全部验证命令通过
+
+## 复查
+
+- 根因：首页最近作品使用独立卡片渲染，未复用资产页 PR #318 的 `formatVideoDuration` 与 `VideoPoster`。
+- 首页视频封面观察首帧需要真实布局盒子：`.dashboard-work-cover .video-poster-anchor` 覆盖全局 `display: contents`，否则 IntersectionObserver 永远不触发。
+- 测试：Dashboard 18 个用例通过；全量 391 个测试文件、2713 个用例在 `--maxWorkers=2` 下通过（高负载机器默认并发会触发既有 sharp/长页面用例超时，单文件重跑均通过）。
+- `check:i18n`、ESLint、`tsc --noEmit`、`npm run build` 全部通过。

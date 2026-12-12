@@ -56,8 +56,7 @@
     "partialSyncFailed": "{{count}} item(s) failed to sync",
     "cloudSyncFailed": "Cloud works could not be synced right now",
     "playAria": "Play {{label}} {{time}}",
-    "previewAria": "Preview {{label}} {{time}}",
-    "durationSeconds": "{{seconds}}s"
+    "previewAria": "Preview {{label}} {{time}}"
   },
   "emptyWorks": {
     "title": "No recent works yet",
