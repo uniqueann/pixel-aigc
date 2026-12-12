@@ -88,6 +88,10 @@
     "backToCanvas": "返回当前画布",
     "backToHome": "返回首页",
     "opening": "正在打开画布…",
-    "cancelOpen": "取消打开"
+    "cancelOpen": "取消打开",
+    "missingLocalTitle": "本机没有这个画布的存档",
+    "missingLocalDescription": "这个画布只保存在创建它的浏览器中。你可能在其他浏览器或设备上，或本地站点数据已被清理，所以无法在此打开。",
+    "missingLocalTaskDescription": "这个任务所属的画布只保存在创建它的浏览器中。你可能在其他浏览器或设备上，或本地站点数据已被清理。你仍可以在当前画布中恢复任务的结果或参数。",
+    "openInCurrent": "在当前画布中恢复任务"
   }
 }

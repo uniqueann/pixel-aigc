@@ -9,7 +9,8 @@ import { useUserStore } from '@/store/useUserStore'
 import type { CloudProject } from '@shared/cloud'
 import { draftsSchema } from '@shared/cloud'
 import { readRecentWork } from '@/features/dashboard/recentWork'
-import { openCloudProject, openLocalProject, useCloudStore } from './sync'
+import { openCloudProject, openLocalProject, resolveOpenProjectSource, useCloudStore } from './sync'
+import { CloudError } from './client'
 
 const mocks = vi.hoisted(() => ({ request: vi.fn() }))
 vi.mock('./client', () => ({ authEnabled: true, cloudEnabled: true, cloudRequest: mocks.request,
@@ -140,5 +141,46 @@ describe('首页画布恢复与取消', () => {
     expect(usePersistenceStore.getState()).toMatchObject({ ownerId: OWNER_B, phase: 'ready', status: 'saved' })
     expect(await readSavedProjectSnapshot('远端', OWNER_A)).toMatchObject({ project: { id: '远端' } })
     expect(await readSavedProjectSnapshot('远端', OWNER_B)).toBeUndefined()
+  })
+})
+
+describe('打开前的项目来源预检', () => {
+  const save = (id: string, owner = OWNER_A) => databaseOperation('projects', 'readwrite', store => store.put(snapshot(id), `${owner}:project:${id}`))
+  it('本机存档存在时直接用本机，不请求云端', async () => {
+    await save('本机')
+    await expect(resolveOpenProjectSource('本机', 'local', { expectedUserId: OWNER_A })).resolves.toBe('local')
+    expect(mocks.request).not.toHaveBeenCalled()
+  })
+  it('本机缺失且云端存在时回退云端', async () => {
+    mocks.request.mockResolvedValue(remote('远端'))
+    await expect(resolveOpenProjectSource('远端', 'local', { expectedUserId: OWNER_A })).resolves.toBe('cloud')
+    expect(mocks.request).toHaveBeenCalledWith('/projects/%E8%BF%9C%E7%AB%AF', 'GET', undefined, { expectedUserId: OWNER_A, signal: undefined })
+  })
+  it('云端返回的项目 ID 不一致时视为缺失', async () => {
+    mocks.request.mockResolvedValue(remote('别的'))
+    await expect(resolveOpenProjectSource('远端', 'local', { expectedUserId: OWNER_A })).resolves.toBe('missingLocal')
+  })
+  it('本机缺失且云端 404 时返回 missingLocal；其他错误向上抛出', async () => {
+    mocks.request.mockRejectedValueOnce(new CloudError(404, '不存在', 'NOT_FOUND'))
+    await expect(resolveOpenProjectSource('无', 'local', { expectedUserId: OWNER_A })).resolves.toBe('missingLocal')
+    mocks.request.mockRejectedValueOnce(new CloudError(500, '服务异常', 'SERVER'))
+    await expect(resolveOpenProjectSource('无', 'local', { expectedUserId: OWNER_A })).rejects.toThrow('服务异常')
+  })
+  it('账号隔离：其他账号的本机存档不算存在', async () => {
+    await save('他人', OWNER_B)
+    mocks.request.mockRejectedValue(new CloudError(404, '不存在', 'NOT_FOUND'))
+    await expect(resolveOpenProjectSource('他人', 'local', { expectedUserId: OWNER_A })).resolves.toBe('missingLocal')
+  })
+  it('云端源不预检；取消和账号切换会中止', async () => {
+    await expect(resolveOpenProjectSource('任意', 'cloud', { expectedUserId: OWNER_A })).resolves.toBe('cloud')
+    const request = new AbortController(); request.abort()
+    await expect(resolveOpenProjectSource('本机', 'local', { expectedUserId: OWNER_A, signal: request.signal })).rejects.toBeDefined()
+    await expect(resolveOpenProjectSource('本机', 'local', { expectedUserId: OWNER_B })).rejects.toThrow()
+    expect(mocks.request).not.toHaveBeenCalled()
+  })
+  it('云端探测途中取消不会返回结果', async () => {
+    const request = new AbortController()
+    mocks.request.mockImplementation(async () => { request.abort(); return remote('远端') })
+    await expect(resolveOpenProjectSource('远端', 'local', { expectedUserId: OWNER_A, signal: request.signal })).rejects.toBeDefined()
   })
 })

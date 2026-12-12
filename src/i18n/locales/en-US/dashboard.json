@@ -88,6 +88,10 @@
     "backToCanvas": "Back to Current Canvas",
     "backToHome": "Back to Home",
     "opening": "Opening canvas...",
-    "cancelOpen": "Cancel"
+    "cancelOpen": "Cancel",
+    "missingLocalTitle": "This canvas isn't saved on this device",
+    "missingLocalDescription": "This canvas is only stored in the browser that created it. You may be on another browser or device, or the local site data has been cleared, so it can't be opened here.",
+    "missingLocalTaskDescription": "The canvas for this task is only stored in the browser that created it. You may be on another browser or device, or the local site data has been cleared. You can still restore the task's results or parameters in the current canvas.",
+    "openInCurrent": "Open in Current Canvas"
   }
 }

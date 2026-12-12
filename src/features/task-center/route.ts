@@ -33,8 +33,10 @@ export function taskDestination(task: TaskCenterSummary): string | null {
   // 没有原项目来源的画布任务只留在详情，不猜测项目或创建新画布。
   return null
 }
-export function taskMatchesTool(task: TaskCenterSummary, tools: readonly TaskTool[], canvasProjectId?: string) {
+export function taskMatchesTool(task: TaskCenterSummary, tools: readonly TaskTool[], canvasProjectId?: string, allowDetachedCanvas = false) {
   if (!task.tool || !tools.includes(task.tool)) return false
+  // 独立恢复只放宽“同项目”约束：仍要求任务来自画布，且工具在白名单内。
+  if (allowDetachedCanvas && canvasProjectId !== undefined && task.origin?.entry === 'canvas') return true
   if (canvasProjectId !== undefined) return task.origin?.entry === 'canvas' && task.origin.projectId === canvasProjectId
   return task.origin?.entry !== 'canvas'
 }

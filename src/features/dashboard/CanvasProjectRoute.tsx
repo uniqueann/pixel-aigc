@@ -3,7 +3,7 @@ import { Alert, Button, Space, Spin } from 'antd'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { cloudEnabled } from '@/cloud/client'
-import { openCloudProject, openLocalProject, useCloudStore } from '@/cloud/sync'
+import { openCloudProject, openLocalProject, resolveOpenProjectSource, useCloudStore } from '@/cloud/sync'
 import { useEditorStore } from '@/editor/store'
 import { persistenceScope } from '@/editor/persistence/database'
 import { usePersistenceStore } from '@/editor/persistence/persistenceStore'
@@ -14,6 +14,8 @@ import FreeCanvas from '@/pages/FreeCanvas'
 import TaskRecoveryPanel from '@/features/task-center/TaskRecoveryPanel'
 import { useRecoveredTask } from '@/features/task-center/useRecoveredTask'
 import { i18n } from '@/i18n'
+
+const CANVAS_TOOLS = ['text-to-image', 'variation', 'text-to-video', 'image-to-video', 'video-replication'] as const
 
 function switchBlocked() {
   const state = usePersistenceStore.getState()
@@ -30,10 +32,11 @@ function ProjectOpenGate({ id, source, ownerId, taskScene }: { id: string; sourc
   const { pathname, search } = useLocation()
   const resolvedPath = useMemo(() => { const next = new URLSearchParams(search); next.delete('projectId'); next.delete('projectSource'); if (taskScene) next.set('sceneId', taskScene); return `${pathname}${next.size ? `?${next}` : ''}` }, [pathname, search, taskScene])
   const busy = useCloudStore(state => state.busy)
-  const [stage, setStage] = useState<'idle' | 'opening' | 'confirm' | 'error'>('idle')
+  const [stage, setStage] = useState<'idle' | 'opening' | 'confirm' | 'missingLocal' | 'error'>('idle')
   const [error, setError] = useState<string>()
   const active = useRef(false)
   const committing = useRef(false)
+  const target = useRef<'local' | 'cloud'>(source === 'cloud' ? 'cloud' : 'local')
   const controller = useRef<AbortController>()
   const check = useCallback(() => {
     const projectOwner = usePersistenceStore.getState().ownerId
@@ -51,7 +54,7 @@ function ProjectOpenGate({ id, source, ownerId, taskScene }: { id: string; sourc
       controller.current = request
       committing.current = false
       setStage('opening'); setError(undefined)
-      await (source === 'local' ? openLocalProject : openCloudProject)(id, {
+      await (target.current === 'local' ? openLocalProject : openCloudProject)(id, {
         expectedUserId: ownerId, signal: request.signal, onCommitStart: () => { committing.current = true },
       })
       if (active.current && currentWorkstationHistoryOwner() === ownerId) navigate(resolvedPath, { replace: true })
@@ -60,25 +63,40 @@ function ProjectOpenGate({ id, source, ownerId, taskScene }: { id: string; sourc
         setError(reason instanceof Error ? reason.message : t('dashboard:projectOpen.openFailed')); setStage('error')
       }
     }
-  }, [check, id, source, ownerId, navigate, resolvedPath, t])
+  }, [check, id, ownerId, navigate, resolvedPath, t])
 
-  const prepare = useCallback(() => {
+  const prepare = useCallback(async () => {
     try {
+      target.current = source === 'cloud' ? 'cloud' : 'local'
       check()
       // 继续当前画布时保留本机内容，允许回去处理任务或保存失败。
       if (useEditorStore.getState().project?.id === id) { navigate(resolvedPath, { replace: true }); return }
       const blocked = switchBlocked()
       if (blocked) throw new Error(blocked)
+      if (source === 'local') {
+        // 先预检本机存档，缺失时回退云端；避免对不存在的存档弹出“保留存档并打开”。
+        const request = new AbortController()
+        controller.current = request
+        setStage('opening'); setError(undefined)
+        const resolved = await resolveOpenProjectSource(id, 'local', { expectedUserId: ownerId, signal: request.signal })
+        if (!active.current || request.signal.aborted) return
+        check()
+        if (resolved === 'missingLocal') { setStage('missingLocal'); return }
+        target.current = resolved
+      }
       const state = usePersistenceStore.getState()
       if (useEditorStore.getState().project && (!state.cloud || state.cloud.pending || state.status !== 'saved')) setStage('confirm')
       else void run()
-    } catch (reason) { setError(reason instanceof Error ? reason.message : t('dashboard:projectOpen.openFailed')); setStage('error') }
-  }, [check, id, navigate, resolvedPath, run, t])
+    } catch (reason) {
+      if (!active.current || controller.current?.signal.aborted) return
+      setError(reason instanceof Error ? reason.message : t('dashboard:projectOpen.openFailed')); setStage('error')
+    }
+  }, [check, id, source, ownerId, navigate, resolvedPath, run, t])
 
   useEffect(() => {
     let lifetime = true
     active.current = true
-    queueMicrotask(() => { if (lifetime) prepare() })
+    queueMicrotask(() => { if (lifetime) void prepare() })
     return () => {
       lifetime = false
       active.current = false
@@ -87,16 +105,26 @@ function ProjectOpenGate({ id, source, ownerId, taskScene }: { id: string; sourc
     }
   }, [prepare])
 
+  const taskKey = useMemo(() => new URLSearchParams(search).get('task'), [search])
+  const openCurrent = () => { if (taskKey) navigate(`${pathname}?${new URLSearchParams({ task: taskKey, taskTarget: 'current' })}`, { replace: true }) }
   const cancel = () => { controller.current?.abort(); navigate(pathname, { replace: true }) }
   return <div className="dashboard-project-open" aria-live="polite">
     {stage === 'confirm' ? <>
       <Alert type="info" showIcon message={t('dashboard:projectOpen.confirmTitle')}
         description={t('dashboard:projectOpen.confirmDescription')} />
       <Space wrap><Button type="primary" disabled={busy} onClick={() => void run()}>{t('dashboard:projectOpen.confirmOk')}</Button><Button onClick={cancel}>{t('common:actions.cancel')}</Button></Space>
+    </> : stage === 'missingLocal' ? <>
+      <Alert type="warning" showIcon message={t('dashboard:projectOpen.missingLocalTitle')}
+        description={t(taskKey ? 'dashboard:projectOpen.missingLocalTaskDescription' : 'dashboard:projectOpen.missingLocalDescription')} />
+      <Space wrap>
+        {taskKey ? <Button type="primary" onClick={openCurrent}>{t('dashboard:projectOpen.openInCurrent')}</Button> : null}
+        <Button onClick={cancel}>{t('dashboard:projectOpen.backToCanvas')}</Button><Link to="/dashboard">{t('dashboard:projectOpen.backToHome')}</Link>
+      </Space>
+      {taskKey ? <TaskRecoveryPanel tools={CANVAS_TOOLS} projectId={id} /> : null}
     </> : stage === 'error' ? <>
       <Alert type="error" showIcon message={t('dashboard:projectOpen.errorTitle')} description={error} />
-      <Space wrap><Button disabled={busy} onClick={prepare}>{t('dashboard:projectOpen.retryOpen')}</Button><Button onClick={cancel}>{t('dashboard:projectOpen.backToCanvas')}</Button><Link to="/dashboard">{t('dashboard:projectOpen.backToHome')}</Link></Space>
-      <TaskRecoveryPanel tools={['text-to-image', 'variation', 'text-to-video', 'image-to-video']} projectId={id} />
+      <Space wrap><Button disabled={busy} onClick={() => void prepare()}>{t('dashboard:projectOpen.retryOpen')}</Button><Button onClick={cancel}>{t('dashboard:projectOpen.backToCanvas')}</Button><Link to="/dashboard">{t('dashboard:projectOpen.backToHome')}</Link></Space>
+      <TaskRecoveryPanel tools={CANVAS_TOOLS} projectId={id} />
     </> : <><Spin /><p>{t('dashboard:projectOpen.opening')}</p><Button onClick={cancel}>{t('dashboard:projectOpen.cancelOpen')}</Button></>}
   </div>
 }
@@ -113,10 +141,9 @@ export default function CanvasProjectRoute() {
   if (params.has('task')) return <TaskProjectTarget id={id} ownerId={ownerId} />
   return <ProjectOpenGate key={`${ownerId}:${id}:${source}`} id={id} source={source} ownerId={ownerId} />
 }
-const canvasTools = ['text-to-image', 'variation', 'text-to-video', 'image-to-video'] as const
 function TaskProjectTarget({ id, ownerId }: { id: string; ownerId: string }) {
-  const recovery = useRecoveredTask(canvasTools, id, false)
+  const recovery = useRecoveredTask(CANVAS_TOOLS, id, false)
   const origin = recovery.data?.task.origin
   if (origin?.entry === 'canvas') return <ProjectOpenGate key={`${ownerId}:${origin.projectId}:${origin.projectSource}`} id={origin.projectId} source={origin.projectSource} ownerId={ownerId} taskScene={origin.sceneId} />
-  return <div className="dashboard-project-open"><TaskRecoveryPanel tools={canvasTools} projectId={id} /></div>
+  return <div className="dashboard-project-open"><TaskRecoveryPanel tools={CANVAS_TOOLS} projectId={id} /></div>
 }

@@ -4,10 +4,10 @@ import { useUserStore,type AccountContext } from '@/store/useUserStore'
 import { useEditorStore } from '@/editor/store'
 import { usePersistenceStore } from '@/editor/persistence/persistenceStore'
 import { generationIdForTask } from '@/editor/adapters/taskAdapter'
-import type { TaskCenterDetail } from '@shared/task-center'
+import type { TaskCenterDetail,TaskCenterMedia } from '@shared/task-center'
 import { Capability } from '@/types'
 import { applyRecoveredCanvasTask,type CanvasRecoveryContext } from './canvasRecovery'
-import { recoveryActor,recoveryDetail,recoveryImage,recoveryId,recoverySummary } from './recovery.fixture'
+import { recoveryActor,recoveryDetail,recoveryImage,recoveryId,recoveryOwner,recoverySummary } from './recovery.fixture'
 const mocks=vi.hoisted(()=>({read:vi.fn(),record:vi.fn(),history:vi.fn(),deleted:vi.fn(),flush:vi.fn()}))
 vi.mock('@/cloud/client',()=>({authEnabled:true,cloudEnabled:false,supabase:null}))
 vi.mock('@/services/api/ownedImages',()=>({readOwnedImage:mocks.read}))
@@ -101,5 +101,45 @@ describe('原画布任务接续',()=>{
     await applyRecoveredCanvasTask(detail,context)
     expect(usePersistenceStore.getState().recoveries[requestId]).toMatchObject({backendTaskId:recoveryId,applied:true})
     expect(useEditorStore.getState().project!.document.scenes[0].nodes).toHaveLength(1)
+  })
+  it('默认严格模式拒绝其他项目或场景的任务，即使显式添加',async()=>{
+    const other={...detail,task:{...detail.task,origin:{entry:'canvas' as const,tool:'text-to-image' as const,projectId:'旧项目',sceneId:context.sceneId,projectSource:'local' as const}}}
+    await expect(applyRecoveredCanvasTask(other,context,recoveryImage())).rejects.toThrow()
+    const scene={...detail,task:{...detail.task,origin:{...detail.task.origin!,sceneId:'旧场景'} as never}}
+    await expect(applyRecoveredCanvasTask(scene,context,recoveryImage())).rejects.toThrow()
+    expect(mocks.record).not.toHaveBeenCalled()
+  })
+  describe('独立恢复',()=>{
+    let foreign:TaskCenterDetail,detached:CanvasRecoveryContext
+    beforeEach(()=>{
+      foreign={...detail,task:{...detail.task,origin:{entry:'canvas',tool:'text-to-image',projectId:'旧项目',sceneId:'旧场景',projectSource:'local'}}}
+      detached={...context,detached:true}
+    })
+    it('自动观察不会插入结果',async()=>{
+      await applyRecoveredCanvasTask(foreign,detached)
+      expect(useEditorStore.getState().project!.document.scenes[0].nodes).toHaveLength(0)
+      expect(mocks.record).not.toHaveBeenCalled()
+    })
+    it('显式添加把图片放入当前活动场景，重复添加只登记一次',async()=>{
+      const result=recoveryImage()
+      await applyRecoveredCanvasTask(foreign,detached,result);await applyRecoveredCanvasTask(foreign,detached,result)
+      expect(useEditorStore.getState().project!.document.scenes[0].nodes).toHaveLength(1)
+      expect(mocks.record).toHaveBeenCalledOnce()
+    })
+    it('显式添加视频到当前场景',async()=>{
+      const video={kind:'video' as const,ordinal:0,objectKey:`videos/${recoveryOwner}/${recoveryId}/0.mp4`,mimeType:'video/mp4',width:640,height:360,url:'https://example.invalid/0.mp4',
+        urlExpiresAt:new Date(Date.now()+900000).toISOString(),availability:'available' as const,video:{durationSeconds:5,hasAudio:false,retentionExpiresAt:'2099-01-01T00:00:00Z'}} as TaskCenterMedia
+      await applyRecoveredCanvasTask({...foreign,task:{...foreign.task,tool:'text-to-video',capability:'text_to_video'}},detached,video)
+      expect(useEditorStore.getState().project!.document.scenes[0].nodes[0]).toMatchObject({type:'video'})
+    })
+    it('仍然校验编辑权、阶段与当前场景',async()=>{
+      usePersistenceStore.setState({writable:false})
+      await expect(applyRecoveredCanvasTask(foreign,detached,recoveryImage())).rejects.toThrow('编辑权')
+      usePersistenceStore.setState({writable:true,cloud:{revision:1,pending:false,conflict:true}})
+      await expect(applyRecoveredCanvasTask(foreign,detached,recoveryImage())).rejects.toThrow()
+      usePersistenceStore.setState({cloud:undefined})
+      await expect(applyRecoveredCanvasTask(foreign,{...detached,sceneId:'不存在'},recoveryImage())).rejects.toThrow()
+      expect(mocks.record).not.toHaveBeenCalled()
+    })
   })
 })

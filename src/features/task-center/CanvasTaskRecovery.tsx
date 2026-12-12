@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useSearchParams } from 'react-router-dom'
+import { i18n } from '@/i18n'
 import { VIDEO_REPLICATION_RATIOS } from '@shared/video-replication'
 import { VIDEO_RESOLUTIONS } from '@shared/video-models'
 import { inspectVideoReference } from '@/services/api/videoReferences'
@@ -24,6 +26,7 @@ export default function CanvasTaskRecovery({onTaskObserved}:{onTaskObserved:(det
   const epoch=usePersistenceStore(state=>state.epoch),writable=usePersistenceStore(state=>state.writable),phase=usePersistenceStore(state=>state.phase)
   const drafts=usePersistenceStore(state=>state.drafts)
   const saveStatus=usePersistenceStore(state=>state.status)
+  const [params]=useSearchParams(),detached=params.get('taskTarget')==='current'
   const runtime=useRef({})
   useEffect(()=>{const user=runtime.current;return()=>releaseRuntimeImageUser(user)},[])
   const dirty=saveStatus==='dirty'||saveStatus==='saving'
@@ -38,12 +41,15 @@ export default function CanvasTaskRecovery({onTaskObserved}:{onTaskObserved:(det
       await saveAbandonedCanvasDraft(flushProject,epoch)
     }})
   const projectId=project?.id
-  const context=useCallback((input:RecoveryActionContext):CanvasRecoveryContext=>{
+  const context=useCallback((input:RecoveryActionContext,detachedTask=false):CanvasRecoveryContext=>{
     if(!projectId||!sceneId)throw new Error(t('errors.canvasNotReady'))
-    return {...input,projectId,sceneId,epoch}
+    return {...input,projectId,sceneId,epoch,...(detachedTask?{detached:true}:{})}
   },[projectId,sceneId,epoch,t])
+  // 独立恢复只对“不属于当前项目”的任务生效；恰好属于当前项目时按常规同项目处理。
+  const isDetached=(detail:TaskCenterDetail)=>detached&&detail.task.origin?.entry==='canvas'&&detail.task.origin.projectId!==projectId
   const observe=useCallback(async(detail:TaskCenterDetail,input:RecoveryActionContext)=>{
     if(!writable||phase!=='ready'||detail.task.origin?.entry!=='canvas')return
+    if(detached&&detail.task.origin.projectId!==projectId)return
     assertRecoveryActor(input.actor,input.signal)
     const origin=detail.task.origin,editor=useEditorStore.getState()
     if(!editor.project?.document.scenes.some(scene=>scene.id===origin.sceneId))throw new Error(t('errors.originalSceneMissingShort'))
@@ -51,14 +57,18 @@ export default function CanvasTaskRecovery({onTaskObserved}:{onTaskObserved:(det
     onTaskObserved(detail)
     await applyRecoveredCanvasTask(detail,context(input))
     assertRecoveryActor(input.actor,input.signal)
-  },[context,writable,phase,sceneId,onTaskObserved,t])
-  return <TaskRecoveryPanel tools={tools} projectId={project?.id} onObserve={observe}
+  },[context,writable,phase,sceneId,onTaskObserved,t,detached,projectId])
+  return <TaskRecoveryPanel tools={tools} projectId={project?.id} allowDetachedCanvas={detached&&!!project?.id} onObserve={observe}
     blockedReason={!writable||phase!=='ready'?t('canvas.projectReadOnly'):undefined}
-    onAddResult={async(result,detail,input)=>{await applyRecoveredCanvasTask(detail,context(input),result)}}
+    onAddResult={async(result,detail,input)=>{
+      const detachedTask=isDetached(detail)
+      if(detachedTask&&result.kind==='video'&&usePersistenceStore.getState().cloud)throw new Error(i18n.t('canvas:generation.saveLocalCopyForVideo'))
+      await applyRecoveredCanvasTask(detail,context(input,detachedTask),result)
+    }}
     onLoadParameters={async(prepared,detail,input)=>{
       assertRecoveryActor(input.actor,input.signal)
       const origin=detail.task.origin
-      if(origin?.entry!=='canvas'||origin.sceneId!==sceneId)throw new Error(t('errors.enterOriginalSceneFirst'))
+      if(origin?.entry!=='canvas'||(!isDetached(detail)&&origin.sceneId!==sceneId))throw new Error(t('errors.enterOriginalSceneFirst'))
       const values=prepared.params
       if(typeof values.prompt!=='string'||typeof values.count!=='number')throw new Error(t('errors.incompleteGenParams'))
       if(canvasDraftDirty(drafts)){

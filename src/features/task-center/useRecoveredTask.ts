@@ -10,7 +10,7 @@ import { emitTaskCenter } from './receipts'
 import { useTaskCenter } from './context'
 import { parseTaskRoute, taskMatchesTool } from './route'
 
-export function useRecoveredTask(tools: readonly TaskTool[], projectId?: string,markSeen = true) {
+export function useRecoveredTask(tools: readonly TaskTool[], projectId?: string,markSeen = true,allowDetachedCanvas = false) {
   const [params, setParams] = useSearchParams()
   const account=useUserStore(state => state.account),userId=useUserStore(state=>state.userId)
   const owner=account?.userId===userId?account?.userId:undefined,scope=account?.runtimeScope
@@ -23,7 +23,7 @@ export function useRecoveredTask(tools: readonly TaskTool[], projectId?: string,
     queryFn: async ({ signal }) => {
       const value = await readTaskDetail(actor!, identity!.sourceKind, identity!.sourceId, signal)
       if(value.task.taskKey!==identity!.taskKey)throw new CloudError(400,i18n.t('taskCenter:errors.routeMismatch'),'TASK_ROUTE_MISMATCH')
-      if (!taskMatchesTool(value.task, tools, projectId)) throw new CloudError(400,i18n.t('taskCenter:errors.taskToolOrProjectMismatch'),'TASK_ROUTE_MISMATCH')
+      if (!taskMatchesTool(value.task, tools, projectId, allowDetachedCanvas)) throw new CloudError(400,i18n.t('taskCenter:errors.taskToolOrProjectMismatch'),'TASK_ROUTE_MISMATCH')
       return value
     } })
   // 摘要有变化才重新读取结果地址，持续观察不反复签名或检查对象。
@@ -34,7 +34,7 @@ export function useRecoveredTask(tools: readonly TaskTool[], projectId?: string,
     refetchInterval: query => !coordinated && detail.data ? (taskIsActive(query.state.data ?? detail.data.task) ? 8000 : 30000) : false,
     refetchIntervalInBackground: false })
   const task = detail.data?.task
-  const valid = !!task && taskMatchesTool(task, tools, projectId) && !!actor && sameTaskActor(actor)
+  const valid = !!task && taskMatchesTool(task, tools, projectId, allowDetachedCanvas) && !!actor && sameTaskActor(actor)
   useEffect(() => {
     if (!enabled || !valid || !task || !actor) return
     const newer = summary.data
@@ -72,5 +72,5 @@ export function useRecoveredTask(tools: readonly TaskTool[], projectId?: string,
   return { actor, identity, present: raw !== null, invalid: raw !== null && !identity,
     enabled, data: enabled && valid ? detail.data : undefined, loading: enabled && detail.isPending,
     error: detail.error ?? summary.error, refresh: () => { if(enabled)void detail.refetch(); if(enabled&&coordinated)center?.refresh(); else if(enabled&&detail.data)void summary.refetch() },
-    close: () => { const next = new URLSearchParams(params); next.delete('task'); next.delete('sceneId'); setParams(next,{replace:true}) } }
+    close: () => { const next = new URLSearchParams(params); next.delete('task'); next.delete('sceneId'); next.delete('taskTarget'); setParams(next,{replace:true}) } }
 }

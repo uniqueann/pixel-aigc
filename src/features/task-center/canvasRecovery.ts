@@ -12,7 +12,7 @@ import { assertRecoveryActor,persistRecoveredResult,readRecoveryImage,recoveredR
 import { formatTaskErrorMessage } from './format'
 import type { RecoveryActionContext } from './TaskRecoveryPanel'
 
-export interface CanvasRecoveryContext extends RecoveryActionContext { projectId: string; sceneId: string; epoch: number }
+export interface CanvasRecoveryContext extends RecoveryActionContext { projectId: string; sceneId: string; epoch: number; detached?: boolean }
 function check(context:CanvasRecoveryContext) {
   assertRecoveryActor(context.actor,context.signal)
   const state=usePersistenceStore.getState(),editor=useEditorStore.getState()
@@ -23,15 +23,18 @@ function check(context:CanvasRecoveryContext) {
 export async function applyRecoveredCanvasTask(detail:TaskCenterDetail,context:CanvasRecoveryContext,explicit?:TaskCenterMedia) {
   check(context)
   const task=detail.task,editor=useEditorStore.getState(),project=editor.project!,scene=project.document.scenes.find(scene=>scene.id===context.sceneId)!
-  if(task.origin?.entry!=='canvas'||task.origin.projectId!==context.projectId||task.origin.sceneId!==context.sceneId)throw new Error(i18n.t('taskCenter:errors.taskNotInProjectOrScene'))
-  let record=recoveryForTask(task.sourceId)
-  if(!record){
+  // 独立恢复只在用户显式添加结果时放宽来源；自动观察绝不向无关画布插入。
+  const detached=context.detached===true
+  if(detached&&!explicit)return
+  if(task.origin?.entry!=='canvas'||(!detached&&(task.origin.projectId!==context.projectId||task.origin.sceneId!==context.sceneId)))throw new Error(i18n.t('taskCenter:errors.taskNotInProjectOrScene'))
+  let record=detached?undefined:recoveryForTask(task.sourceId)
+  if(!record&&!detached){
     const pending=Object.values(usePersistenceStore.getState().recoveries).find(item=>item.projectId===context.projectId&&item.sceneId===context.sceneId&&!item.abandoned
       &&(!item.ownerId||item.ownerId===context.actor.owner)&&item.request.requestId===task.requestId&&!item.backendTaskId)
     if(pending){record={...pending,backendTaskId:task.sourceId};usePersistenceStore.getState().setRecovery(record)}
   }
   const generationId=generationIdForTask(task.sourceId),old=project.generations[generationId]
-  const placeholders=scene.nodes.filter(node=>node.type==='generation'&&node.generationId===generationId)
+  const placeholders=detached?[]:scene.nodes.filter(node=>node.type==='generation'&&node.generationId===generationId)
   const matched=(record?.projectId===context.projectId&&record.sceneId===context.sceneId&&(!record.ownerId||record.ownerId===context.actor.owner)&&!record.abandoned)||placeholders.length>0
   if(!explicit&&!matched)return
   const candidates=explicit?[explicit]:detail.results.filter((result):result is TaskCenterMedia=>result.kind!=='text'&&result.availability==='available')

@@ -14,6 +14,7 @@ const mocks=vi.hoisted(()=>({request:vi.fn(),read:vi.fn()}))
 vi.mock('@/cloud/client',()=>({authEnabled:true,cloudEnabled:false,supabase:null,cloudRequest:mocks.request,
   CloudError:class extends Error{constructor(public status:number,message:string,public code:string){super(message)}}}))
 vi.mock('@/services/api/ownedImages',()=>({readOwnedImage:mocks.read}))
+vi.mock('@/services/api/ownedVideos',()=>({readOwnedVideoUrl:vi.fn(()=>new Promise(()=>undefined))}))
 vi.mock('@/features/image-workstation/imageMetadata',()=>({readResultImage:async(blob:Blob)=>({blob,width:64,height:64,mimeType:'image/png'})}))
 let client:QueryClient
 function account(owner=recoveryOwner,scope:'local'|'preview'|'production'='preview') {
@@ -91,5 +92,18 @@ describe('任务定位与只读工具绑定',()=>{
     fireEvent.click(await screen.findByText('恢复原参数'))
     await waitFor(()=>expect(load).toHaveBeenCalledOnce())
     expect(mocks.request.mock.calls.some(call=>call[1]==='POST')).toBe(false)
+  })
+  it('视频任务缩略图不把 mp4 当图片加载',async()=>{
+    const video={kind:'video' as const,ordinal:0,objectKey:`videos/${recoveryOwner}/${recoveryId}/0.mp4`,mimeType:'video/mp4',width:640,height:360,url:'https://example.invalid/0.mp4',
+      urlExpiresAt:new Date(Date.now()+900000).toISOString(),availability:'available' as const,video:{durationSeconds:5,hasAudio:false,posterKey:'poster.jpg',retentionExpiresAt:'2099-01-01T00:00:00Z'}}
+    mount(recoveryDetail({task:recoverySummary({tool:'smart-edit',capability:'image_edit'}),results:[video as never]}))
+    await screen.findByText('恢复原参数')
+    expect(document.querySelector('img[src$=".mp4"]')).toBeNull()
+    expect(document.querySelector('.task-recovery-single-media')).not.toBeNull()
+    cleanup();client.clear()
+    mount(recoveryDetail({task:recoverySummary({tool:'smart-edit',capability:'image_edit'}),results:[video as never,{...video,ordinal:1} as never]}))
+    await screen.findByText('恢复原参数')
+    expect(document.querySelector('img[src$=".mp4"]')).toBeNull()
+    await waitFor(()=>expect(document.querySelectorAll('.task-recovery-thumb-item').length).toBe(2))
   })
 })
