@@ -126,6 +126,17 @@ describe('原画布任务接续',()=>{
       expect(useEditorStore.getState().project!.document.scenes[0].nodes).toHaveLength(1)
       expect(mocks.record).toHaveBeenCalledOnce()
     })
+    it('不同场景重复添加节点 ID 唯一；进行中任务不留下未完成生成',async()=>{
+      const processing={...foreign,task:{...foreign.task,state:'processing' as const}}
+      const result=recoveryImage()
+      await applyRecoveredCanvasTask(processing,detached,result)
+      useEditorStore.setState(state=>({project:{...state.project!,document:{...state.project!.document,scenes:[...state.project!.document.scenes,{...state.project!.document.scenes[0],id:'第二场景',nodes:[]}]}}}))
+      useEditorStore.getState().setActiveScene('第二场景')
+      await applyRecoveredCanvasTask(processing,{...detached,sceneId:'第二场景'},result)
+      const ids=useEditorStore.getState().project!.document.scenes.flatMap(scene=>scene.nodes.map(node=>node.id))
+      expect(ids).toHaveLength(2);expect(new Set(ids).size).toBe(2)
+      expect(useEditorStore.getState().project!.generations[generationIdForTask(recoveryId)].status).toBe('succeeded')
+    })
     it('显式添加视频到当前场景',async()=>{
       const video={kind:'video' as const,ordinal:0,objectKey:`videos/${recoveryOwner}/${recoveryId}/0.mp4`,mimeType:'video/mp4',width:640,height:360,url:'https://example.invalid/0.mp4',
         urlExpiresAt:new Date(Date.now()+900000).toISOString(),availability:'available' as const,video:{durationSeconds:5,hasAudio:false,retentionExpiresAt:'2099-01-01T00:00:00Z'}} as TaskCenterMedia

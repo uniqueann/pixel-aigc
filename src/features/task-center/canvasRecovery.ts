@@ -41,7 +41,7 @@ export async function applyRecoveredCanvasTask(detail:TaskCenterDetail,context:C
   const outputs:Array<{asset:ImageAsset|VideoAsset;node:ImageNode|VideoNode}>=[]
   for(const result of candidates) {
     check(context)
-    const nodeId=`generated-node:${task.sourceId}:${result.ordinal}`
+    const nodeId=detached?`generated-node:${task.sourceId}:${result.ordinal}:${context.sceneId}`:`generated-node:${task.sourceId}:${result.ordinal}`
     const existingAsset=Object.values(project.assets).find((asset):asset is ImageAsset|VideoAsset=>(asset.type==='image'||asset.type==='video')&&asset.objectKey===result.objectKey)
     // 已插入或被用户删除的既有结果不因刷新重新添加；迟到的新序号仍可接回。
     if(scene.nodes.some(node=>node.id===nodeId)||(!explicit&&existingAsset&&old?.outputAssetIds.includes(existingAsset.id)))continue
@@ -73,7 +73,7 @@ export async function applyRecoveredCanvasTask(detail:TaskCenterDetail,context:C
   if(fresh.length||remove.length)current.executeCommand(new ResolveGenerationCommand(context.sceneId,remove,fresh))
   const previous=useEditorStore.getState().project!.generations[generationId]
   if(matched||explicit)current.registerGeneration({id:generationId,backendTaskId:task.sourceId,capability:task.capability as Capability,
-    status:task.state==='expired'?'failed':task.state,input:detail.params??previous?.input??{},inputAssetIds:record?.context.inputAssetIds??previous?.inputAssetIds??[],
+    status:task.state==='expired'?'failed':detached&&!terminal?'succeeded':task.state,input:detail.params??previous?.input??{},inputAssetIds:record?.context.inputAssetIds??previous?.inputAssetIds??[],
     outputAssetIds:[...new Set([...(previous?.outputAssetIds??[]),...fresh.map(output=>output.asset.id)])],createdAt:task.createdAt,updatedAt:task.updatedAt,error:formatTaskErrorMessage(task,detail.errorMessage)??undefined})
   if(record&&terminal)usePersistenceStore.getState().setRecovery({...record,applied:true})
   if(fresh.length)current.selectNodes([fresh[0].node.id])
