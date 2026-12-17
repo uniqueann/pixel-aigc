@@ -240,5 +240,11 @@ describe('SEO 静态文件（robots.txt、sitemap.xml、about.html、privacy.htm
       expect(html, name).not.toContain('$6.99')
       expect(html, name).not.toContain('$19.99')
     }
+
+    // 防回归：about.html 中英文文案均应展示 7 款图像模型，不得回退为旧的 6 款
+    expect(about).not.toContain('6 款图像模型')
+    expect(about).not.toContain('6 image models')
+    expect(about).toContain('7 款图像模型')
+    expect(about).toContain('7 image models')
   })
 })
