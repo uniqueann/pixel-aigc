@@ -146,10 +146,14 @@ describe('P1 公开双语帮助中心全量 22 页静态生成与文档纠偏', 
     const zhCredits = renderHelpArticleDocument('zh-CN', docs['zh-CN'], docs['zh-CN'].articles.find(a => a.slug === 'credits')!)
     expect(zhCredits).toContain('GPT Image 2.6')
     expect(zhCredits).toContain('Nano Banana 2.1')
+    expect(zhCredits).toContain('Nano Banana 3')
     expect(zhCredits).toContain('MiniMax H3')
     expect(zhCredits).toContain('DeepSeek Flash')
     expect(zhCredits).toContain('href="/features"')
     expect(zhCredits).toContain('href="/try"')
+
+    const enCredits = renderHelpArticleDocument('en', docs.en, docs.en.articles.find(a => a.slug === 'credits')!)
+    expect(enCredits).toContain('Nano Banana 3')
 
     const enCanvas = renderHelpArticleDocument('en', docs.en, docs.en.articles.find(a => a.slug === 'canvas')!)
     expect(enCanvas).toContain('href="/en/features/free-canvas"')

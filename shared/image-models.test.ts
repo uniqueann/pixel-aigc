@@ -8,6 +8,8 @@ import {
   GPT_IMAGE_26_SPEED_HINT,
   IMAGE_MODEL_PROFILES,
   LEGACY_NANO_BANANA_PROFILE_ID,
+  NANO_BANANA_3_MODEL,
+  NANO_BANANA_3_PROFILE_ID,
   NANO_BANANA_MODEL,
   NANO_BANANA_PROFILE_ID,
   canonicalizeImageModelProfileId,
@@ -118,6 +120,39 @@ describe('nearestRatio / mapDragonCodeSize', () => {
     expect(defaultImageModel('text_to_image')?.id).toBe('dragoncode:gpt-image-2')
   })
 
+  it('Nano Banana 3 默认关闭，走 AI Gateway，按 1K/2K/4K 报价且公开接口不含供应商成本', () => {
+    const profile = IMAGE_MODEL_PROFILES.find(item => item.id === NANO_BANANA_3_PROFILE_ID)
+    expect(profile).toMatchObject({
+      provider: 'ai-gateway',
+      vendor: 'google',
+      model: NANO_BANANA_3_MODEL,
+      label: 'Nano Banana 3',
+      enabled: false,
+      operations: ['text_to_image', 'image_edit', 'variation'],
+      pricing: {
+        unit: 'image',
+        creditsPerImage: { '1k': 4, '2k': 6, '4k': 14 },
+        vendorCost: { '1k': '0.039359', '2k': '0.059038', '4k': '0.137755' },
+        vendorCurrency: 'USD',
+      },
+    })
+    expect(profile?.defaultFor).toBeUndefined()
+    expect(profile?.ui.supportsMask).toBe(false)
+    expect(profile?.ui.maxCount).toBe(4)
+    expect(profile?.ui.resolutions).toEqual(['1k', '2k', '4k'])
+    expect(profile?.ui.ratios).toHaveLength(15)
+    expect(profile?.ui.ratios).toEqual(IMAGE_MODEL_PROFILES.find(item => item.id === NANO_BANANA_PROFILE_ID)?.ui.ratios)
+    expect(profile?.ui.maxRefImages).toBe(14)
+    expect(profile?.ui.promptMaxLength).toBe(PROMPT_MAX_LENGTH)
+    expect(profile?.ui.resolutionRatioConstraints).toBeUndefined()
+    expect(profile?.hints).toEqual({ text_to_image: '支持 4K', image_input: '支持 4K', single_image: '支持 4K' })
+    const published = publicImageModel(profile!)
+    expect(published.pricing).toEqual({ unit: 'image', creditsPerImage: { '1k': 4, '2k': 6, '4k': 14 } })
+    expect(JSON.stringify(published)).not.toContain('vendorCost')
+    expect(JSON.stringify(published)).not.toContain('0.039359')
+    expect(defaultImageModel('text_to_image')?.id).toBe('dragoncode:gpt-image-2')
+  })
+
   it('GPT Image 2 积分与 Nano Banana 2.1 相同，供应商成本保持原值', () => {
     const gpt = IMAGE_MODEL_PROFILES.find(item => item.id === 'dragoncode:gpt-image-2')
     const nano = IMAGE_MODEL_PROFILES.find(item => item.id === NANO_BANANA_PROFILE_ID)
@@ -171,6 +206,7 @@ describe('nearestRatio / mapDragonCodeSize', () => {
       ['bailian:qwen-image-3.0-pro', 'qwen'],
       ['bailian:qwen-image-2.1-pro', 'qwen'],
       [NANO_BANANA_PROFILE_ID, 'google'],
+      [NANO_BANANA_3_PROFILE_ID, 'google'],
       ['mock:image-stage2','openai'],
     ])
     for (const profile of IMAGE_MODEL_PROFILES) {
@@ -178,12 +214,17 @@ describe('nearestRatio / mapDragonCodeSize', () => {
       expect(imageModelVendor(profile.id)).toBe(profile.vendor)
     }
     expect(imageModelVendor('ai-gateway:google/gemini-nano-banana-2.1')).toBe('google')
+    expect(imageModelVendor(NANO_BANANA_3_MODEL)).toBe('google')
+    expect(imageModelVendor(`ai-gateway:${NANO_BANANA_3_MODEL}`)).toBe('google')
     expect(imageModelVendor(LEGACY_NANO_BANANA_PROFILE_ID)).toBe('google')
     expect(canonicalizeImageModelProfileId(LEGACY_NANO_BANANA_PROFILE_ID)).toBe(NANO_BANANA_PROFILE_ID)
     expect(canonicalizeImageModelProfileId(NANO_BANANA_PROFILE_ID)).toBe(NANO_BANANA_PROFILE_ID)
+    expect(canonicalizeImageModelProfileId(NANO_BANANA_3_PROFILE_ID)).toBe(NANO_BANANA_3_PROFILE_ID)
     expect(canonicalizeImageModelProfileId('dragoncode:gpt-image-2')).toBe('dragoncode:gpt-image-2')
     expect(findImageModel(LEGACY_NANO_BANANA_PROFILE_ID)?.id).toBe(NANO_BANANA_PROFILE_ID)
     expect(findImageModel(LEGACY_NANO_BANANA_PROFILE_ID)?.label).toBe('Nano Banana 2.1')
+    expect(findImageModel(NANO_BANANA_3_PROFILE_ID)?.id).toBe(NANO_BANANA_3_PROFILE_ID)
+    expect(findImageModel(NANO_BANANA_3_PROFILE_ID)?.label).toBe('Nano Banana 3')
     expect(imageModelVendor('dragoncode:not-a-model')).toBeUndefined()
     expect(imageModelVendor('ai-gateway:some-other')).toBeUndefined()
     expect(imageModelVendor('deepseek:用户默认模型')).toBeUndefined()

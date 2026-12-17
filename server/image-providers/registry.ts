@@ -52,9 +52,10 @@ export function configuredImageModels(
     const provider = imageProviderById(active.provider)
     if (!provider) return []
     if (active.provider === 'mock') return provider.configured(env) ? [active] : []
-    // 千问、Nano Banana 和 GPT Image 2.6 的 profile.enabled 保持 false，避免积分说明和本地 Mock 在开关关闭时露出模型。
+    // 千问、Nano Banana 2.1/3 和 GPT Image 2.6 的 profile.enabled 保持 false，避免积分说明和本地 Mock 在开关关闭时露出模型。
     // 千问由 QWEN_IMAGE_ENABLED 与百炼 Key 决定。
-    // Nano Banana 在 AI_GATEWAY_IMAGE_ENABLED 和凭证就绪时改走 ai-gateway；否则仍看 OpenRouter 开关和 Key。
+    // Nano Banana 2.1 在 AI_GATEWAY_IMAGE_ENABLED 和凭证就绪时改走 ai-gateway；否则仍看 OpenRouter 开关和 Key。
+    // Nano Banana 3 只看 AI_GATEWAY_NANO_BANANA_3_ENABLED，不走 OpenRouter，也不跟随 2.1 的开关。
     // GPT Image 2.6 只看 AI_GATEWAY_GPT_IMAGE_ENABLED，不跟随 Nano Banana 的开关。
     if (active.provider === 'bailian' || active.provider === 'openrouter' || active.provider === 'ai-gateway') {
       return provider.configured(env) && provider.acceptsModel?.(active.model, env) === true ? [active] : []

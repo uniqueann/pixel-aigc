@@ -78,7 +78,7 @@ src/
 
 所有模型与同步工具积分单价以 `shared/image-models.ts`、`shared/video-models.ts`、`shared/video-replication.ts`、`shared/email-models.ts` 与 `shared/billing.ts` 为单一数据源：
 
-- **图像模型（1K / 2K / 4K 单张积分）**：GPT Image 2（`4 / 6 / 14`）、GPT Image 2.6（`10 / 18 / 32`）、Qwen Image 3.0（`3 / 3 / —`）、Qwen Image 3.0 Pro（`4 / 8 / —`）、Qwen Image 2.1 Pro（`4 / 4 / —`）、Nano Banana 2.1（`4 / 6 / 14`）。
+- **图像模型（1K / 2K / 4K 单张积分）**：GPT Image 2（`4 / 6 / 14`）、GPT Image 2.6（`10 / 18 / 32`）、Qwen Image 3.0（`3 / 3 / —`）、Qwen Image 3.0 Pro（`4 / 8 / —`）、Qwen Image 2.1 Pro（`4 / 4 / —`）、Nano Banana 2.1（`4 / 6 / 14`）、Nano Banana 3（`4 / 6 / 14`）。
 - **同步工具**：智能抠图每月前 20 张免费（上海时间重置），超出 `1` 积分/张；消除 `5` 积分/次；重绘 `5` 积分/次；扩图 `5–10` 积分/次。纯本地水印、留白/裁剪转比例、流水线与电商套图排版导出均为 `0` 积分。
 - **结算与退款**：提交时预扣全部请求数量，成功后只按实际成功输出结算；失败和超时自动全额退回积分。积分账户按 `local`、`preview`、`production` 分开。登录后点击头部「积分 {n}」可查看本人流水。
 

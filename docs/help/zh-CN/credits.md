@@ -22,6 +22,7 @@
 | Qwen Image 3.0 Pro | Qwen | 1K / 2K | 4 / 8 / — 积分/张 | 最多 3 张 |
 | Qwen Image 2.1 Pro | Qwen | 1K / 2K | 4 / 4 / — 积分/张 | 最多 10 张 |
 | Nano Banana 2.1 | Google | 1K / 2K / 4K | 4 / 6 / 14 积分/张 | 最多 14 张 |
+| Nano Banana 3 | Google | 1K / 2K / 4K | 4 / 6 / 14 积分/张 | 最多 14 张 |
 
 > 注：GPT Image 2 的 4K 档位支持 `16:9`、`9:16`、`2:1`、`1:2`、`21:9`、`9:21` 画幅，其余比例自动按 2K（6 积分）生成与结算。
 

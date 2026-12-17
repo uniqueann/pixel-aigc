@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createHash } from 'node:crypto'
-import { GPT_IMAGE_26_PROFILE_ID, LEGACY_NANO_BANANA_PROFILE_ID, NANO_BANANA_PROFILE_ID } from '../../shared/image-models.js'
+import { GPT_IMAGE_26_PROFILE_ID, LEGACY_NANO_BANANA_PROFILE_ID, NANO_BANANA_3_MODEL, NANO_BANANA_3_PROFILE_ID, NANO_BANANA_PROFILE_ID } from '../../shared/image-models.js'
 import { createAiGatewayImageProvider, type AiGatewayResultStore } from '../image-providers/ai-gateway/client.js'
 import { aiGatewayImageSettings } from '../image-providers/ai-gateway/config.js'
 import { MOCK_PNG_1X1 } from '../image-providers/mock.js'
@@ -15,7 +15,7 @@ import {
 
 const user = { id: '00000000-0000-4000-8000-000000000001', email: 'alice@example.com', suggestedName: 'A', avatarUrl: null, providers: ['email'] }
 const KEYS = [
-  'AI_GATEWAY_API_KEY', 'AI_GATEWAY_IMAGE_ENABLED', 'AI_GATEWAY_GPT_IMAGE_ENABLED', 'VERCEL', 'VERCEL_OIDC_TOKEN',
+  'AI_GATEWAY_API_KEY', 'AI_GATEWAY_IMAGE_ENABLED', 'AI_GATEWAY_GPT_IMAGE_ENABLED', 'AI_GATEWAY_NANO_BANANA_3_ENABLED', 'VERCEL', 'VERCEL_OIDC_TOKEN',
   'OPENROUTER_API_KEY', 'OPENROUTER_IMAGE_ENABLED', 'DRAGONCODE_API_KEY',
 ] as const
 const previous = Object.fromEntries(KEYS.map(key => [key, process.env[key]]))
@@ -271,5 +271,85 @@ describe('AI Gateway GPT Image 2.6 任务', () => {
       images: [{ image_url: `https://r2.test/${sourceKey}` }],
     })
     expect(finished.job.provider_params.vendor).toMatchObject({ cost: 0.08832, currency: 'USD' })
+  })
+})
+
+describe('AI Gateway Nano Banana 3 任务', () => {
+  it('仅开 NB3 开关时走 AI Gateway，文生图和编辑都用 NB3 请求体并结算积分与成本', async () => {
+    process.env.AI_GATEWAY_API_KEY = 'gw-test-key'
+    process.env.AI_GATEWAY_NANO_BANANA_3_ENABLED = 'true'
+    delete process.env.AI_GATEWAY_IMAGE_ENABLED
+    delete process.env.AI_GATEWAY_GPT_IMAGE_ENABLED
+
+    const fetchImpl = vi.fn().mockImplementation(async () => jsonResponse(imageBody(0.0425)))
+    const { rt, billing, provider } = runtime(fetchImpl)
+    const store = createMemoryStore(user.id)
+    const created = await createImageJobInStore(store, user, createImageTaskSchema.parse({
+      capability: 'text_to_image',
+      requestId: '00000000-0000-4000-8000-000000000951',
+      modelProfileId: NANO_BANANA_3_PROFILE_ID,
+      params: { prompt: '橙色香水瓶置于浅色木桌', size: { width: 1024, height: 1024 }, count: 1, resolution: '1k' },
+    }), rt)
+    expect(created.bundle.job).toMatchObject({
+      provider: 'ai-gateway',
+      model_profile_id: NANO_BANANA_3_PROFILE_ID,
+      credits_reserved: 4,
+    })
+    expect(created.bundle.job.provider_params).toMatchObject({ model: NANO_BANANA_3_MODEL, aspectRatio: '1:1', imageSize: '1K' })
+    const outcomes = await (await import('./service.js')).runProviderSubmits(created.bundle, provider, user.id, rt)
+    const finished = await finishSubmittedImageJob(store, created.bundle, outcomes, rt, provider)
+    expect(finished.job).toMatchObject({ status: 'succeeded', billing_state: 'settled', credits_charged: 4 })
+    expect(billing.settle).toHaveBeenCalledWith({ jobId: created.bundle.job.id, charged: 4 })
+    expect(finished.job.provider_params.vendor).toMatchObject({ cost: 0.0425, currency: 'USD' })
+    expect(String(fetchImpl.mock.calls[0][0])).toBe('https://ai-gateway.vercel.sh/v1/chat/completions')
+    const body = JSON.parse(String(fetchImpl.mock.calls[0][1]?.body))
+    expect(body.model).toBe(NANO_BANANA_3_MODEL)
+    expect(body.providerOptions).toEqual({
+      google: { responseFormat: [{ type: 'image', aspectRatio: '1:1', imageSize: '1K' }] },
+      vertex: { imageConfig: { aspectRatio: '1:1', imageSize: '1K' } },
+    })
+
+    const editFetch = vi.fn().mockImplementation(async () => jsonResponse(imageBody()))
+    const editRuntime = runtime(editFetch)
+    const editStore = createMemoryStore(user.id)
+    const sourceKey = `temporary/task-inputs/${user.id}/source.png`
+    const edit = await createImageJobInStore(editStore, user, createImageTaskSchema.parse({
+      capability: 'image_edit',
+      requestId: '00000000-0000-4000-8000-000000000952',
+      modelProfileId: NANO_BANANA_3_PROFILE_ID,
+      params: {
+        sourceImageKey: sourceKey,
+        prompt: '换成白底',
+        count: 1,
+        resolution: '2k',
+        sourceWidth: 1280,
+        sourceHeight: 720,
+        size: { width: 1280, height: 720 },
+      },
+    }), editRuntime.rt)
+    expect(edit.bundle.job.credits_reserved).toBe(6)
+    const editOutcomes = await (await import('./service.js')).runProviderSubmits(edit.bundle, editRuntime.provider, user.id, editRuntime.rt)
+    const editFinished = await finishSubmittedImageJob(editStore, edit.bundle, editOutcomes, editRuntime.rt, editRuntime.provider)
+    expect(editFinished.job.provider_params.vendor).toMatchObject({ cost: 0.059038, currency: 'USD' })
+    const editBody = JSON.parse(String(editFetch.mock.calls[0][1]?.body))
+    expect(editBody.providerOptions).toEqual({
+      google: { responseFormat: [{ type: 'image', aspectRatio: '16:9', imageSize: '2K' }] },
+      vertex: { imageConfig: { aspectRatio: '16:9', imageSize: '2K' } },
+    })
+
+    const failFetch = vi.fn().mockImplementation(async () => jsonResponse({ error: { message: 'Insufficient credits' } }, 402))
+    const failRuntime = runtime(failFetch)
+    const failStore = createMemoryStore(user.id)
+    const failed = await createImageJobInStore(failStore, user, createImageTaskSchema.parse({
+      capability: 'text_to_image',
+      requestId: '00000000-0000-4000-8000-000000000953',
+      modelProfileId: NANO_BANANA_3_PROFILE_ID,
+      params: { prompt: '白色陶瓷杯', size: { width: 1024, height: 1024 }, count: 2, resolution: '4k' },
+    }), failRuntime.rt)
+    expect(failed.bundle.job.credits_reserved).toBe(28)
+    const failOutcomes = await (await import('./service.js')).runProviderSubmits(failed.bundle, failRuntime.provider, user.id, failRuntime.rt)
+    const released = await finishSubmittedImageJob(failStore, failed.bundle, failOutcomes, failRuntime.rt, failRuntime.provider)
+    expect(released.job).toMatchObject({ status: 'failed', billing_state: 'released', credits_charged: 0, error_code: 'INSUFFICIENT_BALANCE' })
+    expect(failRuntime.billing.release).toHaveBeenCalledWith(failed.bundle.job.id)
   })
 })

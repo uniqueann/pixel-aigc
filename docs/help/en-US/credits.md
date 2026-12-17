@@ -22,6 +22,7 @@ New accounts automatically receive **30 welcome credits** to explore Image Studi
 | Qwen Image 3.0 Pro | Qwen | 1K / 2K | 4 / 8 / — credits | Up to 3 |
 | Qwen Image 2.1 Pro | Qwen | 1K / 2K | 4 / 4 / — credits | Up to 10 |
 | Nano Banana 2.1 | Google | 1K / 2K / 4K | 4 / 6 / 14 credits | Up to 14 |
+| Nano Banana 3 | Google | 1K / 2K / 4K | 4 / 6 / 14 credits | Up to 14 |
 
 > Note: GPT Image 2 4K supports `16:9`, `9:16`, `2:1`, `1:2`, `21:9`, and `9:21`; other ratios automatically generate and settle at 2K (6 credits).
 

@@ -93,7 +93,7 @@ describe('公开落地页静态生成、视觉升级与内容合规', () => {
     const html = renderLandingDocument(locale)
 
     const realImageModels = IMAGE_MODEL_PROFILES.filter(profile => profile.provider !== 'mock')
-    expect(realImageModels).toHaveLength(6)
+    expect(realImageModels).toHaveLength(7)
     for (const model of realImageModels) {
       expect(html).toContain(model.label)
     }
