@@ -254,7 +254,7 @@ export const LANDING_COPY: Record<MarketingLocale, LandingLocaleCopy> = {
       canvasPreview: {
         modeLabels: ['文生图', '文生视频 / 图生视频', '视频复刻'],
         nodes: [
-          { title: '文生图 · 1K / 2K / 4K', meta: '支持 6 款图像模型与多图参考' },
+          { title: '文生图 · 1K / 2K / 4K', meta: `支持 ${IMAGE_MODEL_COUNT} 款图像模型与多图参考` },
           { title: '图生视频 · 5 秒 / 10 秒', meta: 'Seedance 2.0 fast · MiniMax H3 · HappyWan' },
           { title: '视频复刻 · 720p', meta: '2–15 秒参考片 → 4–15 秒成片' },
         ],
@@ -560,7 +560,7 @@ export const LANDING_COPY: Record<MarketingLocale, LandingLocaleCopy> = {
       canvasPreview: {
         modeLabels: ['Text to Image', 'Text / Image to Video', 'Video Replication'],
         nodes: [
-          { title: 'Text to Image · 1K / 2K / 4K', meta: '6 image models & multi-image references' },
+          { title: 'Text to Image · 1K / 2K / 4K', meta: `${IMAGE_MODEL_COUNT} image models & multi-image references` },
           { title: 'Image to Video · 5s / 10s', meta: 'Seedance 2.0 fast · MiniMax H3 · HappyWan' },
           { title: 'Video Replication · 720p', meta: '2–15s reference → 4–15s output' },
         ],
@@ -623,7 +623,7 @@ export const LANDING_COPY: Record<MarketingLocale, LandingLocaleCopy> = {
           id: 'canvas',
           shortLabel: 'Free Canvas',
           title: 'Free Canvas & Video Replication',
-          description: 'Arrange assets and variations on an infinite board, generate images across 6 models, and launch Text-to-Video, Image-to-Video, and Video Replication jobs.',
+          description: `Arrange assets and variations on an infinite board, generate images across ${IMAGE_MODEL_COUNT} models, and launch Text-to-Video, Image-to-Video, and Video Replication jobs.`,
           footnote: `Generated videos stay in My Assets for ${MARKETING_CATALOG.videoReplication.outputRetentionDays} days.`,
         },
         {

@@ -4,7 +4,7 @@ import { configuredImageModels, imageModelsAvailable, publicConfiguredImageModel
 const KEYS = [
   'DRAGONCODE_API_KEY', 'DASHSCOPE_API_KEY', 'QWEN_IMAGE_ENABLED', 'QWEN_IMAGE_API_KEY', 'QWEN_IMAGE_MODELS',
   'OPENROUTER_API_KEY', 'OPENROUTER_IMAGE_ENABLED', 'OPENROUTER_BASE_URL',
-  'AI_GATEWAY_API_KEY', 'AI_GATEWAY_IMAGE_ENABLED', 'AI_GATEWAY_GPT_IMAGE_ENABLED', 'VERCEL', 'VERCEL_OIDC_TOKEN',
+  'AI_GATEWAY_API_KEY', 'AI_GATEWAY_IMAGE_ENABLED', 'AI_GATEWAY_GPT_IMAGE_ENABLED', 'AI_GATEWAY_NANO_BANANA_3_ENABLED', 'VERCEL', 'VERCEL_OIDC_TOKEN',
   'AIGC_IMAGE_MOCK_PROVIDER', 'VERCEL_ENV', 'AIGC_RUNTIME_SCOPE',
 ] as const
 const previous = Object.fromEntries(KEYS.map(key => [key, process.env[key]]))
@@ -16,6 +16,7 @@ beforeEach(() => {
   delete process.env.AI_GATEWAY_API_KEY
   delete process.env.AI_GATEWAY_IMAGE_ENABLED
   delete process.env.AI_GATEWAY_GPT_IMAGE_ENABLED
+  delete process.env.AI_GATEWAY_NANO_BANANA_3_ENABLED
   delete process.env.VERCEL_OIDC_TOKEN
   delete process.env.VERCEL
   delete process.env.AIGC_IMAGE_MOCK_PROVIDER
@@ -173,5 +174,56 @@ describe('图片模型目录', () => {
     expect(publicConfiguredImageModels('image_edit').map(model => model.id)).toEqual(models.map(model => model.id))
     expect(publicConfiguredImageModels('variation').map(model => model.id)).toEqual(models.map(model => model.id))
     expect(publicConfiguredImageModels('text_to_image').some(model => model.id === 'gemini-nano-banana-2.1')).toBe(false)
+  })
+
+  it('Nano Banana 3 开关关闭时即使 2.1/2.6/OpenRouter 打开也不列出', () => {
+    process.env.DRAGONCODE_API_KEY = 'sk-dragon'
+    process.env.AI_GATEWAY_API_KEY = 'gw-test-key'
+    process.env.AI_GATEWAY_IMAGE_ENABLED = 'true'
+    process.env.AI_GATEWAY_GPT_IMAGE_ENABLED = 'true'
+    process.env.OPENROUTER_API_KEY = 'sk-openrouter'
+    process.env.OPENROUTER_IMAGE_ENABLED = 'true'
+    delete process.env.AI_GATEWAY_NANO_BANANA_3_ENABLED
+    const ids = publicConfiguredImageModels('text_to_image').map(model => model.id)
+    expect(ids).toEqual(['dragoncode:gpt-image-2', 'gpt-image-2.6-flare', 'gemini-nano-banana-2.1'])
+    expect(ids).not.toContain('gemini-nano-banana-3')
+
+    process.env.AI_GATEWAY_NANO_BANANA_3_ENABLED = 'true'
+    delete process.env.AI_GATEWAY_API_KEY
+    delete process.env.VERCEL
+    delete process.env.VERCEL_OIDC_TOKEN
+    expect(publicConfiguredImageModels('text_to_image').map(model => model.id)).not.toContain('gemini-nano-banana-3')
+  })
+
+  it('Nano Banana 3 开关和 Gateway 凭证就绪后列出且积分 4/6/14，不影响 2.1 与默认模型', () => {
+    process.env.DRAGONCODE_API_KEY = 'sk-dragon'
+    process.env.AI_GATEWAY_API_KEY = 'gw-test-key'
+    process.env.AI_GATEWAY_NANO_BANANA_3_ENABLED = 'true'
+    delete process.env.AI_GATEWAY_IMAGE_ENABLED
+    delete process.env.AI_GATEWAY_GPT_IMAGE_ENABLED
+    delete process.env.OPENROUTER_API_KEY
+    const models = publicConfiguredImageModels('text_to_image')
+    expect(models.map(model => model.id)).toEqual(['dragoncode:gpt-image-2', 'gemini-nano-banana-3'])
+    expect(models[0].defaultFor).toEqual(['image_edit', 'variation'])
+    expect(models[1]).toMatchObject({
+      id: 'gemini-nano-banana-3',
+      provider: 'ai-gateway',
+      vendor: 'google',
+      label: 'Nano Banana 3',
+      pricing: { unit: 'image', creditsPerImage: { '1k': 4, '2k': 6, '4k': 14 } },
+    })
+    expect(models[1].defaultFor).toBeUndefined()
+    expect(JSON.stringify(models[1])).not.toContain('vendorCost')
+    expect(publicConfiguredImageModels('image_edit').map(model => model.id)).toEqual(models.map(model => model.id))
+    expect(publicConfiguredImageModels('variation').map(model => model.id)).toEqual(models.map(model => model.id))
+
+    process.env.AI_GATEWAY_IMAGE_ENABLED = 'true'
+    process.env.AI_GATEWAY_GPT_IMAGE_ENABLED = 'true'
+    expect(publicConfiguredImageModels('text_to_image').map(model => model.id)).toEqual([
+      'dragoncode:gpt-image-2',
+      'gpt-image-2.6-flare',
+      'gemini-nano-banana-2.1',
+      'gemini-nano-banana-3',
+    ])
   })
 })

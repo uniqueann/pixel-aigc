@@ -127,7 +127,7 @@ const PRICING_COPY: Record<MarketingLocale, PricingLocaleCopy> = {
     htmlLang: 'zh-CN',
     seo: {
       title: '透明计费与积分表 · AIGC 工作台 · PixelsAI',
-      description: `查看 PixelsAI（AIGC 工作台）完整透明的积分单价与免费额度：注册即赠 ${MARKETING_CATALOG.initialCredits} 积分，批量抠图每月前 ${MARKETING_CATALOG.bgRemoveMonthlyFree} 张免费（上海时间重置），6 款图像模型、Seedance 2.0 fast / MiniMax H3 / HappyWan 视频与 3×3 视频复刻档位、外贸邮件 3 模型单价与交互式积分试算器。`,
+      description: `查看 PixelsAI（AIGC 工作台）完整透明的积分单价与免费额度：注册即赠 ${MARKETING_CATALOG.initialCredits} 积分，批量抠图每月前 ${MARKETING_CATALOG.bgRemoveMonthlyFree} 张免费（上海时间重置），${MARKETING_CATALOG.imageModels.length} 款图像模型、Seedance 2.0 fast / MiniMax H3 / HappyWan 视频与 3×3 视频复刻档位、外贸邮件 3 模型单价与交互式积分试算器。`,
       canonicalUrl: `${CANONICAL_ORIGIN}/pricing`,
       ogImageAlt: 'AIGC 工作台 · PixelsAI 透明计费与积分表',
     },
@@ -196,7 +196,7 @@ const PRICING_COPY: Record<MarketingLocale, PricingLocaleCopy> = {
       ctaAuthed: '进入工作台运行',
     },
     imageSection: {
-      title: '图像生成与编辑模型单价（6 款）',
+      title: `图像生成与编辑模型单价（${MARKETING_CATALOG.imageModels.length} 款）`,
       lead: '覆盖图片工作站（智能编辑、重新打光、裂变、融合、精修）、自由画布文生图与电商套图槽位出图。',
       cols: {
         model: '模型名称',
@@ -299,7 +299,7 @@ const PRICING_COPY: Record<MarketingLocale, PricingLocaleCopy> = {
     htmlLang: 'en',
     seo: {
       title: 'Transparent Pricing & Credits · PixelsAI',
-      description: `Complete credit rates and free quotas for PixelsAI: ${MARKETING_CATALOG.initialCredits} welcome credits on signup, ${MARKETING_CATALOG.bgRemoveMonthlyFree} free background removals/month (Asia/Shanghai reset), 6 image models, Seedance 2.0 fast / MiniMax H3 / HappyWan video, 3×3 Video Replication matrix, 3 email models, and an interactive estimator.`,
+      description: `Complete credit rates and free quotas for PixelsAI: ${MARKETING_CATALOG.initialCredits} welcome credits on signup, ${MARKETING_CATALOG.bgRemoveMonthlyFree} free background removals/month (Asia/Shanghai reset), ${MARKETING_CATALOG.imageModels.length} image models, Seedance 2.0 fast / MiniMax H3 / HappyWan video, 3×3 Video Replication matrix, 3 email models, and an interactive estimator.`,
       canonicalUrl: `${CANONICAL_ORIGIN}/en/pricing`,
       ogImageAlt: 'PixelsAI Transparent Pricing & Credit Calculator',
     },
@@ -368,7 +368,7 @@ const PRICING_COPY: Record<MarketingLocale, PricingLocaleCopy> = {
       ctaAuthed: 'Run in Workbench',
     },
     imageSection: {
-      title: 'Image Generation & Editing Models (6)',
+      title: `Image Generation & Editing Models (${MARKETING_CATALOG.imageModels.length})`,
       lead: 'Used across Image Studio (Smart Edit, Relight, Variations, Fusion, Retouch), Free Canvas Text-to-Image, and E-Commerce Suite.',
       cols: {
         model: 'Model',

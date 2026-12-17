@@ -23,6 +23,7 @@ import {
   aiGatewayGptImageSettings,
   aiGatewayImageAvailable,
   aiGatewayImageSettings,
+  aiGatewayNanoBanana3Settings,
   type AiGatewayImageSettings,
 } from './config.js'
 import { classifyAiGatewayFailure, clipGatewayLog, readGatewayFailure } from './errors.js'
@@ -36,7 +37,14 @@ import {
   mapGptImageRequest,
   withGptImageTokenCost,
 } from './gpt-image.js'
-import { AI_GATEWAY_IMAGE_CAPABILITIES, AI_GATEWAY_IMAGE_RATIOS, buildAiGatewayChatBody, mapAiGatewayImageRequest } from './mapping.js'
+import {
+  AI_GATEWAY_IMAGE_CAPABILITIES,
+  AI_GATEWAY_IMAGE_RATIOS,
+  buildAiGatewayChatBody,
+  buildNanoBanana3ChatBody,
+  isNanoBanana3Model,
+  mapAiGatewayImageRequest,
+} from './mapping.js'
 import {
   aiGatewayResultKey,
   aiGatewayResultUrl,
@@ -149,6 +157,7 @@ export function createAiGatewayImageProvider(
   store: AiGatewayResultStore = r2AiGatewayResultStore(),
   readOidc: () => Promise<string> = readVercelOidcToken,
   readGptConfig: (env?: NodeJS.ProcessEnv) => AiGatewayImageSettings | null = aiGatewayGptImageSettings,
+  readNanoBanana3Config: (env?: NodeJS.ProcessEnv) => AiGatewayImageSettings | null = aiGatewayNanoBanana3Settings,
 ): ImageProvider {
   const settingsOf = (env?: NodeJS.ProcessEnv) => {
     const settings = readConfig(env)
@@ -211,6 +220,11 @@ export function createAiGatewayImageProvider(
       const gpt = readGptConfig()
       if (!gpt) throw new ProviderError('INVALID_KEY', '尚未配置 AI Gateway 凭证', false, 503)
       return gpt
+    }
+    if (isNanoBanana3Model(model)) {
+      const nb3 = readNanoBanana3Config()
+      if (!nb3) throw new ProviderError('INVALID_KEY', '尚未配置 AI Gateway 凭证', false, 503)
+      return nb3
     }
     return settingsOf()
   }
@@ -318,20 +332,29 @@ export function createAiGatewayImageProvider(
   async function generate(input: ProviderSubmitInput, ctx: ProviderContext, key: string) {
     const cached = await replay(ctx, key, input.ordinal ?? 0)
     if (cached) return cached
-    const settings = settingsOf()
+    const settings = settingsFor(input.model)
     const aspectRatio = input.providerParams.aspectRatio
     const imageSize = input.providerParams.imageSize
     if (!isRatio(aspectRatio) || !isImageSize(imageSize)) {
       throw new ProviderError('INVALID_PARAMS', '图片尺寸不被支持', false, 400)
     }
     const token = await bearerToken(settings, readOidc)
-    const body = buildAiGatewayChatBody({
-      model: input.model || settings.model,
-      prompt: input.prompt,
-      images: input.images,
-      aspectRatio,
-      imageSize,
-    })
+    const model = input.model || settings.model
+    const body = isNanoBanana3Model(model)
+      ? buildNanoBanana3ChatBody({
+          model,
+          prompt: input.prompt,
+          images: input.images,
+          aspectRatio,
+          imageSize,
+        })
+      : buildAiGatewayChatBody({
+          model,
+          prompt: input.prompt,
+          images: input.images,
+          aspectRatio,
+          imageSize,
+        })
     const url = `${settings.baseUrl}/chat/completions`
     const { payload, started } = await postChat(url, body, settings, token, ctx)
     const parsed = parseAiGatewayImageResponse(payload)
@@ -367,10 +390,14 @@ export function createAiGatewayImageProvider(
       }
     },
     configured(env?: NodeJS.ProcessEnv) {
-      return readConfig(env) !== null || readGptConfig(env) !== null
+      return readConfig(env) !== null || readGptConfig(env) !== null || readNanoBanana3Config(env) !== null
     },
     acceptsModel(model: string, env?: NodeJS.ProcessEnv) {
       if (isGptImageModel(model)) return readGptConfig(env) !== null
+      if (isNanoBanana3Model(model)) {
+        const nb3 = readNanoBanana3Config(env)
+        return nb3 !== null && nb3.model === model
+      }
       const settings = readConfig(env)
       return aiGatewayImageAvailable(env) && settings?.model === model
     },
@@ -379,7 +406,7 @@ export function createAiGatewayImageProvider(
       return mapAiGatewayImageRequest(req, model)
     },
     jobPolicy(env?: NodeJS.ProcessEnv) {
-      const settings = readConfig(env) ?? readGptConfig(env)
+      const settings = readConfig(env) ?? readGptConfig(env) ?? readNanoBanana3Config(env)
       return {
         taskTimeoutMs: settings?.taskTimeoutMs ?? DEFAULT_AI_GATEWAY_TASK_TIMEOUT_MS,
         pollIntervalMs: settings?.pollIntervalMs ?? DEFAULT_AI_GATEWAY_POLL_INTERVAL_MS,

@@ -60,7 +60,7 @@ src/
 - `GenerationTask → GenerationJob → Asset` 适配链路，以及图片工作站 Controller、工具注册表和请求构建器。
 - 智能编辑支持上传图片、编辑提示词、1–4 个候选结果及基于候选继续生成。
 - 邮件助手支持总结、回复、润色、语法检查，提供 DeepSeek Flash（1 积分）、DeepSeek V4 Pro（3 积分）与 Gemini 3.8 Flash（3 积分），支持 8 语种与 CSV 批量处理，保留最近 7 天任务。
-- FreeCanvas 空间画布、ImageNode/VideoNode 编辑、6 款图像模型文生图、多图参考裂变，以及 **Seedance 2.0 fast**（720p 5s 50 / 10s 100 积分）与 **MiniMax H3**（768p 50/100 积分，2K 80/160 积分）文生视频与图生视频；视频成品在「我的资产」保留 30 天。
+- FreeCanvas 空间画布、ImageNode/VideoNode 编辑、7 款图像模型文生图、多图参考裂变，以及 **Seedance 2.0 fast**（720p 5s 50 / 10s 100 积分）与 **MiniMax H3**（768p 50/100 积分，2K 80/160 积分）文生视频与图生视频；视频成品在「我的资产」保留 30 天。
 - 自由画布「视频复刻」首版已实现（#302，2026-11-19；#303，2026-11-25）：支持上传或从画布选择参考视频（2–15 秒 MP4，保留 7 天）与商品图，通过 Seedance 2.0 Fast 双素材参考生成 4–15 秒 720p 视频，按 3×3 时长档位报价，成片回填当前画布。详见 [自由画布视频复刻首版方案](./docs/freecanvas-video-replication-plan.md)。
 - 电商套图工作台（`/ecommerce`）已上线 7 槽位结构化出图、规格标注图层、Amazon 美国站合规预检与 0 积分 ZIP 打包导出。
 - 当前项目通过 IndexedDB 自动保存，支持刷新恢复、版本化 Project JSON 导入导出、生成任务续接和多标签页编辑保护。
@@ -78,7 +78,7 @@ src/
 
 所有模型与同步工具积分单价以 `shared/image-models.ts`、`shared/video-models.ts`、`shared/video-replication.ts`、`shared/email-models.ts` 与 `shared/billing.ts` 为单一数据源：
 
-- **图像模型（1K / 2K / 4K 单张积分）**：GPT Image 2（`4 / 6 / 14`）、GPT Image 2.6（`10 / 18 / 32`）、Qwen Image 3.0（`3 / 3 / —`）、Qwen Image 3.0 Pro（`4 / 8 / —`）、Qwen Image 2.1 Pro（`4 / 4 / —`）、Nano Banana 2.1（`4 / 6 / 14`）。
+- **图像模型（1K / 2K / 4K 单张积分）**：GPT Image 2（`4 / 6 / 14`）、GPT Image 2.6（`10 / 18 / 32`）、Qwen Image 3.0（`3 / 3 / —`）、Qwen Image 3.0 Pro（`4 / 8 / —`）、Qwen Image 2.1 Pro（`4 / 4 / —`）、Nano Banana 2.1（`4 / 6 / 14`）、Nano Banana 3（`4 / 6 / 14`）。
 - **同步工具**：智能抠图每月前 20 张免费（上海时间重置），超出 `1` 积分/张；消除 `5` 积分/次；重绘 `5` 积分/次；扩图 `5–10` 积分/次。纯本地水印、留白/裁剪转比例、流水线与电商套图排版导出均为 `0` 积分。
 - **结算与退款**：提交时预扣全部请求数量，成功后只按实际成功输出结算；失败和超时自动全额退回积分。积分账户按 `local`、`preview`、`production` 分开。登录后点击头部「积分 {n}」可查看本人流水。
 

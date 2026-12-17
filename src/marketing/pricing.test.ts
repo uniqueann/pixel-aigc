@@ -79,7 +79,7 @@ describe('P1 公开双语透明计费页 (/pricing & /en/pricing)', () => {
     const calcMatch = html.match(/<script id="pricing-calc-data" type="application\/json">([\s\S]*?)<\/script>/)
     expect(calcMatch).toBeTruthy()
     const payload = JSON.parse(calcMatch![1])
-    expect(payload.imageModels).toHaveLength(6)
+    expect(payload.imageModels).toHaveLength(7)
     expect(payload.emailModels).toHaveLength(3)
 
     // Compliance prohibitions

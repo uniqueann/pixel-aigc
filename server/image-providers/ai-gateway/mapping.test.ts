@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { AI_GATEWAY_IMAGE_RATIOS, buildAiGatewayChatBody, mapAiGatewayImageRequest } from './mapping.js'
+import { NANO_BANANA_3_MODEL } from '../../../shared/image-models.js'
+import {
+  AI_GATEWAY_IMAGE_RATIOS,
+  buildAiGatewayChatBody,
+  buildNanoBanana3ChatBody,
+  isNanoBanana3Model,
+  mapAiGatewayImageRequest,
+} from './mapping.js'
 
 const text = (width: number, height: number, resolution: '1k' | '2k' | '4k', count = 1) => ({
   operation: 'text_to_image' as const,
@@ -56,5 +63,43 @@ describe('AI Gateway 图片请求', () => {
     ])
     expect(body.providerOptions.google.imageConfig).toEqual({ aspectRatio: '3:2', imageSize: '2K' })
     expect(body.providerOptions.vertex.imageConfig).toEqual({ aspectRatio: '3:2', imageSize: '2K' })
+  })
+
+  it('Nano Banana 3 使用 google.responseFormat 与 vertex.imageConfig 构造请求', () => {
+    expect(isNanoBanana3Model(NANO_BANANA_3_MODEL)).toBe(true)
+    expect(isNanoBanana3Model('google/gemini-nano-banana-2.1')).toBe(false)
+    const mapped = mapAiGatewayImageRequest(text(1600, 900, '4k', 2), NANO_BANANA_3_MODEL)
+    expect(mapped).toMatchObject({
+      fanOut: 2,
+      providerParams: {
+        model: NANO_BANANA_3_MODEL,
+        aspectRatio: '16:9',
+        imageSize: '4K',
+        resolution: '4k',
+        n: 1,
+      },
+    })
+    const body = buildNanoBanana3ChatBody({
+      model: NANO_BANANA_3_MODEL,
+      prompt: '换成白底',
+      images: [{ url: 'https://r2.test/source.png' }],
+      aspectRatio: '16:9',
+      imageSize: '4K',
+    })
+    expect(body.model).toBe(NANO_BANANA_3_MODEL)
+    expect(body.modalities).toEqual(['text', 'image'])
+    expect(body.stream).toBe(false)
+    expect(body.messages[0].content).toEqual([
+      { type: 'text', text: '换成白底' },
+      { type: 'image_url', image_url: { url: 'https://r2.test/source.png' } },
+    ])
+    expect(body.providerOptions).toEqual({
+      google: { responseFormat: [{ type: 'image', aspectRatio: '16:9', imageSize: '4K' }] },
+      vertex: { imageConfig: { aspectRatio: '16:9', imageSize: '4K' } },
+    })
+    expect(body).not.toHaveProperty('image_config')
+    expect(body).not.toHaveProperty('plugins')
+    expect(body).not.toHaveProperty('tools')
+    expect(JSON.stringify(body)).not.toContain('web_search')
   })
 })

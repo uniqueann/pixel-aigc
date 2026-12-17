@@ -204,7 +204,7 @@ function renderFeatureShowcaseBlock(locale: MarketingLocale, slug: FeatureSlug):
         <div class="container">
           <div class="section-head">
             <h2>${isZh ? '棚拍重打光对比与 8 大专业修图工具' : 'Studio Relight Comparison & 8 Editing Tools'}</h2>
-            <p>${isZh ? '拖动对比滑块检查实拍原图与棚拍重打光效果，下面同步工作站全部 8 项能力与 6 款模型单价。' : 'Drag the slider to compare real snapshot vs studio relighting, and review all 8 tools plus live 6-model credit pricing.'}</p>
+            <p>${isZh ? `拖动对比滑块检查实拍原图与棚拍重打光效果，下面同步工作站全部 8 项能力与 ${MARKETING_CATALOG.imageModels.length} 款模型单价。` : `Drag the slider to compare real snapshot vs studio relighting, and review all 8 tools plus live ${MARKETING_CATALOG.imageModels.length}-model credit pricing.`}</p>
           </div>
           <div class="feature-split-showcase">
             <div class="showcase-card">
@@ -240,7 +240,7 @@ function renderFeatureShowcaseBlock(locale: MarketingLocale, slug: FeatureSlug):
       <section class="section-band" id="model-pricing" data-live-pricing>
         <div class="container">
           <div class="section-head">
-            <h2>${isZh ? '图像模型与同步工具积分单价（6 款模型）' : 'Image Models & Sync Tool Credit Rates (6 Models)'}</h2>
+            <h2>${isZh ? `图像模型与同步工具积分单价（${MARKETING_CATALOG.imageModels.length} 款模型）` : `Image Models & Sync Tool Credit Rates (${MARKETING_CATALOG.imageModels.length} Models)`}</h2>
             <p>${isZh ? '直接同步自工作台模型目录（shared/image-models.ts 与 shared/billing.ts）。' : 'Synced directly from workbench catalog (shared/image-models.ts & shared/billing.ts).'}</p>
           </div>
           ${renderImageModelsMatrix(locale)}
@@ -448,12 +448,12 @@ function renderFeatureShowcaseBlock(locale: MarketingLocale, slug: FeatureSlug):
       <section class="section-band is-alt" id="model-pricing" data-live-pricing>
         <div class="container">
           <div class="section-head">
-            <h2>${isZh ? '画布接入的 6 款图像模型与 2 款视频生成引擎' : '6 Image Models & 2 Video Generation Engines on Canvas'}</h2>
+            <h2>${isZh ? `画布接入的 ${MARKETING_CATALOG.imageModels.length} 款图像模型与 2 款视频生成引擎` : `${MARKETING_CATALOG.imageModels.length} Image Models & 2 Video Generation Engines on Canvas`}</h2>
             <p>${isZh ? '全部价格直接同步自 shared/image-models.ts 与 shared/video-models.ts，视频成品在「我的资产」保留 30 天。' : 'All rates derive from shared/image-models.ts & shared/video-models.ts with 30-day video retention in My Assets.'}</p>
           </div>
           <div class="models-stack">
             <div class="model-block">
-              <div class="model-block-head"><h3>${isZh ? '文生图模型单价（6 款）' : 'Text-to-Image Rates (6 Models)'}</h3></div>
+              <div class="model-block-head"><h3>${isZh ? `文生图模型单价（${MARKETING_CATALOG.imageModels.length} 款）` : `Text-to-Image Rates (${MARKETING_CATALOG.imageModels.length} Models)`}</h3></div>
               ${renderImageModelsMatrix(locale)}
             </div>
             <div class="model-block">

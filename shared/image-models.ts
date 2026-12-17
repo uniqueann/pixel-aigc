@@ -41,6 +41,14 @@ export const LEGACY_NANO_BANANA_PROFILE_ID = 'openrouter:gemini-nano-banana-2.1'
 export const NANO_BANANA_MODEL = 'google/gemini-nano-banana-2.1'
 
 /**
+ * 渠道无关的目录 id。任务上的 provider 是 `ai-gateway`，上游模型名带 google/。
+ * 只在 `AI_GATEWAY_NANO_BANANA_3_ENABLED=true` 且 Gateway 凭证就绪时列入模型列表。
+ * 不走 OpenRouter，也不跟随 Nano Banana 2.1 的 `AI_GATEWAY_IMAGE_ENABLED`。
+ */
+export const NANO_BANANA_3_PROFILE_ID = 'gemini-nano-banana-3'
+export const NANO_BANANA_3_MODEL = 'google/gemini-nano-banana-3'
+
+/**
  * 渠道无关的目录 id。任务上的 provider 是 `ai-gateway`，上游模型名才带 openai/。
  * 只在 `AI_GATEWAY_GPT_IMAGE_ENABLED=true` 且 Gateway 凭证就绪时列入模型列表。
  */
@@ -260,6 +268,39 @@ export const IMAGE_MODEL_PROFILES: ImageModelProfile[] = [
     vendor: 'google',
     model: NANO_BANANA_MODEL,
     label: 'Nano Banana 2.1',
+    operations: ['text_to_image', 'image_edit', 'variation'],
+    ui: {
+      supportsMask: false,
+      maxCount: 4,
+      resolutions: ['1k', '2k', '4k'],
+      sizeMode: 'ratio',
+      ratios: [
+        '1:1', '3:2', '2:3', '3:4', '4:3', '4:5', '5:4',
+        '1:4', '4:1', '1:8', '8:1', '9:16', '16:9', '21:9', '9:21',
+      ],
+      maxRefImages: 14,
+      promptMaxLength: PROMPT_MAX_LENGTH,
+    },
+    pricing: {
+      unit: 'image',
+      creditsPerImage: { '1k': 4, '2k': 6, '4k': 14 },
+      vendorCost: { '1k': '0.039359', '2k': '0.059038', '4k': '0.137755' },
+      vendorCurrency: 'USD',
+    },
+    hints: { text_to_image: '支持 4K', image_input: '支持 4K', single_image: '支持 4K' },
+    enabled: false,
+  },
+  // 开关关闭时不要把 enabled 改成 true：积分说明和本地 Mock 只看这个字段。
+  // 服务端只在 AI_GATEWAY_NANO_BANANA_3_ENABLED=true 且 Gateway 凭证就绪时列入 /api/image-models。
+  // 不走 OpenRouter，也不挂在 AI_GATEWAY_IMAGE_ENABLED 上（那个开关只负责 Nano Banana 2.1）。
+  // Gateway 目录价与 2.1 一致（1K $0.0336 / 2K $0.0504 / 4K $0.113），但 NB3 默认 thinking high，
+  // 实际 usage.cost 可能略高；vendorCost 先沿用 2.1 估算值，待上线前 1K 冒烟确认。详见 docs/ai-gateway-nano-banana-3.md。
+  {
+    id: NANO_BANANA_3_PROFILE_ID,
+    provider: 'ai-gateway',
+    vendor: 'google',
+    model: NANO_BANANA_3_MODEL,
+    label: 'Nano Banana 3',
     operations: ['text_to_image', 'image_edit', 'variation'],
     ui: {
       supportsMask: false,

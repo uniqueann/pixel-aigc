@@ -142,14 +142,24 @@ describe('P1 公开双语帮助中心全量 22 页静态生成与文档纠偏', 
     const zhQuickstart = renderHelpArticleDocument('zh-CN', docs['zh-CN'], docs['zh-CN'].articles.find(a => a.slug === 'quickstart')!)
     expect(zhQuickstart).toContain('Seedance 2.0 fast')
     expect(zhQuickstart).toContain('视频复刻')
+    expect(zhQuickstart).not.toContain('6 款图像模型')
+    expect(zhQuickstart).toContain('7 款图像模型')
+
+    const enQuickstart = renderHelpArticleDocument('en', docs.en, docs.en.articles.find(a => a.slug === 'quickstart')!)
+    expect(enQuickstart).not.toContain('6 Text-to-Image models')
+    expect(enQuickstart).toContain('7 Text-to-Image models')
 
     const zhCredits = renderHelpArticleDocument('zh-CN', docs['zh-CN'], docs['zh-CN'].articles.find(a => a.slug === 'credits')!)
     expect(zhCredits).toContain('GPT Image 2.6')
     expect(zhCredits).toContain('Nano Banana 2.1')
+    expect(zhCredits).toContain('Nano Banana 3')
     expect(zhCredits).toContain('MiniMax H3')
     expect(zhCredits).toContain('DeepSeek Flash')
     expect(zhCredits).toContain('href="/features"')
     expect(zhCredits).toContain('href="/try"')
+
+    const enCredits = renderHelpArticleDocument('en', docs.en, docs.en.articles.find(a => a.slug === 'credits')!)
+    expect(enCredits).toContain('Nano Banana 3')
 
     const enCanvas = renderHelpArticleDocument('en', docs.en, docs.en.articles.find(a => a.slug === 'canvas')!)
     expect(enCanvas).toContain('href="/en/features/free-canvas"')

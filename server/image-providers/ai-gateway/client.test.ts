@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { NANO_BANANA_MODEL } from '../../../shared/image-models.js'
+import { GPT_IMAGE_26_MODEL, NANO_BANANA_3_MODEL, NANO_BANANA_MODEL } from '../../../shared/image-models.js'
 import { MOCK_PNG_1X1 } from '../mock.js'
 import type { AiGatewayResultStore } from './client.js'
 import { createAiGatewayImageProvider } from './client.js'
@@ -190,6 +190,63 @@ describe('AI Gateway 图片客户端', () => {
     await expect(createAiGatewayImageProvider(() => settings, memoryStore(), vi.fn()).submit!(input, context(moderated)))
       .rejects.toMatchObject({ code: 'CONTENT_REJECTED', retryable: false })
     expect(moderated).toHaveBeenCalledTimes(1)
+  })
+
+  it('Nano Banana 3 仅在自身开关就绪时接受与提交，使用独立请求体且不影响 2.1 / 2.6', async () => {
+    const nb3Settings: AiGatewayImageSettings = {
+      ...settings,
+      model: NANO_BANANA_3_MODEL,
+      taskTimeoutMs: 420_000,
+    }
+    const fetchImpl = vi.fn().mockImplementation(async () => jsonResponse(imagePayload(0.0412)))
+    const nb3Only = createAiGatewayImageProvider(
+      () => null,
+      memoryStore(),
+      vi.fn(),
+      () => null,
+      () => nb3Settings,
+    )
+    expect(nb3Only.configured()).toBe(true)
+    expect(nb3Only.acceptsModel!(NANO_BANANA_3_MODEL)).toBe(true)
+    expect(nb3Only.acceptsModel!(NANO_BANANA_MODEL)).toBe(false)
+    expect(nb3Only.acceptsModel!(GPT_IMAGE_26_MODEL)).toBe(false)
+    expect(nb3Only.jobPolicy?.()).toMatchObject({ taskTimeoutMs: 420_000 })
+
+    const nb3Input = {
+      ...input,
+      model: NANO_BANANA_3_MODEL,
+      images: [{ url: 'https://r2.test/source.png' }],
+      providerParams: { aspectRatio: '16:9', imageSize: '2K', resolution: '2k', n: 1 },
+    }
+    const ctx = context(fetchImpl)
+    const submitted = await nb3Only.submit!(nb3Input, ctx)
+    const [url, request] = fetchImpl.mock.calls[0]
+    expect(url).toBe('https://ai-gateway.vercel.sh/v1/chat/completions')
+    const body = JSON.parse(String(request?.body))
+    expect(body.model).toBe(NANO_BANANA_3_MODEL)
+    expect(body.providerOptions).toEqual({
+      google: { responseFormat: [{ type: 'image', aspectRatio: '16:9', imageSize: '2K' }] },
+      vertex: { imageConfig: { aspectRatio: '16:9', imageSize: '2K' } },
+    })
+    expect(decodeAiGatewayTask(submitted.providerTaskId)?.usage?.cost).toBe(0.0412)
+    expect(JSON.stringify(ctx.log.mock.calls)).not.toContain('gw-test-key')
+
+    await expect(nb3Only.submit!(input, { ...context(fetchImpl), requestId: '00000000-0000-4000-8000-000000000902' })).rejects.toMatchObject({ code: 'INVALID_KEY' })
+    await expect(nb3Only.submit!({
+      ...nb3Input,
+      mask: { url: 'https://r2.test/mask.png' },
+    }, context(fetchImpl))).rejects.toMatchObject({ code: 'INVALID_PARAMS' })
+    await expect(nb3Only.submit!({
+      ...nb3Input,
+      images: Array.from({ length: 15 }, () => ({ url: 'https://r2.test/a.png' })),
+    }, context(fetchImpl))).rejects.toMatchObject({ code: 'INVALID_PARAMS' })
+    expect(fetchImpl).toHaveBeenCalledTimes(1)
+
+    const v21Only = createAiGatewayImageProvider(() => settings, memoryStore(), vi.fn(), () => null, () => null)
+    expect(v21Only.acceptsModel!(NANO_BANANA_3_MODEL)).toBe(false)
+    const blockedFetch = vi.fn()
+    await expect(v21Only.submit!(nb3Input, context(blockedFetch))).rejects.toMatchObject({ code: 'INVALID_KEY' })
+    expect(blockedFetch).not.toHaveBeenCalled()
   })
 })
 
