@@ -33,6 +33,7 @@ New accounts automatically receive **30 welcome credits** to explore Image Studi
   - **Seedance 2.0 fast** (Text/Image-to-Video, 720p, optional audio toggle): 5s **50 credits**, 10s **100 credits**.
   - **MiniMax H3** (Text/Image-to-Video, native audio): 768p 5s **50 credits** / 10s **100 credits**; 2K 5s **80 credits** / 10s **160 credits**.
   - **HappyWan** (Text/Image-to-Video, optional audio): 720p 5s **60 credits** / 10s **120 credits**; 1080p 5s **120 credits** / 10s **240 credits**.
+  - **Kling 4.5 Preview** (Text/Image-to-Video, native audio): 480p 5s **30 credits** / 10s **60 credits**; 1080p 5s **120 credits** / 10s **240 credits**.
 - **Video Replication (Free Canvas)** defaults to **Seedance 2.0 Fast**. **HappyWan** is selectable when enabled in your environment. Each model has its own pricing for the reference and output durations (`≤5s` / `≤10s` / `≤15s` per clip). The form shows the selected model’s quote before submission and reserves credits when you submit.
 - **Email Assistant**: DeepSeek Flash **1 credit/message**; DeepSeek V4 Pro **3 credits/message**; Gemini 3.8 Flash **3 credits/message**.
 

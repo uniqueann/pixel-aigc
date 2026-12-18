@@ -360,7 +360,7 @@ export function useFreeCanvasGenerationController(sceneId: SceneId | undefined,r
         const mode = params.mode ?? 'text_to_video'
         const model = useCanvasVideoConfiguration.getState().models.find(model => model.id === initialRequest.modelProfileId)
         if (!videoModelAvailableForMode(model, mode)) { setSubmissionError(i18n.t('canvas:video.settings.modelUnavailableNotice')); return }
-        if (!videoRetryParametersSupported(model, mode, params)) { setSubmissionError(i18n.t('canvas:generation.h3NativeAudioOnly')); return }
+        if (!videoRetryParametersSupported(model, mode, params)) { setSubmissionError(i18n.t('canvas:generation.h3NativeAudioOnly', { model: model?.label ?? i18n.t('canvas:video.settings.defaultModelName') })); return }
       }
     }
     submissionGateRef.current = true
@@ -748,7 +748,7 @@ export function useFreeCanvasGenerationController(sceneId: SceneId | undefined,r
     if (displayedTask.capability === Capability.TextToVideo) {
       const model = useCanvasVideoConfiguration.getState().models.find(model => model.id === modelProfileIdForRetry(displayedTask))
       if (model?.audioMode === 'native' && (displayedTask.params as TextToVideoTaskParams).generateAudio !== true) {
-        setSubmissionError(i18n.t('canvas:generation.legacySilentH3'))
+        setSubmissionError(i18n.t('canvas:generation.legacySilentH3', { model: model.label }))
         return
       }
     }

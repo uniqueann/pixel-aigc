@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { validHappyWanVideoShape } from './validation.js'
+import { HAPPY_WAN_VIDEO_MODEL, KLING_4_5_PREVIEW_VIDEO_MODEL } from '../../../shared/video-models.js'
+import { validFalVideoShape, validHappyWanVideoShape, validKling45VideoShape } from './validation.js'
 
 describe('HappyWan 成片档位与比例校验', () => {
   it.each([
@@ -50,5 +51,55 @@ describe('HappyWan 成片档位与比例校验', () => {
     const low = { width: 1408, height: 792, durationSeconds: 5 }
     expect(validHappyWanVideoShape(low, { ...params, ratio: '16:9', resolution: '720p' }, undefined)).toBe(true)
     expect(validHappyWanVideoShape(low, { ...params, ratio: '16:9', resolution: '1080p' }, undefined)).toBe(false)
+    expect(validHappyWanVideoShape({ width: 848, height: 480, durationSeconds: 5 }, { ...params, ratio: '16:9', resolution: '480p' }, undefined)).toBe(false)
+  })
+})
+
+describe('Kling 4.5 Preview 成片档位与比例校验', () => {
+  it.each([
+    ['480p', '9:16', 480, 848],
+    ['480p', '16:9', 848, 480],
+    ['480p', '1:1', 480, 480],
+    ['480p', '4:3', 640, 480],
+    ['480p', '3:4', 480, 640],
+    ['1080p', '16:9', 1888, 1072],
+    ['1080p', '9:16', 1072, 1888],
+    ['1080p', '16:9', 1920, 1080],
+    ['1080p', '1:1', 1440, 1440],
+    ['1080p', '4:3', 1664, 1248],
+    ['1080p', '3:4', 1248, 1664],
+  ] as const)('%s 接受 %s 成片 %i×%i 与编码时长误差', (resolution, ratio, width, height) => {
+    expect(validKling45VideoShape({ width, height, durationSeconds: 5.042 },
+      { mode: 'text_to_video', ratio, resolution, durationSeconds: 5 }, undefined)).toBe(true)
+    expect(validKling45VideoShape({ width, height, durationSeconds: 9.6 },
+      { mode: 'text_to_video', ratio, resolution, durationSeconds: 10 }, undefined)).toBe(true)
+  })
+
+  it('图生按首帧原图比例校验，允许 5% 误差', () => {
+    const params = { mode: 'image_to_video', ratio: 'adaptive', resolution: '1080p', durationSeconds: 5 }
+    expect(validKling45VideoShape({ width: 1888, height: 1072, durationSeconds: 5.042 },
+      params, { width: 1920, height: 1080 })).toBe(true)
+    expect(validKling45VideoShape({ width: 480, height: 848, durationSeconds: 5.042 },
+      { ...params, resolution: '480p' }, { width: 720, height: 1280 })).toBe(true)
+    expect(validKling45VideoShape({ width: 1888, height: 1072, durationSeconds: 5 },
+      params, { width: 1000, height: 1000 })).toBe(false)
+    expect(validKling45VideoShape({ width: 1888, height: 1072, durationSeconds: 5 }, params, undefined)).toBe(false)
+  })
+
+  it('拒绝错档（480p/720p/1080p 互斥）、时长超差、复刻模式与未知模型', () => {
+    const base = { mode: 'text_to_video', ratio: '16:9', resolution: '480p', durationSeconds: 5 }
+    expect(validKling45VideoShape({ width: 1280, height: 720, durationSeconds: 5 }, base, undefined)).toBe(false)
+    expect(validKling45VideoShape({ width: 1280, height: 720, durationSeconds: 5 }, { ...base, resolution: '1080p' }, undefined)).toBe(false)
+    expect(validKling45VideoShape({ width: 1280, height: 720, durationSeconds: 5 }, { ...base, resolution: '720p' }, undefined)).toBe(false)
+    expect(validKling45VideoShape({ width: 1888, height: 1072, durationSeconds: 5 }, base, undefined)).toBe(false)
+    expect(validKling45VideoShape({ width: 848, height: 480, durationSeconds: 5 }, { ...base, resolution: '1080p' }, undefined)).toBe(false)
+    expect(validKling45VideoShape({ width: 480, height: 848, durationSeconds: 5.8 }, { ...base, ratio: '9:16' }, undefined)).toBe(false)
+    expect(validKling45VideoShape({ width: 1888, height: 1072, durationSeconds: 5 }, { ...base, mode: 'video_replication', resolution: '1080p' }, undefined)).toBe(false)
+    expect(validFalVideoShape(KLING_4_5_PREVIEW_VIDEO_MODEL.model, { width: 480, height: 848, durationSeconds: 5.042 },
+      { ...base, ratio: '9:16' }, undefined)).toBe(true)
+    expect(validFalVideoShape(HAPPY_WAN_VIDEO_MODEL.model, { width: 480, height: 848, durationSeconds: 5.042 },
+      { ...base, ratio: '9:16' }, undefined)).toBe(false)
+    expect(validFalVideoShape('unknown/model', { width: 1920, height: 1080, durationSeconds: 5 },
+      { ...base, resolution: '1080p' }, undefined)).toBe(false)
   })
 })

@@ -4,7 +4,7 @@ import { resolve } from 'node:path'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { useState } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
-import { MINIMAX_H3_VIDEO_MODEL, SEEDANCE_VIDEO_MODEL, type VideoModelProfile, type VideoResolution } from '@shared/video-models'
+import { KLING_4_5_PREVIEW_VIDEO_MODEL, MINIMAX_H3_VIDEO_MODEL, SEEDANCE_VIDEO_MODEL, type VideoModelProfile, type VideoResolution } from '@shared/video-models'
 import { createImageAsset } from '@/editor/services/assetService'
 import { useUserStore } from '@/store/useUserStore'
 import DerivedGenerationPanel from './DerivedGenerationPanel'
@@ -122,6 +122,19 @@ describe('视频面板积分预估', () => {
     fireEvent.click(screen.getByRole('radio', { name: '10 秒' }))
     expect(screen.getByText('预计消耗 160 积分')).toBeTruthy()
     expect(screen.getByRole('button', { name: /生成.*160/ }).hasAttribute('disabled')).toBe(true)
+  })
+  it.each([TextVideoPanel, ImageVideoPanel])('Kling 4.5 Preview 默认 480P、1080P 与时长同步更新报价，原生有声无开关', Panel => {
+    useUserStore.setState({ credits: 150 })
+    render(<Panel model={KLING_4_5_PREVIEW_VIDEO_MODEL} />)
+    expect(screen.getByText('声音：原生有声')).toBeTruthy()
+    expect(screen.queryByRole('switch', { name: '生成声音' })).toBeNull()
+    expect(screen.queryByText(/暂不支持含真人人脸/)).toBeNull()
+    expect(screen.getByText('预计消耗 30 积分')).toBeTruthy()
+    fireEvent.click(screen.getByRole('radio', { name: '1080P' }))
+    expect(screen.getByText('预计消耗 120 积分')).toBeTruthy()
+    fireEvent.click(screen.getByRole('radio', { name: '10 秒' }))
+    expect(screen.getByText('预计消耗 240 积分')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /生成.*240/ }).hasAttribute('disabled')).toBe(true)
   })
   afterEach(() => {
     cleanup()

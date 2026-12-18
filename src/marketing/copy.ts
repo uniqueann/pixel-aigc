@@ -255,7 +255,7 @@ export const LANDING_COPY: Record<MarketingLocale, LandingLocaleCopy> = {
         modeLabels: ['文生图', '文生视频 / 图生视频', '视频复刻'],
         nodes: [
           { title: '文生图 · 1K / 2K / 4K', meta: `支持 ${IMAGE_MODEL_COUNT} 款图像模型与多图参考` },
-          { title: '图生视频 · 5 秒 / 10 秒', meta: 'Seedance 2.0 fast · MiniMax H3 · HappyWan' },
+          { title: '图生视频 · 5 秒 / 10 秒', meta: 'Seedance 2.0 fast · MiniMax H3 · HappyWan · Kling 4.5 Preview' },
           { title: '视频复刻 · 720p', meta: '2–15 秒参考片 → 4–15 秒成片' },
         ],
         videoModelsHeading: '视频与复刻能力',
@@ -561,7 +561,7 @@ export const LANDING_COPY: Record<MarketingLocale, LandingLocaleCopy> = {
         modeLabels: ['Text to Image', 'Text / Image to Video', 'Video Replication'],
         nodes: [
           { title: 'Text to Image · 1K / 2K / 4K', meta: `${IMAGE_MODEL_COUNT} image models & multi-image references` },
-          { title: 'Image to Video · 5s / 10s', meta: 'Seedance 2.0 fast · MiniMax H3 · HappyWan' },
+          { title: 'Image to Video · 5s / 10s', meta: 'Seedance 2.0 fast · MiniMax H3 · HappyWan · Kling 4.5 Preview' },
           { title: 'Video Replication · 720p', meta: '2–15s reference → 4–15s output' },
         ],
         videoModelsHeading: 'Video & Replication Engines',

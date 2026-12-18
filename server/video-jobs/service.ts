@@ -3,7 +3,7 @@ import { taskOriginSchema, validTaskOrigin } from '../../shared/task-center.js'
 import sharp from 'sharp'
 import { z } from 'zod'
 import { VIDEO_PROMPT_MAX } from '../../shared/prompt-limits.js'
-import { SEEDANCE_VIDEO_MODEL, VIDEO_RATIOS, VIDEO_RESOLUTIONS, videoModel, videoModelModes, videoModelCredits, videoGenerateAudio, type VideoResult } from '../../shared/video-models.js'
+import { HAPPY_WAN_VIDEO_MODEL, SEEDANCE_VIDEO_MODEL, VIDEO_RATIOS, VIDEO_RESOLUTIONS, videoModel, videoModelModes, videoModelCredits, videoGenerateAudio, type VideoResult } from '../../shared/video-models.js'
 import { VIDEO_REPLICATION_RATIOS, VIDEO_REPLICATION_SIZES, videoReplicationCredits } from '../../shared/video-replication.js'
 import { resolveVideoReference } from './reference-video.js'
 import { videoReplicationPricing } from './replication-pricing.js'
@@ -22,7 +22,7 @@ import { videoCallbackUrl } from '../video-providers/seedance/config.js'
 import { videoProviderById, videoModelAvailable } from '../video-providers/registry.js'
 import { VIDEO_MAX_BYTES } from '../video-providers/download.js'
 import { validH3VideoShape } from '../video-providers/ai-gateway/validation.js'
-import { validHappyWanVideoShape } from '../video-providers/fal/validation.js'
+import { validFalVideoShape } from '../video-providers/fal/validation.js'
 import { probeVideo } from '../video-providers/metadata.js'
 import { VideoProviderError, type VideoProvider } from '../video-providers/types.js'
 
@@ -126,8 +126,9 @@ async function existingVideo(store: ImageJobStore, parsed: VideoRequest) {
 }
 
 function validateNewAudio(parsed: VideoRequest) {
-  if (videoModel(parsed.modelProfileId)?.audioMode === 'native' && parsed.params.generateAudio === false) {
-    throw new HttpError(400, 'H3 仅提供原生有声视频，请修改声音设置后重新生成', 'VIDEO_PARAMS_INVALID')
+  const profile = videoModel(parsed.modelProfileId)
+  if (profile?.audioMode === 'native' && parsed.params.generateAudio === false) {
+    throw new HttpError(400, `${profile.label} 仅提供原生有声视频，请修改声音设置后重新生成`, 'VIDEO_PARAMS_INVALID')
   }
 }
 
@@ -141,7 +142,9 @@ export async function prepareVideoSource(userId: string, parsed: VideoRequest, r
   const width = (rotated ? metadata?.height : metadata?.width) ?? 0, height = (rotated ? metadata?.width : metadata?.height) ?? 0
   const profile = videoModel(parsed.modelProfileId)
   const constrained = parsed.params.mode === 'image_to_video' && (profile?.provider === 'ai-gateway' || profile?.provider === 'fal')
-  const min = constrained ? 256 : 300, max = constrained ? 5760 : 6000
+  const min256 = parsed.params.mode === 'image_to_video'
+    && (profile?.provider === 'ai-gateway' || profile?.id === HAPPY_WAN_VIDEO_MODEL.id)
+  const min = min256 ? 256 : 300, max = constrained ? 5760 : 6000
   if (!metadata || !['jpeg', 'png', 'webp'].includes(metadata.format ?? '') || (metadata.pages ?? 1) > 1
     || width < min || height < min || width > max || height > max || width / height < .4 || width / height > 2.5) {
     throw new HttpError(400, `请使用静态 JPEG、PNG 或 WebP 图片，每边 ${min}–${max} 像素，宽高比在 0.4–2.5 之间`, 'VIDEO_IMAGE_NOT_SUPPORTED')
@@ -347,7 +350,7 @@ export async function collectVideoOutcome(
       || Math.min(measured.width, measured.height) < 700)
     const invalidProvider = (job.provider === 'ai-gateway' && job.params.mode !== 'video_replication'
       && !validH3VideoShape(measured, job.params, providerParams.sourceDimensions))
-      || (job.provider === 'fal' && !validHappyWanVideoShape(measured, job.params, providerParams.sourceDimensions))
+      || (job.provider === 'fal' && !validFalVideoShape(job.provider_params.model, measured, job.params, providerParams.sourceDimensions))
     if (invalidReplica || invalidProvider) {
       throw new VideoProviderError('VIDEO_RESULT_INVALID', '视频尺寸或时长与所选配置不匹配，积分将退回')
     }

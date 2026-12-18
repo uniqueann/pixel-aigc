@@ -17,7 +17,7 @@ export function videoModelAvailable(id: string, mode: VideoMode, env = process.e
   if (!profile || !videoModelModes(profile).includes(mode)) return false
   if (mode === 'video_replication' && (env.VIDEO_REPLICATION_ENABLED !== 'true' || !videoReplicationPricing(env, id))) return false
   if (profile.provider === 'seedance') return seedanceGenerationAvailable(env)
-  if (profile.provider === 'fal') return falVideoAvailable(mode, env)
+  if (profile.provider === 'fal') return falVideoAvailable(profile.id, mode, env)
   return env.VIDEO_GENERATION_ENABLED === 'true' && env.AI_GATEWAY_VIDEO_ENABLED === 'true'
     && (mode !== 'image_to_video' || env.AI_GATEWAY_IMAGE_TO_VIDEO_ENABLED === 'true')
     && Boolean(env.AI_GATEWAY_API_KEY?.trim() || env.VERCEL_OIDC_TOKEN?.trim() || env.VERCEL === '1')

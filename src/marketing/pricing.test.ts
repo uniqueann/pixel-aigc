@@ -69,6 +69,8 @@ describe('P1 公开双语透明计费页 (/pricing & /en/pricing)', () => {
     }
 
     expect(html).toContain(String(INITIAL_CREDITS))
+    expect(html).toContain('Kling')
+    expect(html).not.toContain('>fal<')
     expect(html).toContain(String(BG_REMOVE_MONTHLY_FREE))
     expect(html).toContain(String(syncCreditPrice('erase')))
     expect(html).toContain(String(syncCreditPrice('outpaint', 2)))
@@ -155,6 +157,27 @@ describe('交互式积分试算器纯计算逻辑', () => {
     })
     expect(happy720.totalCredits).toBe(120)
     expect(happy720.unitCredits).toBe(60)
+
+    const kling480 = computePricingEstimate(payload, {
+      category: 'video',
+      itemId: 'kling-4-5-preview',
+      optionA: '480p',
+      optionB: '5',
+      quantity: 1,
+    })
+    expect(kling480.totalCredits).toBe(30)
+    expect(kling480.unitCredits).toBe(30)
+    expect(kling480.starterCapacityZh).toContain('1 次')
+
+    const kling1080 = computePricingEstimate(payload, {
+      category: 'video',
+      itemId: 'kling-4-5-preview',
+      optionA: '1080p',
+      optionB: '10',
+      quantity: 1,
+    })
+    expect(kling1080.totalCredits).toBe(240)
+    expect(kling1080.unitCredits).toBe(240)
 
     const emailRes = computePricingEstimate(payload, {
       category: 'email',

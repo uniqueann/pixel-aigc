@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { HAPPY_WAN_REPLICATION_PROFILE, MINIMAX_H3_VIDEO_MODEL, SEEDANCE_VIDEO_MODEL, VIDEO_REPLICATION_PROFILE } from '@shared/video-models'
+import { HAPPY_WAN_REPLICATION_PROFILE, KLING_4_5_PREVIEW_VIDEO_MODEL, MINIMAX_H3_VIDEO_MODEL, SEEDANCE_VIDEO_MODEL, VIDEO_REPLICATION_PROFILE } from '@shared/video-models'
 import { createImageAsset } from '@/editor/services/assetService'
 import { useEditorStore } from '@/editor/store'
 import { usePersistenceStore, recoveryForTask } from '@/editor/persistence/persistenceStore'
@@ -120,6 +120,19 @@ describe('自由画布真实视频闭环的受控验证', () => {
     expect(hook.result.current.submissionError).toContain('原生有声')
     expect(mocks.create).toHaveBeenCalledTimes(1)
     expect(recoveryForTask('video-task')?.abandoned).not.toBe(true)
+  })
+  it('Kling 4.5 Preview 无声任务重试守卫展示当前模型名而非硬编码 H3', async () => {
+    useCanvasVideoConfiguration.setState({ models: [SEEDANCE_VIDEO_MODEL, MINIMAX_H3_VIDEO_MODEL, KLING_4_5_PREVIEW_VIDEO_MODEL] })
+    const request = buildTextToVideoRequest('霓虹雨夜', preset, 5, { model: KLING_4_5_PREVIEW_VIDEO_MODEL, resolution: '480p', generateAudio: true })
+    mocks.create.mockImplementationOnce(async input => ({ ...task(input), params: { ...input.params, generateAudio: false }, status: 'failed' }))
+    const sceneId = useEditorStore.getState().project!.document.activeSceneId
+    const hook = renderHook(() => useFreeCanvasGenerationController(sceneId))
+    await act(async () => hook.result.current.generate(request, { x: 100, y: 100 }))
+    await act(async () => hook.result.current.retry())
+    expect(hook.result.current.submissionError).toContain('Kling 4.5 Preview')
+    expect(hook.result.current.submissionError).toContain('原生有声')
+    expect(hook.result.current.submissionError).not.toContain('H3')
+    expect(mocks.create).toHaveBeenCalledTimes(1)
   })
   it('H3 仅文生可用时，图生请求在上传前被阻止', async () => {
     useCanvasVideoConfiguration.setState({ models: [{ ...MINIMAX_H3_VIDEO_MODEL, availableModes: ['text_to_video'] }, SEEDANCE_VIDEO_MODEL] })
