@@ -151,10 +151,21 @@ describe('P2 双语垂直场景专题页矩阵 (/features/* 14 页)', () => {
       expect(toolboxHtml).toContain(`${preset.width} × ${preset.height}`)
     }
 
+    expect(VIDEO_MODELS).toHaveLength(4)
     const canvasHtml = renderFeatureDetailDocument('zh-CN', 'free-canvas')
     expect(canvasHtml).toContain('data-authed-href="/canvas"')
+    expect(canvasHtml).toContain(`${VIDEO_MODELS.length} 款视频生成引擎`)
+    expect(canvasHtml).not.toContain('2 款视频生成引擎')
     for (const video of VIDEO_MODELS) {
       expect(canvasHtml).toContain(video.label)
+    }
+
+    const canvasEnHtml = renderFeatureDetailDocument('en', 'free-canvas')
+    expect(canvasEnHtml).toContain('data-authed-href="/canvas"')
+    expect(canvasEnHtml).toContain(`${VIDEO_MODELS.length} Video Generation Engines`)
+    expect(canvasEnHtml).not.toContain('2 Video Generation Engines')
+    for (const video of VIDEO_MODELS) {
+      expect(canvasEnHtml).toContain(video.label)
     }
 
     const repHtml = renderFeatureDetailDocument('en', 'video-replication')
