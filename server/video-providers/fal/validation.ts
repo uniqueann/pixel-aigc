@@ -1,4 +1,4 @@
-import { VIDEO_RATIOS } from '../../../shared/video-models.js'
+import { HAPPY_WAN_REPLICATION_PROFILE, HAPPY_WAN_VIDEO_MODEL, KLING_4_5_PREVIEW_VIDEO_MODEL, VIDEO_RATIOS } from '../../../shared/video-models.js'
 import { VIDEO_REPLICATION_RATIOS } from '../../../shared/video-replication.js'
 
 /** HappyWan 按总像素面积分配各比例尺寸，因此按长短边区间而不是固定宽高识别档位。 */
@@ -12,24 +12,64 @@ function matchesResolution(width: number, height: number, resolution: unknown) {
   return (long >= 900 || long / short <= 1.05) && long <= 1408 && short >= 688 && short <= 1088
 }
 
-export function validHappyWanVideoShape(
+/** Kling 4.5 Preview 16px 宏块对齐，1080p 16:9 实测为 1888×1072、480p 9:16 实测为 480×848。 */
+function matchesKling45Resolution(width: number, height: number, resolution: unknown) {
+  const long = Math.max(width, height), short = Math.min(width, height)
+  if (resolution === '480p') return long >= 464 && long <= 960 && short >= 448 && short <= 672
+  if (resolution === '1080p') return long >= 1408 && long <= 2048 && short >= 1040 && short <= 1536
+  return false
+}
+
+function validAspectAndDuration(
   measured: { width: number; height: number; durationSeconds: number },
-  params: Record<string, unknown>, sourceDimensions: unknown,
+  params: Record<string, unknown>,
+  sourceDimensions: unknown,
+  allowedRatios: readonly string[],
 ) {
   const { width, height, durationSeconds } = measured
   if (![width, height, durationSeconds, Number(params.durationSeconds)].every(value => Number.isFinite(value) && value > 0)
     || Math.abs(durationSeconds - Number(params.durationSeconds)) > .5) return false
-  if (!matchesResolution(width, height, params.resolution)) return false
   if (params.mode === 'image_to_video') {
     const source = sourceDimensions as { width?: unknown; height?: unknown } | undefined
     if (!source || typeof source.width !== 'number' || typeof source.height !== 'number'
       || !Number.isFinite(source.width) || !Number.isFinite(source.height) || source.width <= 0 || source.height <= 0) return false
     return Math.abs((width / height) / (source.width / source.height) - 1) <= .05
   }
-  const replication = params.mode === 'video_replication'
-  if ((replication && params.resolution !== '720p') || (!replication && params.mode !== 'text_to_video')) return false
-  const ratio = (replication ? VIDEO_REPLICATION_RATIOS : VIDEO_RATIOS).find(value => value === params.ratio)
+  const ratio = allowedRatios.find(value => value === params.ratio)
   if (!ratio) return false
   const [ratioWidth, ratioHeight] = ratio.split(':').map(Number)
   return Math.abs((width / height) / (ratioWidth / ratioHeight) - 1) <= .04
+}
+
+export function validHappyWanVideoShape(
+  measured: { width: number; height: number; durationSeconds: number },
+  params: Record<string, unknown>, sourceDimensions: unknown,
+) {
+  if (!matchesResolution(measured.width, measured.height, params.resolution)) return false
+  const replication = params.mode === 'video_replication'
+  if (params.mode !== 'image_to_video' && ((replication && params.resolution !== '720p') || (!replication && params.mode !== 'text_to_video'))) {
+    return false
+  }
+  return validAspectAndDuration(measured, params, sourceDimensions, replication ? VIDEO_REPLICATION_RATIOS : VIDEO_RATIOS)
+}
+
+export function validKling45VideoShape(
+  measured: { width: number; height: number; durationSeconds: number },
+  params: Record<string, unknown>, sourceDimensions: unknown,
+) {
+  if (!matchesKling45Resolution(measured.width, measured.height, params.resolution)) return false
+  if (params.mode !== 'text_to_video' && params.mode !== 'image_to_video') return false
+  return validAspectAndDuration(measured, params, sourceDimensions, VIDEO_RATIOS)
+}
+
+export function validFalVideoShape(
+  model: unknown,
+  measured: { width: number; height: number; durationSeconds: number },
+  params: Record<string, unknown>, sourceDimensions: unknown,
+) {
+  if (model === KLING_4_5_PREVIEW_VIDEO_MODEL.model) return validKling45VideoShape(measured, params, sourceDimensions)
+  if (model === HAPPY_WAN_VIDEO_MODEL.model || model === HAPPY_WAN_REPLICATION_PROFILE.model) {
+    return validHappyWanVideoShape(measured, params, sourceDimensions)
+  }
+  return false
 }

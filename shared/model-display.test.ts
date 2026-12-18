@@ -13,6 +13,8 @@ describe('modelDisplayName', () => {
     expect(modelDisplayName('bailian:qwen-image-3.0-pro')).toBe('Qwen Image 3.0 Pro')
     expect(modelDisplayName('seedance-2-0-fast')).toBe('Seedance 2.0 fast')
     expect(modelDisplayName('happy-wan')).toBe('HappyWan')
+    expect(modelDisplayName('kling-4-5-preview')).toBe('Kling 4.5 Preview')
+    expect(modelDisplayName('kling-4-5-preview')).not.toMatch(/fal/i)
     expect(modelDisplayName('deepseek:deepseek-flash')).toBe('DeepSeek Flash')
     expect(modelDisplayName('ai-gateway:gemini-3.8-flash')).toBe('Gemini 3.8 Flash')
     expect(modelDisplayName('fixture')).toBe('历史模型')

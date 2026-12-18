@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import sharp from 'sharp'
 import { describe, expect, it, vi } from 'vitest'
-import { MINIMAX_H3_VIDEO_MODEL, HAPPY_WAN_VIDEO_MODEL, SEEDANCE_VIDEO_MODEL, VIDEO_RETENTION_MS } from '../../shared/video-models.js'
+import { KLING_4_5_PREVIEW_VIDEO_MODEL, MINIMAX_H3_VIDEO_MODEL, HAPPY_WAN_VIDEO_MODEL, SEEDANCE_VIDEO_MODEL, VIDEO_RETENTION_MS } from '../../shared/video-models.js'
 import { videoReplicationPricing } from './replication-pricing.js'
 import { VIDEO_REPLICATION_MODEL_ID } from '../../shared/video-replication.js'
 import { createMemoryStore } from '../image-jobs/memory-store.js'
@@ -23,6 +23,11 @@ function happyPayload(durationSeconds: 5 | 10 = 5, overrides: Record<string, unk
   return createVideoTaskSchema.parse({ capability: 'text_to_video', requestId: '00000000-0000-4000-8000-000000000004',
     modelProfileId: HAPPY_WAN_VIDEO_MODEL.id, priceVersion: HAPPY_WAN_VIDEO_MODEL.pricing.version,
     params: { mode: 'text_to_video', prompt: '雨夜城市', ratio: '16:9', resolution: '720p', count: 1, size: { width: 1280, height: 720 }, durationSeconds, generateAudio: false, ...overrides } })
+}
+function klingPayload(durationSeconds: 5 | 10 = 5, overrides: Record<string, unknown> = {}) {
+  return createVideoTaskSchema.parse({ capability: 'text_to_video', requestId: '00000000-0000-4000-8000-000000000005',
+    modelProfileId: KLING_4_5_PREVIEW_VIDEO_MODEL.id, priceVersion: KLING_4_5_PREVIEW_VIDEO_MODEL.pricing.version,
+    params: { mode: 'text_to_video', prompt: '雨夜城市', ratio: '9:16', resolution: '480p', count: 1, size: { width: 720, height: 1280 }, durationSeconds, generateAudio: true, ...overrides } })
 }
 function runtime() {
   let now = Date.now()
@@ -57,7 +62,7 @@ describe('视频任务提交、转存与共用计费', () => {
     await store.updateJob(first.bundle.job.id, { params: oldRequest.params, request_fingerprint: oldFingerprint })
     expect((await createVideoJobInStore(store, user, oldRequest, rt)).created).toBe(false)
     expect((await createVideoJobInStore(store, user, request, rt)).created).toBe(false)
-    await expect(createVideoJobInStore(store, user, { ...oldRequest, requestId: '00000000-0000-4000-8000-000000000003' }, rt)).rejects.toMatchObject({ code: 'VIDEO_PARAMS_INVALID' })
+    await expect(createVideoJobInStore(store, user, { ...oldRequest, requestId: '00000000-0000-4000-8000-000000000003' }, rt)).rejects.toMatchObject({ code: 'VIDEO_PARAMS_INVALID', message: expect.stringContaining('MiniMax H3') })
     expect(rt.billing.reserve).toHaveBeenCalledTimes(1)
   })
   it('H3 首帧用实测尺寸验证，任意原图比例转存后才按 2K 报价结算', async () => {
@@ -316,5 +321,106 @@ describe('视频任务提交、转存与共用计费', () => {
       probe: () => ({ width: 1920, height: 1080, durationSeconds: 5, sizeBytes: 1, hasAudio: false, videoCodec: 'avc1.42', audioCodec: undefined }) })
     expect(valid.patch).toMatchObject({ status: 'succeeded', result_width: 1920, result_height: 1080 })
     expect(rt.writeVideo).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([['480p', 5, 30], ['480p', 10, 60], ['1080p', 5, 120], ['1080p', 10, 240]] as const)(
+    'Kling 4.5 Preview %s %i 秒按独立报价预扣 %i 积分且默认有声，重复请求不多扣',
+    async (resolution, durationSeconds, amount) => {
+      const store = createMemoryStore(user.id), rt = runtime()
+      const request = klingPayload(durationSeconds, { resolution, generateAudio: undefined })
+      const first = await createVideoJobInStore(store, user, request, rt)
+      expect(first.bundle.job).toMatchObject({
+        provider: 'fal',
+        credits_reserved: amount,
+        provider_params: { model: 'kling/v4.5-preview', priceVersion: 'kling-4-5-preview-video-v1', unitPrice: amount },
+      })
+      expect(first.bundle.job.params.generateAudio).toBe(true)
+      expect((await createVideoJobInStore(store, user, request, rt)).created).toBe(false)
+      expect(rt.billing.reserve).toHaveBeenCalledTimes(1)
+    },
+  )
+
+  it('Kling 拒绝无声请求且提示包含模型名，与 Seedance/H3/HappyWan 互相拒绝不兼容分辨率', async () => {
+    const store = createMemoryStore(user.id), rt = runtime()
+    const silentKling = klingPayload(5, { generateAudio: false })
+    await expect(createVideoJobInStore(store, user, silentKling, rt)).rejects.toSatisfy(
+      (err: Error & { code?: string }) =>
+        err.code === 'VIDEO_PARAMS_INVALID' && err.message.includes('Kling 4.5 Preview') && !err.message.includes('H3'),
+    )
+    expect(rt.billing.reserve).not.toHaveBeenCalled()
+    for (const resolution of ['720p', '768p', '2k', '4k'] as const) {
+      expect(() => klingPayload(5, { resolution })).toThrow()
+    }
+    expect(() => payload(5, { resolution: '480p' })).toThrow()
+    expect(() => happyPayload(5, { resolution: '480p' })).toThrow()
+    expect(() => createVideoTaskSchema.parse({
+      ...payload(),
+      modelProfileId: 'minimax-h3',
+      priceVersion: MINIMAX_H3_VIDEO_MODEL.pricing.version,
+      params: { ...payload().params, resolution: '480p', generateAudio: true },
+    })).toThrow()
+  })
+
+  it('Kling 图生首帧收紧至 300–5760px（拒绝 280×280），不影响 HappyWan 256px 门槛', async () => {
+    const rt = runtime()
+    const klingImageReq = klingPayload(5, { mode: 'image_to_video', ratio: 'adaptive', sourceImageKey: sourceKey })
+    rt.readSource.mockResolvedValue({ bytes: await sharp({ create: { width: 280, height: 280, channels: 3, background: 'red' } }).png().toBuffer() })
+    await expect(prepareVideoSource(user.id, klingImageReq, rt)).rejects.toMatchObject({ code: 'VIDEO_IMAGE_NOT_SUPPORTED' })
+    rt.readSource.mockResolvedValue({ bytes: await sharp({ create: { width: 300, height: 300, channels: 3, background: 'red' } }).png().toBuffer() })
+    expect(await prepareVideoSource(user.id, klingImageReq, rt)).toMatchObject({ width: 300, height: 300 })
+    rt.readSource.mockResolvedValue({ bytes: await sharp({ create: { width: 5761, height: 3000, channels: 3, background: 'red' } }).png().toBuffer() })
+    await expect(prepareVideoSource(user.id, klingImageReq, rt)).rejects.toMatchObject({ code: 'VIDEO_IMAGE_NOT_SUPPORTED' })
+    expect(rt.billing.reserve).not.toHaveBeenCalled()
+  })
+
+  it('Kling 成片实测 480×848 与 1888×1072 含音轨通过并写入 R2，错档或无音轨退款拦截', async () => {
+    const store = createMemoryStore(user.id), rt = runtime()
+    const first480 = await createVideoJobInStore(store, user, klingPayload(5, { resolution: '480p', ratio: '9:16' }), rt)
+    const bundle480 = await applyVideoSubmission(store, first480.bundle.job.id, rt, 'req_kling_480')
+    const provider = {
+      ...rt.videoProvider,
+      id: 'fal' as const,
+      getStatus: vi.fn(async () => ({ state: 'succeeded' as const, model: 'kling/v4.5-preview', videoBytes: new Uint8Array([1]) })),
+    }
+    const silent = await collectVideoOutcome(bundle480, {
+      ...rt,
+      videoProvider: provider,
+      probe: () => ({ width: 480, height: 848, durationSeconds: 5.042, sizeBytes: 1, hasAudio: false, videoCodec: 'avc1.4d601e', audioCodec: undefined }),
+    })
+    expect(silent.patch).toMatchObject({ status: 'failed', error_code: 'VIDEO_RESULT_INVALID' })
+    const wrongTier480 = await collectVideoOutcome(bundle480, {
+      ...rt,
+      videoProvider: provider,
+      probe: () => ({ width: 720, height: 1280, durationSeconds: 5.042, sizeBytes: 1, hasAudio: true, videoCodec: 'avc1.4d601e', audioCodec: 'mp4a.40.2' }),
+    })
+    expect(wrongTier480.patch).toMatchObject({ status: 'failed', error_code: 'VIDEO_RESULT_INVALID' })
+    expect(rt.writeVideo).not.toHaveBeenCalled()
+
+    const valid480 = await collectVideoOutcome(bundle480, {
+      ...rt,
+      videoProvider: provider,
+      probe: () => ({ width: 480, height: 848, durationSeconds: 5.042, sizeBytes: 2140000, hasAudio: true, videoCodec: 'avc1.4d601e', audioCodec: 'mp4a.40.2' }),
+    })
+    expect(valid480.patch).toMatchObject({ status: 'succeeded', result_width: 480, result_height: 848 })
+
+    const store1080 = createMemoryStore(user.id)
+    const first1080 = await createVideoJobInStore(store1080, user, {
+      ...klingPayload(5, { resolution: '1080p', ratio: '16:9' }),
+      requestId: '00000000-0000-4000-8000-000000000006',
+    }, rt)
+    const bundle1080 = await applyVideoSubmission(store1080, first1080.bundle.job.id, rt, 'req_kling_1080')
+    const wrong1080 = await collectVideoOutcome(bundle1080, {
+      ...rt,
+      videoProvider: provider,
+      probe: () => ({ width: 848, height: 480, durationSeconds: 5.042, sizeBytes: 1, hasAudio: true, videoCodec: 'avc1.4d601e', audioCodec: 'mp4a.40.2' }),
+    })
+    expect(wrong1080.patch).toMatchObject({ status: 'failed', error_code: 'VIDEO_RESULT_INVALID' })
+    const valid1080 = await collectVideoOutcome(bundle1080, {
+      ...rt,
+      videoProvider: provider,
+      probe: () => ({ width: 1888, height: 1072, durationSeconds: 5.042, sizeBytes: 13936347, hasAudio: true, videoCodec: 'avc1.4d6032', audioCodec: 'mp4a.40.2' }),
+    })
+    expect(valid1080.patch).toMatchObject({ status: 'succeeded', result_width: 1888, result_height: 1072 })
+    expect(rt.writeVideo).toHaveBeenCalledTimes(2)
   })
 })

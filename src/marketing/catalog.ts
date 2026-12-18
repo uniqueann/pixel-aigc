@@ -96,6 +96,7 @@ const VIDEO_VENDOR_LABELS: Record<string, string> = {
   bytedance: 'ByteDance Seedance',
   minimax: 'MiniMax',
   alibaba: 'Alibaba',
+  kling: 'Kling',
 }
 
 function buildImageModels(): MarketingImageModel[] {

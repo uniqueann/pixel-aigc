@@ -90,6 +90,7 @@ describe('fal HappyWan 队列适配器', () => {
     const ctx = context()
     for (const invalid of [
       { ...input, model: 'alibaba/happy-wan-prime' },
+      { ...input, resolution: '480p' as never },
       { ...input, resolution: '768p' as never },
       { ...input, resolution: '2k' as never },
       { ...input, durationSeconds: 7 },
@@ -219,5 +220,128 @@ describe('fal HappyWan 队列适配器', () => {
     await expect(falVideoProvider.getStatus('bad id!', ctx)).rejects.toMatchObject({ code: 'BAD_RESPONSE' })
     ctx.fetch.mockResolvedValueOnce(Response.json({ status: 'COMPLETED' })).mockResolvedValueOnce(Response.json({ video: {} }))
     await expect(falVideoProvider.getStatus(requestId, ctx)).rejects.toMatchObject({ code: 'BAD_RESPONSE', retryable: true })
+  })
+})
+
+describe('fal Kling 4.5 Preview 队列适配器', () => {
+  const klingBase = 'kling/v4.5-preview'
+  const klingStatusUrl = `https://queue.fal.run/${klingBase}/requests/${requestId}/status`
+  const klingResponseUrl = `https://queue.fal.run/${klingBase}/requests/${requestId}`
+  const klingAccepted = {
+    request_id: requestId,
+    status_url: klingStatusUrl,
+    response_url: klingResponseUrl,
+    cancel_url: `${klingResponseUrl}/cancel`,
+  }
+  const klingInput: VideoSubmitInput = {
+    model: klingBase,
+    prompt: '霓虹雨夜穿过城市街道',
+    durationSeconds: 5,
+    resolution: '480p',
+    ratio: '16:9',
+    generateAudio: true,
+    idempotencyKey: 'kling-request-key',
+  }
+
+  it('文生提交显式传 resolution 与 duration，不传 audio，持久化同源队列地址', async () => {
+    const ctx = context()
+    ctx.fetch.mockResolvedValue(Response.json(klingAccepted))
+    const result = await falVideoProvider.submit(klingInput, ctx)
+    expect(result).toEqual({
+      providerTaskId: requestId,
+      operation: {
+        endpointId: `${klingBase}/text-to-video`,
+        modelId: klingBase,
+        statusUrl: klingStatusUrl,
+        responseUrl: klingResponseUrl,
+        cancelUrl: `${klingResponseUrl}/cancel`,
+      },
+    })
+    const [url, init] = ctx.fetch.mock.calls[0] as unknown as [string, RequestInit]
+    expect(url).toBe(`https://queue.fal.run/${klingBase}/text-to-video`)
+    expect(init.redirect).toBe('manual')
+    expect(new Headers(init.headers).get('authorization')).toBe('Key test-fal-key')
+    expect(new Headers(init.headers).get('x-fal-no-retry')).toBe('1')
+    const body = JSON.parse(init.body as string)
+    expect(body).toEqual({
+      prompt: '霓虹雨夜穿过城市街道',
+      aspect_ratio: '16:9',
+      resolution: '480p',
+      duration: 5,
+      enable_safety_checker: true,
+    })
+    expect(body).not.toHaveProperty('audio')
+    expect(body).not.toHaveProperty('generate_audio')
+    expect(body).not.toHaveProperty('end_image_url')
+  })
+
+  it('图生切换端点、只传 start_image_url，且绝不传 aspect_ratio 与 audio', async () => {
+    const ctx = context()
+    ctx.fetch.mockResolvedValue(Response.json(klingAccepted))
+    const result = await falVideoProvider.submit({
+      ...klingInput,
+      resolution: '1080p',
+      durationSeconds: 10,
+      ratio: 'adaptive',
+      sourceImageUrl: 'https://r2.test/kling-first.png?signature=test',
+    }, ctx)
+    expect(result.operation).toMatchObject({ endpointId: `${klingBase}/image-to-video`, modelId: klingBase })
+    const [url, init] = ctx.fetch.mock.calls[0] as unknown as [string, RequestInit]
+    expect(url).toBe(`https://queue.fal.run/${klingBase}/image-to-video`)
+    const body = JSON.parse(init.body as string)
+    expect(body).toEqual({
+      prompt: '霓虹雨夜穿过城市街道',
+      start_image_url: 'https://r2.test/kling-first.png?signature=test',
+      resolution: '1080p',
+      duration: 10,
+      enable_safety_checker: true,
+    })
+    expect(body).not.toHaveProperty('aspect_ratio')
+    expect(body).not.toHaveProperty('audio')
+    expect(body).not.toHaveProperty('generate_audio')
+    expect(body).not.toHaveProperty('end_image_url')
+  })
+
+  it('拒绝 Kling 不支持的音频、档位、时长、比例与非法首帧地址且不发起请求', async () => {
+    const ctx = context()
+    for (const invalid of [
+      { ...klingInput, generateAudio: false },
+      { ...klingInput, resolution: '720p' as never },
+      { ...klingInput, resolution: '768p' as never },
+      { ...klingInput, resolution: '2k' as never },
+      { ...klingInput, durationSeconds: 7 },
+      { ...klingInput, ratio: 'adaptive' as const },
+      { ...klingInput, sourceImageUrl: 'https://r2.test/a.png' },
+      { ...klingInput, ratio: 'adaptive' as const, sourceImageUrl: 'http://r2.test/a.png' },
+      { ...klingInput, ratio: 'adaptive' as const, sourceImageUrl: 'https://user:pass@r2.test/a.png' },
+      { ...klingInput, referenceMedia },
+    ]) {
+      await expect(falVideoProvider.submit(invalid, ctx)).rejects.toMatchObject({ code: 'VIDEO_PARAMS_INVALID' })
+    }
+    expect(ctx.fetch).not.toHaveBeenCalled()
+  })
+
+  it('Kling 轮询与追踪地址缺失时按 kling/v4.5-preview 重建队列地址并提取计费单位', async () => {
+    const ctx = context()
+    ctx.fetch.mockResolvedValueOnce(Response.json({ status: 'IN_PROGRESS' }))
+      .mockResolvedValueOnce(Response.json({ status: 'COMPLETED' }))
+      .mockResolvedValueOnce(Response.json({ video: { url: 'https://v3b.fal.media/files/kling.mp4' }, draft_id: 'd1' },
+        { headers: { 'x-fal-billable-units': '5', 'x-fal-request-id': 'kling-gen-1' } }))
+    await expect(falVideoProvider.getStatus(requestId, ctx, { modelId: klingBase })).resolves.toEqual({
+      model: klingBase,
+      state: 'processing',
+    })
+    await expect(falVideoProvider.getStatus(requestId, ctx, { modelId: klingBase })).resolves.toEqual({
+      model: klingBase,
+      state: 'succeeded',
+      videoUrl: 'https://v3b.fal.media/files/kling.mp4',
+      usage: { billableUnits: 5 },
+      generationId: 'kling-gen-1',
+    })
+    expect(ctx.fetch.mock.calls.map(([url]) => url)).toEqual([
+      klingStatusUrl,
+      klingStatusUrl,
+      klingResponseUrl,
+    ])
   })
 })

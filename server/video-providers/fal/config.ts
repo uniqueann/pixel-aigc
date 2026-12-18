@@ -1,4 +1,4 @@
-import type { VideoMode } from '../../../shared/video-models.js'
+import { HAPPY_WAN_REPLICATION_PROFILE, HAPPY_WAN_VIDEO_MODEL, KLING_4_5_PREVIEW_VIDEO_MODEL, type VideoMode } from '../../../shared/video-models.js'
 
 const COMMON_VIDEO_ENV = ['AIGC_DATABASE_URL', 'R2_ACCOUNT_ID', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_BUCKET', 'VIDEO_CRON_SECRET'] as const
 
@@ -13,11 +13,21 @@ export function falConfig(env = process.env) {
   return { apiKey, queueBaseUrl: `${parsed.origin}${parsed.pathname.replace(/\/+$/, '')}` }
 }
 
-/** 图生和复刻分别有独立开关，均依赖全局视频和 fal 通道。 */
-export function falVideoAvailable(mode: VideoMode, env = process.env) {
-  if (mode !== 'text_to_video' && mode !== 'image_to_video' && mode !== 'video_replication') return false
+/** 各 fal 视频模型与图生/复刻分别有独立开关，均依赖全局视频、fal 通道与公共存储环境。 */
+export function falVideoAvailable(modelId: string, mode: VideoMode, env = process.env) {
   if (env.VIDEO_GENERATION_ENABLED !== 'true' || env.FAL_VIDEO_ENABLED !== 'true') return false
-  if (mode === 'image_to_video' && env.FAL_IMAGE_TO_VIDEO_ENABLED !== 'true') return false
-  if (mode === 'video_replication' && env.FAL_VIDEO_REPLICATION_ENABLED !== 'true') return false
-  return !!falConfig(env) && COMMON_VIDEO_ENV.every(key => !!env[key])
+  if (!falConfig(env) || !COMMON_VIDEO_ENV.every(key => !!env[key])) return false
+  if (modelId === KLING_4_5_PREVIEW_VIDEO_MODEL.id) {
+    if (mode !== 'text_to_video' && mode !== 'image_to_video') return false
+    if (env.FAL_KLING_VIDEO_ENABLED !== 'true') return false
+    return mode !== 'image_to_video' || env.FAL_KLING_IMAGE_TO_VIDEO_ENABLED === 'true'
+  }
+  if (modelId === HAPPY_WAN_VIDEO_MODEL.id) {
+    if (mode !== 'text_to_video' && mode !== 'image_to_video') return false
+    return mode !== 'image_to_video' || env.FAL_IMAGE_TO_VIDEO_ENABLED === 'true'
+  }
+  if (modelId === HAPPY_WAN_REPLICATION_PROFILE.id) {
+    return mode === 'video_replication' && env.FAL_VIDEO_REPLICATION_ENABLED === 'true'
+  }
+  return false
 }

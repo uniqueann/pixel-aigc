@@ -1,16 +1,24 @@
-import { HAPPY_WAN_REPLICATION_PROFILE, HAPPY_WAN_VIDEO_MODEL, VIDEO_RATIOS } from '../../../shared/video-models.js'
+import { HAPPY_WAN_REPLICATION_PROFILE, HAPPY_WAN_VIDEO_MODEL, KLING_4_5_PREVIEW_VIDEO_MODEL, VIDEO_RATIOS } from '../../../shared/video-models.js'
 import { VIDEO_REPLICATION_RATIOS } from '../../../shared/video-replication.js'
 import type { ProviderContext } from '../../image-providers/types.js'
 import { downloadVideoResult } from '../download.js'
 import { VideoProviderError, type VideoProvider, type VideoSubmitInput, type VideoTaskState } from '../types.js'
 import { falConfig } from './config.js'
 
-const MODEL_BASE = HAPPY_WAN_VIDEO_MODEL.model
+const HAPPY_WAN_BASE = HAPPY_WAN_VIDEO_MODEL.model
+const KLING_4_5_BASE = KLING_4_5_PREVIEW_VIDEO_MODEL.model
 const ENDPOINTS = {
-  text_to_video: `${MODEL_BASE}/text-to-video`,
-  image_to_video: `${MODEL_BASE}/image-to-video`,
-  video_replication: HAPPY_WAN_REPLICATION_PROFILE.model,
+  happy_wan_text_to_video: `${HAPPY_WAN_BASE}/text-to-video`,
+  happy_wan_image_to_video: `${HAPPY_WAN_BASE}/image-to-video`,
+  happy_wan_video_replication: HAPPY_WAN_REPLICATION_PROFILE.model,
+  kling_text_to_video: `${KLING_4_5_BASE}/text-to-video`,
+  kling_image_to_video: `${KLING_4_5_BASE}/image-to-video`,
 } as const
+const KNOWN_FAL_MODELS = new Set<string>([
+  HAPPY_WAN_BASE,
+  HAPPY_WAN_REPLICATION_PROFILE.model,
+  KLING_4_5_BASE,
+])
 const REQUEST_ID = /^[a-zA-Z0-9_-]{8,128}$/
 const CONTENT_REJECTED = /content.?policy|safety|nsfw|moderation|审核|违规|敏感/i
 const BALANCE_HINT = /balance|quota|credit|insufficient|余额|额度/i
@@ -64,7 +72,7 @@ function validMediaUrl(value: string) {
 
 function endpointFor(input: VideoSubmitInput) {
   const { referenceMedia, sourceImageUrl } = input
-  if (input.model === ENDPOINTS.video_replication) {
+  if (input.model === ENDPOINTS.happy_wan_video_replication) {
     if (!referenceMedia || sourceImageUrl !== undefined || input.generateAudio || input.resolution !== '720p'
       || !VIDEO_REPLICATION_RATIOS.some(ratio => ratio === input.ratio)
       || !Number.isInteger(input.durationSeconds) || input.durationSeconds < 4 || input.durationSeconds > 15) {
@@ -73,17 +81,53 @@ function endpointFor(input: VideoSubmitInput) {
     if (!validMediaUrl(referenceMedia.videoUrl) || !validMediaUrl(referenceMedia.productImageUrl)) {
       throw new VideoProviderError('VIDEO_PARAMS_INVALID', '复刻素材地址无效')
     }
-    return ENDPOINTS.video_replication
+    return ENDPOINTS.happy_wan_video_replication
   }
   const image = sourceImageUrl !== undefined
-  if (input.model !== MODEL_BASE || (input.resolution !== '720p' && input.resolution !== '1080p')
+  if (input.model === KLING_4_5_BASE) {
+    if ((input.resolution !== '480p' && input.resolution !== '1080p')
+      || (input.durationSeconds !== 5 && input.durationSeconds !== 10) || input.generateAudio !== true || referenceMedia
+      || (image ? input.ratio !== 'adaptive' : !VIDEO_RATIOS.some(ratio => ratio === input.ratio))) {
+      throw new VideoProviderError('VIDEO_PARAMS_INVALID', 'Kling 4.5 Preview 支持 480p 或 1080p 原生有声的文生视频与单图首帧视频')
+    }
+    if (!image) return ENDPOINTS.kling_text_to_video
+    if (!validMediaUrl(sourceImageUrl)) throw new VideoProviderError('VIDEO_PARAMS_INVALID', '视频首帧地址无效')
+    return ENDPOINTS.kling_image_to_video
+  }
+  if (input.model !== HAPPY_WAN_BASE || (input.resolution !== '720p' && input.resolution !== '1080p')
     || (input.durationSeconds !== 5 && input.durationSeconds !== 10) || referenceMedia
     || (image ? input.ratio !== 'adaptive' : !VIDEO_RATIOS.some(ratio => ratio === input.ratio))) {
     throw new VideoProviderError('VIDEO_PARAMS_INVALID', 'HappyWan 支持 720p 或 1080p 的文生视频与单图首帧视频')
   }
-  if (!image) return ENDPOINTS.text_to_video
+  if (!image) return ENDPOINTS.happy_wan_text_to_video
   if (!validMediaUrl(sourceImageUrl)) throw new VideoProviderError('VIDEO_PARAMS_INVALID', '视频首帧地址无效')
-  return ENDPOINTS.image_to_video
+  return ENDPOINTS.happy_wan_image_to_video
+}
+
+function buildSubmitBody(input: VideoSubmitInput): Record<string, unknown> {
+  const { referenceMedia, sourceImageUrl } = input
+  if (input.model === KLING_4_5_BASE) {
+    return {
+      prompt: input.prompt,
+      ...(sourceImageUrl ? { start_image_url: sourceImageUrl } : { aspect_ratio: input.ratio }),
+      resolution: input.resolution,
+      duration: input.durationSeconds,
+      enable_safety_checker: true,
+    }
+  }
+  return {
+    prompt: input.prompt,
+    ...(sourceImageUrl ? { start_image_url: sourceImageUrl } : {}),
+    ...(referenceMedia ? {
+      reference_image_urls: [referenceMedia.productImageUrl],
+      reference_video_urls: [referenceMedia.videoUrl],
+    } : {}),
+    resolution: input.resolution,
+    aspect_ratio: input.ratio,
+    duration: input.durationSeconds,
+    audio: input.generateAudio === true,
+    enable_safety_checker: true,
+  }
 }
 
 async function queueRequest(url: string, apiKey: string, ctx: ProviderContext, body?: Record<string, unknown>) {
@@ -126,20 +170,7 @@ export const falVideoProvider: VideoProvider = {
     const endpointId = endpointFor(input)
     const config = falConfig()
     if (!config) throw new VideoProviderError('VIDEO_UNAVAILABLE', '视频服务配置不完整')
-    const { referenceMedia, sourceImageUrl } = input
-    const body = {
-      prompt: input.prompt,
-      ...(sourceImageUrl ? { start_image_url: sourceImageUrl } : {}),
-      ...(referenceMedia ? {
-        reference_image_urls: [referenceMedia.productImageUrl],
-        reference_video_urls: [referenceMedia.videoUrl],
-      } : {}),
-      resolution: input.resolution,
-      aspect_ratio: input.ratio,
-      duration: input.durationSeconds,
-      audio: input.generateAudio === true,
-      enable_safety_checker: true,
-    }
+    const body = buildSubmitBody(input)
     const response = await queueRequest(`${config.queueBaseUrl}/${endpointId}`, config.apiKey, ctx, body)
     const data = await readJson(response)
     if (!response.ok) throw failure(data, response.status, true)
@@ -164,7 +195,9 @@ export const falVideoProvider: VideoProvider = {
     const config = falConfig()
     if (!config) throw new VideoProviderError('VIDEO_UNAVAILABLE', '视频服务配置不完整')
     const operation = stored && typeof stored === 'object' ? stored as { modelId?: unknown; statusUrl?: unknown; responseUrl?: unknown } : undefined
-    const model = operation?.modelId === ENDPOINTS.video_replication ? ENDPOINTS.video_replication : MODEL_BASE
+    const model = typeof operation?.modelId === 'string' && KNOWN_FAL_MODELS.has(operation.modelId)
+      ? operation.modelId
+      : HAPPY_WAN_BASE
     const base = `${config.queueBaseUrl}/${model}/requests/${encodeURIComponent(id)}`
     const statusUrl = queueUrl(operation?.statusUrl, config.queueBaseUrl) ?? `${base}/status`
     const responseUrl = queueUrl(operation?.responseUrl, config.queueBaseUrl) ?? base

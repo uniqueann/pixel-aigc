@@ -154,6 +154,22 @@ describe('项目快照校验与迁移', () => {
       context: { inputAssetIds: [source.assetId], autoRetryRemaining: 0, automaticRetry: false }, placements: [], replacedPlaceholderIds: [], applied: false }
     expect(restoreTaskDrafts(restored).derived).toMatchObject({ modelProfileId: 'happy-wan', videoResolution: '1080p', durationSeconds: 5 })
   })
+  it('Kling 4.5 Preview 480p/1080p 草稿与恢复任务经 JSON 往返保留', () => {
+    const source = snapshot.project.document.scenes[0].nodes[0]
+    if (source.type !== 'image') throw new Error('测试数据类型错误')
+    snapshot.drafts['text-to-video'] = { ...snapshot.drafts['text-to-video'], modelProfileId: 'kling-4-5-preview',
+      videoResolution: '480p', durationSeconds: 10, generateAudio: true }
+    snapshot.drafts.derived = { mode: 'image-to-video', sourceNode: source, sourceAssetId: source.assetId,
+      prompt: '镜头推进', count: 1, durationSeconds: 5, modelProfileId: 'kling-4-5-preview', videoResolution: '1080p', generateAudio: true }
+    const restored = parseSnapshot(serializeSnapshot(snapshot))
+    expect(restored.drafts['text-to-video']).toEqual(snapshot.drafts['text-to-video'])
+    expect(restored.drafts.derived).toEqual(snapshot.drafts.derived)
+    restored.recoveries.request = { projectId: snapshot.project.id, sceneId: snapshot.project.document.activeSceneId,
+      request: { capability: Capability.TextToVideo, requestId: 'request', modelProfileId: 'kling-4-5-preview', priceVersion: 'kling-4-5-preview-video-v1',
+        params: { mode: 'image_to_video', prompt: '原任务', sourceImageKey: 'owned-source', ratio: 'adaptive', size: { width: 800, height: 1000 }, count: 1, resolution: '480p', durationSeconds: 5, generateAudio: true } },
+      context: { inputAssetIds: [source.assetId], autoRetryRemaining: 0, automaticRetry: false }, placements: [], replacedPlaceholderIds: [], applied: false }
+    expect(restoreTaskDrafts(restored).derived).toMatchObject({ modelProfileId: 'kling-4-5-preview', videoResolution: '480p', durationSeconds: 5, generateAudio: true })
+  })
 
   it.each([{ modelProfileId: '' }, { resolution: '8k' }])('拒绝无效的文生图草稿配置 %j', (invalid) => {
     Object.assign(snapshot.drafts['text-to-image'], invalid)

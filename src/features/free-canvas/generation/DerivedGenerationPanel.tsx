@@ -303,7 +303,7 @@ export default function DerivedGenerationPanel({
           quotePart: retryCredits === undefined ? t('panel.retryQuoteUnavailable') : t('panel.retryQuoteEstimated', { credits: retryCredits }),
         })}
       </p>}
-      {imageToVideo && !mockGateway && task?.status === 'failed' && <p>{legacySilentH3 ? t('panel.videoRetryLegacySilentH3') : retryVideoCredits === undefined ? t('panel.videoRetryQuoteMissing') : t('panel.videoRetryReserveNotice', { credits: retryVideoCredits })}</p>}
+      {imageToVideo && !mockGateway && task?.status === 'failed' && <p>{legacySilentH3 ? t('panel.videoRetryLegacySilentH3', { model: retryVideoModel?.label ?? t('video.settings.defaultModelName') }) : retryVideoCredits === undefined ? t('panel.videoRetryQuoteMissing') : t('panel.videoRetryReserveNotice', { credits: retryVideoCredits })}</p>}
 
       {task?.status === 'succeeded' && <PreviewResultStrip items={previewItems} onDownload={item => {
         const index = Number(item.id.slice(item.id.lastIndexOf(':') + 1))
