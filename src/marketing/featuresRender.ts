@@ -448,7 +448,7 @@ function renderFeatureShowcaseBlock(locale: MarketingLocale, slug: FeatureSlug):
       <section class="section-band is-alt" id="model-pricing" data-live-pricing>
         <div class="container">
           <div class="section-head">
-            <h2>${isZh ? `画布接入的 ${MARKETING_CATALOG.imageModels.length} 款图像模型与 2 款视频生成引擎` : `${MARKETING_CATALOG.imageModels.length} Image Models & 2 Video Generation Engines on Canvas`}</h2>
+            <h2>${isZh ? `画布接入的 ${MARKETING_CATALOG.imageModels.length} 款图像模型与 ${MARKETING_CATALOG.videoGenerationModels.length} 款视频生成引擎` : `${MARKETING_CATALOG.imageModels.length} Image Models & ${MARKETING_CATALOG.videoGenerationModels.length} Video Generation Engines on Canvas`}</h2>
             <p>${isZh ? '全部价格直接同步自 shared/image-models.ts 与 shared/video-models.ts，视频成品在「我的资产」保留 30 天。' : 'All rates derive from shared/image-models.ts & shared/video-models.ts with 30-day video retention in My Assets.'}</p>
           </div>
           <div class="models-stack">
