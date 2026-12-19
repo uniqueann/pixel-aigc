@@ -57,6 +57,7 @@ describe('P1 公开双语透明计费页 (/pricing & /en/pricing)', () => {
       }
     }
     expect(html).toContain(VIDEO_REPLICATION_PROFILE.label)
+    expect(html).toContain('Kling 4.0 Flash')
     // 3x3 replication tier cells present
     for (let r = 0; r < 3; r++) {
       for (let c = 0; c < 3; c++) {

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { HAPPY_WAN_REPLICATION_PROFILE, KLING_4_5_PREVIEW_VIDEO_MODEL, MINIMAX_H3_VIDEO_MODEL, SEEDANCE_VIDEO_MODEL, VIDEO_REPLICATION_PROFILE } from '@shared/video-models'
+import { HAPPY_WAN_REPLICATION_PROFILE, KLING_4_0_FLASH_REPLICATION_PROFILE, KLING_4_5_PREVIEW_VIDEO_MODEL, MINIMAX_H3_VIDEO_MODEL, SEEDANCE_VIDEO_MODEL, VIDEO_REPLICATION_PROFILE } from '@shared/video-models'
 import { createImageAsset } from '@/editor/services/assetService'
 import { useEditorStore } from '@/editor/store'
 import { usePersistenceStore, recoveryForTask } from '@/editor/persistence/persistenceStore'
@@ -87,6 +87,33 @@ describe('自由画布真实视频闭环的受控验证', () => {
     expect(hook.result.current.submissionError).toContain('原视频模型暂不可用')
     expect(mocks.create).not.toHaveBeenCalled()
     expect(mocks.upload).not.toHaveBeenCalled()
+  })
+
+  it('Kling 4.0 Flash 复刻携带 generateAudio:true 与独立报价，停用后仍恢复原任务不切换模型', async () => {
+    const kling = { ...KLING_4_0_FLASH_REPLICATION_PROFILE, pricing: { version: 'kling-4-0-flash-replication-quote' } }
+    useCanvasVideoConfiguration.setState({ replicationReady: true, models: [VIDEO_REPLICATION_PROFILE, kling] })
+    const source = createImageAsset({ name: '商品图', url: 'data:image/png;base64,aa', width: 800, height: 1000 })
+    useEditorStore.getState().registerAsset(source)
+    const sceneId = useEditorStore.getState().project!.document.activeSceneId
+    const request = buildVideoReplicationRequest('reference-kling', '  保持金属光泽  ', '16:9', 5, {
+      modelProfileId: kling.id, priceVersion: kling.pricing.version,
+    })
+    const hook = renderHook(() => useFreeCanvasGenerationController(sceneId))
+    await act(async () => hook.result.current.generate(request, { x: 100, y: 100 }, { inputAssetIds: [source.id], referenceLabel: '参考片' }))
+    expect(hook.result.current.submissionError).toBeUndefined()
+    expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({
+      modelProfileId: kling.id,
+      priceVersion: kling.pricing.version,
+      params: { mode: 'video_replication', referenceVideoKey: 'reference-kling', sourceImageKey: `temporary/task-inputs/${OWNER}/source`,
+        prompt: '保持金属光泽', ratio: '16:9', size: { width: 1280, height: 720 }, count: 1, durationSeconds: 5, resolution: '720p', generateAudio: true },
+      origin: expect.objectContaining({ tool: 'video-replication', projectSource: 'local' }),
+    }))
+    expect(useEditorStore.getState().project!.generations['generation:video-task']?.modelProfileId).toBe(kling.id)
+    hook.unmount(); useTaskStore.setState({ tasks: {} })
+    useCanvasVideoConfiguration.setState({ models: [VIDEO_REPLICATION_PROFILE] })
+    const restored = renderHook(() => useFreeCanvasGenerationController(sceneId))
+    expect(restored.result.current.task?.modelProfileId).toBe(kling.id)
+    expect(mocks.create).toHaveBeenCalledTimes(1)
   })
 
   it('H3 图生视频保存原参数，手动重试重新上传首帧且恢复不再创建', async () => {

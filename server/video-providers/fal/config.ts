@@ -1,4 +1,4 @@
-import { HAPPY_WAN_REPLICATION_PROFILE, HAPPY_WAN_VIDEO_MODEL, KLING_4_5_PREVIEW_VIDEO_MODEL, type VideoMode } from '../../../shared/video-models.js'
+import { HAPPY_WAN_REPLICATION_PROFILE, HAPPY_WAN_VIDEO_MODEL, KLING_4_0_FLASH_REPLICATION_PROFILE, KLING_4_5_PREVIEW_VIDEO_MODEL, type VideoMode } from '../../../shared/video-models.js'
 
 const COMMON_VIDEO_ENV = ['AIGC_DATABASE_URL', 'R2_ACCOUNT_ID', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_BUCKET', 'VIDEO_CRON_SECRET'] as const
 
@@ -28,6 +28,9 @@ export function falVideoAvailable(modelId: string, mode: VideoMode, env = proces
   }
   if (modelId === HAPPY_WAN_REPLICATION_PROFILE.id) {
     return mode === 'video_replication' && env.FAL_VIDEO_REPLICATION_ENABLED === 'true'
+  }
+  if (modelId === KLING_4_0_FLASH_REPLICATION_PROFILE.id) {
+    return mode === 'video_replication' && env.FAL_KLING_VIDEO_REPLICATION_ENABLED === 'true'
   }
   return false
 }

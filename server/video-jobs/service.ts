@@ -3,7 +3,7 @@ import { taskOriginSchema, validTaskOrigin } from '../../shared/task-center.js'
 import sharp from 'sharp'
 import { z } from 'zod'
 import { VIDEO_PROMPT_MAX } from '../../shared/prompt-limits.js'
-import { HAPPY_WAN_VIDEO_MODEL, SEEDANCE_VIDEO_MODEL, VIDEO_RATIOS, VIDEO_RESOLUTIONS, videoModel, videoModelModes, videoModelCredits, videoGenerateAudio, type VideoResult } from '../../shared/video-models.js'
+import { HAPPY_WAN_REPLICATION_PROFILE, HAPPY_WAN_VIDEO_MODEL, KLING_4_0_FLASH_REPLICATION_PROFILE, SEEDANCE_VIDEO_MODEL, VIDEO_RATIOS, VIDEO_RESOLUTIONS, videoModel, videoModelModes, videoModelCredits, videoGenerateAudio, type VideoResult } from '../../shared/video-models.js'
 import { VIDEO_REPLICATION_RATIOS, VIDEO_REPLICATION_SIZES, videoReplicationCredits } from '../../shared/video-replication.js'
 import { resolveVideoReference } from './reference-video.js'
 import { videoReplicationPricing } from './replication-pricing.js'
@@ -48,7 +48,7 @@ export const createVideoTaskSchema = z.object({
     z.object({ ...common, mode: z.literal('text_to_video'), ratio: z.enum(VIDEO_RATIOS) }).strict(),
     z.object({ ...common, mode: z.literal('video_replication'), ratio: z.enum(VIDEO_REPLICATION_RATIOS),
       prompt: z.string().trim().max(VIDEO_PROMPT_MAX), durationSeconds: z.number().int().min(4).max(15),
-      resolution: z.literal('720p'), generateAudio: z.literal(false), referenceVideoKey: z.string().min(1).max(512),
+      resolution: z.literal('720p'), generateAudio: z.boolean(), referenceVideoKey: z.string().min(1).max(512),
       sourceImageKey: z.string().min(1).max(512) }).strict(),
     z.object({ ...common, mode: z.literal('image_to_video'), ratio: z.literal('adaptive'),
       sourceImageKey: z.string().min(1).max(512), sourceImageUrl: z.string().max(4000).optional() }).strict(),
@@ -63,6 +63,18 @@ export const createVideoTaskSchema = z.object({
     if (value.origin?.entry !== 'canvas' || value.origin.projectSource !== 'local'
       || params.size.width !== expected.width || params.size.height !== expected.height) {
       ctx.addIssue({ code: 'custom', message: '视频复刻需要本地画布来源和正确的输出画幅', path: ['params'] })
+    }
+    if (profile && videoModelModes(profile).includes('video_replication')) {
+      const expectsAudio = profile.audioMode === 'native'
+      if (params.generateAudio !== expectsAudio) {
+        ctx.addIssue({
+          code: 'custom',
+          message: expectsAudio
+            ? `${profile.label} 仅提供原生有声视频，请修改声音设置后重新生成`
+            : `${profile.label} 视频复刻仅支持无声输出`,
+          path: ['params', 'generateAudio'],
+        })
+      }
     }
   }
   if (!profile || !videoModelModes(profile).includes(params.mode)
@@ -129,6 +141,9 @@ function validateNewAudio(parsed: VideoRequest) {
   const profile = videoModel(parsed.modelProfileId)
   if (profile?.audioMode === 'native' && parsed.params.generateAudio === false) {
     throw new HttpError(400, `${profile.label} 仅提供原生有声视频，请修改声音设置后重新生成`, 'VIDEO_PARAMS_INVALID')
+  }
+  if (parsed.params.mode === 'video_replication' && profile && profile.audioMode !== 'native' && parsed.params.generateAudio !== false) {
+    throw new HttpError(400, `${profile.label} 视频复刻仅支持无声输出`, 'VIDEO_PARAMS_INVALID')
   }
 }
 
@@ -259,7 +274,8 @@ export async function submitVideoTask(user: User, body: unknown, runtime = defau
   const source = await prepareVideoSource(user.id, parsed, runtime)
   if (source && parsed.params.mode === 'video_replication') {
     source.reference = await resolveVideoReference(user, parsed.params.referenceVideoKey, 7200, {
-      requireHappyWanFrameRate: profile.provider === 'fal',
+      requireHappyWanFrameRate: profile.id === HAPPY_WAN_REPLICATION_PROFILE.id,
+      requireKlingV4Reference: profile.id === KLING_4_0_FLASH_REPLICATION_PROFILE.id,
     })
   }
   const created = await withIdentity(user.id, user.email, async sql => {
@@ -274,11 +290,15 @@ export async function submitVideoTask(user: User, body: unknown, runtime = defau
   let failure: VideoProviderError | undefined
   try {
     const references = source?.reference
-    const imageReference = profile.provider === 'fal' ? 'Image 1' : '[Image 1]'
-    const videoReference = profile.provider === 'fal' ? 'Video 1' : '[Video 1]'
+    const isKlingReplica = profile.id === KLING_4_0_FLASH_REPLICATION_PROFILE.id
+    const imageReference = isKlingReplica ? '@Image1' : profile.provider === 'fal' ? 'Image 1' : '[Image 1]'
+    const videoReference = isKlingReplica ? '@Video1' : profile.provider === 'fal' ? 'Video 1' : '[Video 1]'
+    const audioRule = isKlingReplica
+      ? '声音自然匹配画面，不要复刻参考片的配音、音乐或品牌音频。'
+      : '输出无声。'
     const prompt = references
       ? [`以 ${imageReference} 中的商品为唯一主体，保持其包装、轮廓、主色和可辨识标识。`,
-        `借鉴 ${videoReference} 的镜头顺序、运镜和节奏。画面使用新商品，避免原片商品、品牌标识、水印和字幕。输出无声。`,
+        `借鉴 ${videoReference} 的镜头顺序、运镜和节奏。画面使用新商品，避免原片商品、品牌标识、水印和字幕。${audioRule}`,
         parsed.params.prompt ? `补充要求（优先保留商品外观）：${parsed.params.prompt}` : ''].filter(Boolean).join('\n')
       : parsed.params.prompt
     const result = await providerFor(created.bundle.job.provider, runtime).submit({ model: profile.model, ...parsed.params, prompt,

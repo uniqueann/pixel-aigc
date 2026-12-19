@@ -37,7 +37,7 @@ Text-to-Video and Image-to-Video run on **Seedance 2.0 fast**, **MiniMax H3**, *
 **Video Replication** sits alongside **Text to Image** and **Text / Image to Video** as the third top tab inside Free Canvas, letting you recreate a reference clip's camera pacing with your own product:
 
 1. **Choose a reference video and product image.** Upload a 2–15s MP4 (up to 50 MB) or choose **Use as Replication Reference** on a canvas video. Add one product image and any extra instructions. Uploaded reference videos are retained for 7 days.
-2. **Choose a model and review the quote.** Seedance 2.0 Fast is the default. If HappyWan is available in your environment, you can select it with a 24–60 fps reference video. Both models render 4–15s silent 720p MP4s in `9:16`, `16:9`, or `1:1`. The upfront quote depends on the selected model and the lengths of the reference and output clips.
+2. **Choose a model and review the quote.** Seedance 2.0 Fast is the default. When enabled in your environment, you can also select HappyWan (requires a 24–60 fps reference video) or Kling 4.0 Flash (requires a 3–15s reference video, 700–4553 px per side, 23.9–60 fps). Seedance 2.0 Fast and HappyWan render 4–15s silent 720p MP4s, while Kling 4.0 Flash renders 4–15s 720p MP4s with native audio (fresh audio matched to the scene; original reference audio is not kept). All models support `9:16`, `16:9`, and `1:1`. The upfront quote depends on the selected model and the lengths of the reference and output clips.
 3. **Canvas Return**: Completed clips appear directly on the canvas (retained for 30 days) with **Reuse Settings** for fast iteration.
 
 ## Canvas Shortcuts & Layer Tools

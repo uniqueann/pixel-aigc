@@ -1,4 +1,4 @@
-import { VIDEO_RESOLUTIONS } from '@shared/video-models'
+import { VIDEO_RESOLUTIONS, videoModel } from '@shared/video-models'
 import { VIDEO_REPLICATION_RATIOS } from '@shared/video-replication'
 import { assetPlaceholder } from '@/cloud/assets'
 import { deserializeCommand, type SerializedEditorCommand } from '@/editor/commands'
@@ -218,7 +218,9 @@ export function parseSnapshot(input: unknown): ProjectSnapshot {
         if (params.count !== 1 || typeof params.durationSeconds !== 'number') throw new Error(i18n.t('canvas:snapshot.errors.invalidVideoTaskParams'))
         if (params.mode === 'video_replication') {
           string(params.referenceVideoKey); string(params.sourceImageKey)
-          if (params.resolution !== '720p' || params.generateAudio !== false || !Number.isInteger(params.durationSeconds)
+          const replicaModel = videoModel(typeof record.request.modelProfileId === 'string' ? record.request.modelProfileId : undefined)
+          const expectsAudio = replicaModel?.audioMode === 'native'
+          if (params.resolution !== '720p' || params.generateAudio !== expectsAudio || !Number.isInteger(params.durationSeconds)
             || params.durationSeconds < 4 || params.durationSeconds > 15
             || !VIDEO_REPLICATION_RATIOS.some(ratio => ratio === params.ratio)) throw new Error(i18n.t('canvas:snapshot.errors.invalidReplicationTaskParams'))
         } else if (![5, 10].includes(params.durationSeconds)) throw new Error(i18n.t('canvas:snapshot.errors.invalidVideoTaskParams'))

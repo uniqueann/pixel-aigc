@@ -259,7 +259,7 @@ export const LANDING_COPY: Record<MarketingLocale, LandingLocaleCopy> = {
           { title: '视频复刻 · 720p', meta: '2–15 秒参考片 → 4–15 秒成片' },
         ],
         videoModelsHeading: '视频与复刻能力',
-        replicationNote: '支持 9:16 / 16:9 / 1:1 比例与可选首帧图',
+        replicationNote: 'Seedance 2.0 Fast / HappyWan / Kling 4.0 Flash · 支持 9:16 / 16:9 / 1:1',
       },
       ecommercePreview: {
         projectTitle: '琥珀色泵瓶套图 · Amazon US',
@@ -565,7 +565,7 @@ export const LANDING_COPY: Record<MarketingLocale, LandingLocaleCopy> = {
           { title: 'Video Replication · 720p', meta: '2–15s reference → 4–15s output' },
         ],
         videoModelsHeading: 'Video & Replication Engines',
-        replicationNote: 'Supports 9:16, 16:9, and 1:1 with optional source frame',
+        replicationNote: 'Seedance 2.0 Fast / HappyWan / Kling 4.0 Flash · Supports 9:16, 16:9, and 1:1',
       },
       ecommercePreview: {
         projectTitle: 'Amber pump bottle · Amazon US',

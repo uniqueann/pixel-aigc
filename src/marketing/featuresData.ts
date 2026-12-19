@@ -503,7 +503,7 @@ export const FEATURES_DETAIL_COPY: Record<MarketingLocale, Record<FeatureSlug, F
         appDescription: '支持 2–15s 参考视频与可选商品首帧图复刻生成 4–15s 720p 商品演示短视频，具备 3×3 计费矩阵与自动退积分保障。',
         featureList: [
           '支持上传 2–15 秒（≤ 50 MB）MP4 参考片（留存 7 天）并搭配可选商品首帧图',
-          '输出 4–15 秒 720p 无声 MP4（9:16、16:9、1:1），成片在「我的资产」保留 30 天',
+          '输出 4–15 秒 720p MP4（9:16、16:9、1:1；Seedance / HappyWan 无声，Kling 4.0 Flash 原生有声），成片在「我的资产」保留 30 天',
           '按参考片时长 × 成片时长（≤5s / ≤10s / ≤15s）3×3 矩阵实时报价并预扣，失败自动退还',
         ],
       },
@@ -527,7 +527,7 @@ export const FEATURES_DETAIL_COPY: Record<MarketingLocale, Record<FeatureSlug, F
         },
         {
           question: '输出成片带声音吗？文件保留多久？',
-          answer: 'Seedance 2.0 Fast 视频复刻固定输出 720p 无声 MP4，便于你后续在剪辑软件统一配音或配字幕。参考视频保留 7 天，复刻成片在「我的资产」保留 30 天。',
+          answer: 'Seedance 2.0 Fast 与 HappyWan 输出 720p 无声 MP4，便于你后续统一配音或配字幕；Kling 4.0 Flash 输出 720p 原生有声 MP4（生成自然匹配画面的新声音，不保留参考片原声）。参考视频保留 7 天，复刻成片在「我的资产」保留 30 天。',
         },
         {
           question: '复刻过程中上游超时或校验不通过会扣费吗？',
@@ -854,7 +854,7 @@ export const FEATURES_DETAIL_COPY: Record<MarketingLocale, Record<FeatureSlug, F
         appDescription: 'Seedance 2.0 Fast 720p video replication converting 2–15s reference clips + optional product frame into 4–15s output MP4s.',
         featureList: [
           'Accepts 2–15s MP4 references up to 50 MB (retained 7 days) plus optional product first frame',
-          'Generates 4–15s 720p silent MP4s across 9:16, 16:9, and 1:1 retained 30 days in My Assets',
+          'Generates 4–15s 720p MP4s across 9:16, 16:9, and 1:1 (silent on Seedance / HappyWan; native audio on Kling 4.0 Flash), retained 30 days in My Assets',
           'Full 3×3 duration-tier matrix (≤5s / ≤10s / ≤15s) quoted upfront before reserve, auto-refunded on failure',
         ],
       },
@@ -878,7 +878,7 @@ export const FEATURES_DETAIL_COPY: Record<MarketingLocale, Record<FeatureSlug, F
         },
         {
           question: 'Do replicated clips include audio and how long are files stored?',
-          answer: 'Seedance 2.0 Fast Video Replication produces silent 720p MP4s ready for clean voiceovers or music tracks. Reference clips are retained 7 days and finished outputs stay in My Assets for 30 days.',
+          answer: 'Seedance 2.0 Fast and HappyWan produce silent 720p MP4s ready for clean voiceovers or music tracks, while Kling 4.0 Flash generates 720p MP4s with native audio (fresh audio matched to the scene rather than keeping original reference sound). Reference clips are retained 7 days and finished outputs stay in My Assets for 30 days.',
         },
         {
           question: 'What happens if a replication job fails or times out?',

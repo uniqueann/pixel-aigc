@@ -142,12 +142,12 @@ function renderReplicationMatrixPanel(locale: MarketingLocale): string {
   const specs = isZh
     ? [
         `参考视频：2–15 秒 MP4，≤ ${rep.maxBytesMb} MB（保留 ${rep.refRetentionDays} 天）`,
-        `输出成片：4–15 秒 ${rep.resolution} 无声 MP4（在「我的资产」保留 ${rep.outputRetentionDays} 天）`,
+        `输出成片：4–15 秒 ${rep.resolution} MP4（Seedance / HappyWan 无声，Kling 4.0 Flash 原生有声；在「我的资产」保留 ${rep.outputRetentionDays} 天）`,
         `支持画幅：${rep.ratios.map(r => `${r} (${rep.sizes[r].width}×${rep.sizes[r].height})`).join(' · ')}`,
       ]
     : [
         `Reference MP4: 2–15s, ≤ ${rep.maxBytesMb} MB (retained ${rep.refRetentionDays} days)`,
-        `Output MP4: 4–15s at ${rep.resolution} silent MP4 (retained ${rep.outputRetentionDays} days in My Assets)`,
+        `Output MP4: 4–15s at ${rep.resolution} (silent on Seedance / HappyWan; native audio on Kling 4.0 Flash; retained ${rep.outputRetentionDays} days in My Assets)`,
         `Supported Ratios: ${rep.ratios.map(r => `${r} (${rep.sizes[r].width}×${rep.sizes[r].height})`).join(' · ')}`,
       ]
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { HAPPY_WAN_VIDEO_MODEL, KLING_4_5_PREVIEW_VIDEO_MODEL, MINIMAX_H3_VIDEO_MODEL, SEEDANCE_VIDEO_MODEL, videoModelCredits } from '@shared/video-models'
+import { HAPPY_WAN_VIDEO_MODEL, KLING_4_0_FLASH_REPLICATION_PROFILE, KLING_4_5_PREVIEW_VIDEO_MODEL, MINIMAX_H3_VIDEO_MODEL, SEEDANCE_VIDEO_MODEL, videoModelCredits } from '@shared/video-models'
 import { selectedCanvasVideoModel, videoModelIdForDraft, videoRetryParametersSupported } from './videoParameters'
 describe('视频模型选择与原始报价', () => {
   const models = [
@@ -53,6 +53,8 @@ describe('视频模型选择与原始报价', () => {
     expect(videoModelCredits(KLING_4_5_PREVIEW_VIDEO_MODEL, '720p', 5)).toBeUndefined()
     expect(videoRetryParametersSupported(KLING_4_5_PREVIEW_VIDEO_MODEL, 'image_to_video', { generateAudio: false })).toBe(false)
     expect(videoRetryParametersSupported(KLING_4_5_PREVIEW_VIDEO_MODEL, 'image_to_video', { generateAudio: true })).toBe(true)
+    expect(videoRetryParametersSupported(KLING_4_0_FLASH_REPLICATION_PROFILE, 'video_replication', { generateAudio: false })).toBe(false)
+    expect(videoRetryParametersSupported(KLING_4_0_FLASH_REPLICATION_PROFILE, 'video_replication', { generateAudio: true })).toBe(true)
     expect(videoModelCredits(SEEDANCE_VIDEO_MODEL, '480p', 5)).toBeUndefined()
     expect(videoModelCredits(MINIMAX_H3_VIDEO_MODEL, '480p', 5)).toBeUndefined()
     expect(videoModelCredits(HAPPY_WAN_VIDEO_MODEL, '480p', 5)).toBeUndefined()

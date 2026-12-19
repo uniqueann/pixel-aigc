@@ -230,6 +230,7 @@
     "VIDEO_PRICE_CHANGED": "视频价格已更新，请刷新配置后重新确认",
     "VIDEO_REFERENCE_EXPIRED": "参考视频已过期或不存在，请重新选择",
     "VIDEO_REFERENCE_FRAME_RATE_UNSUPPORTED": "HappyWan 需要 24–60 fps 的参考视频，请更换参考视频或改选模型。",
+    "VIDEO_REFERENCE_KLING_UNSUPPORTED": "Kling 4.0 Flash 需要 3–15 秒、每边 700–4553 像素、23.9–60 fps 的参考视频，请更换参考视频或改选模型。",
     "VIDEO_REFERENCE_INVALID": "请使用 2–15 秒、50 MB 以内且每边 300–6000 像素的 H.264 MP4 视频",
     "VIDEO_REFERENCE_UPLOAD_EXPIRED": "上传已过期，请重新上传参考片",
     "VIDEO_RESULT_DOWNLOAD": "视频结果读取失败，请稍后重试",

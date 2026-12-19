@@ -1,4 +1,4 @@
-import { VIDEO_REPLICATION_MODEL, VIDEO_REPLICATION_MODEL_ID, VIDEO_REPLICATION_RATIOS, type VideoReplicationPricing } from './video-replication.js'
+import { HAPPY_WAN_REPLICATION_MODEL_ID, KLING_4_0_FLASH_REPLICATION_MODEL_ID, VIDEO_REPLICATION_MODEL, VIDEO_REPLICATION_MODEL_ID, VIDEO_REPLICATION_RATIOS, type VideoReplicationPricing } from './video-replication.js'
 
 export const VIDEO_RATIOS = ['1:1', '4:3', '3:4', '16:9', '9:16'] as const
 export type VideoRatio = typeof VIDEO_RATIOS[number]
@@ -74,13 +74,24 @@ export const VIDEO_REPLICATION_PROFILE: VideoModelProfile = {
 }
 
 export const HAPPY_WAN_REPLICATION_PROFILE: VideoModelProfile = {
-  id: 'happy-wan-video-replication', label: HAPPY_WAN_VIDEO_MODEL.label, provider: 'fal', vendor: 'alibaba',
+  id: HAPPY_WAN_REPLICATION_MODEL_ID, label: HAPPY_WAN_VIDEO_MODEL.label, provider: 'fal', vendor: 'alibaba',
   model: 'alibaba/happy-wan/reference-to-video', resolution: '720p', durations: [], modes: ['video_replication'],
   ratios: VIDEO_REPLICATION_RATIOS, supportsAudio: false,
   pricing: { version: 'happy-wan-video-replication' },
 }
 
-export const VIDEO_REPLICATION_MODELS = [VIDEO_REPLICATION_PROFILE, HAPPY_WAN_REPLICATION_PROFILE] as const
+export const KLING_4_0_FLASH_REPLICATION_PROFILE: VideoModelProfile = {
+  id: KLING_4_0_FLASH_REPLICATION_MODEL_ID, label: 'Kling 4.0 Flash', provider: 'fal', vendor: 'kling',
+  model: 'kling/v4/flash/reference-to-video', resolution: '720p', durations: [], modes: ['video_replication'],
+  ratios: VIDEO_REPLICATION_RATIOS, supportsAudio: true, audioMode: 'native',
+  pricing: { version: 'kling-4-0-flash-video-replication' },
+}
+
+export const VIDEO_REPLICATION_MODELS = [
+  VIDEO_REPLICATION_PROFILE,
+  HAPPY_WAN_REPLICATION_PROFILE,
+  KLING_4_0_FLASH_REPLICATION_PROFILE,
+] as const
 
 export function videoModel(id: string | undefined) {
   return VIDEO_REPLICATION_MODELS.find(model => model.id === id) ?? VIDEO_MODELS.find(model => model.id === id)

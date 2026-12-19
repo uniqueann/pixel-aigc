@@ -345,3 +345,105 @@ describe('fal Kling 4.5 Preview 队列适配器', () => {
     ])
   })
 })
+
+describe('fal Kling 4.0 Flash 视频复刻队列适配器', () => {
+  const klingReplicaEndpoint = 'kling/v4/flash/reference-to-video'
+  const klingReplicaStatusUrl = `https://queue.fal.run/${klingReplicaEndpoint}/requests/${requestId}/status`
+  const klingReplicaResponseUrl = `https://queue.fal.run/${klingReplicaEndpoint}/requests/${requestId}`
+  const klingReplicaAccepted = {
+    request_id: requestId,
+    status_url: klingReplicaStatusUrl,
+    response_url: klingReplicaResponseUrl,
+    cancel_url: `${klingReplicaResponseUrl}/cancel`,
+  }
+  const klingReplicaInput: VideoSubmitInput = {
+    model: klingReplicaEndpoint,
+    prompt: '以 @Image1 中的商品为唯一主体，借鉴 @Video1 的镜头顺序。',
+    durationSeconds: 5,
+    resolution: '720p',
+    ratio: '16:9',
+    generateAudio: true,
+    referenceMedia,
+    idempotencyKey: 'kling-replica-key',
+  }
+
+  it('提交体严格只含约定字段，keep_audio 为 false，不含 audio 或安全开关字段', async () => {
+    const ctx = context()
+    ctx.fetch.mockResolvedValueOnce(Response.json(klingReplicaAccepted))
+    const result = await falVideoProvider.submit(klingReplicaInput, ctx)
+    expect(result).toEqual({
+      providerTaskId: requestId,
+      operation: {
+        endpointId: klingReplicaEndpoint,
+        modelId: klingReplicaEndpoint,
+        statusUrl: klingReplicaStatusUrl,
+        responseUrl: klingReplicaResponseUrl,
+        cancelUrl: `${klingReplicaResponseUrl}/cancel`,
+      },
+    })
+    const [url, init] = ctx.fetch.mock.calls[0] as unknown as [string, RequestInit]
+    expect(url).toBe(`https://queue.fal.run/${klingReplicaEndpoint}`)
+    expect(init.redirect).toBe('manual')
+    expect(new Headers(init.headers).get('authorization')).toBe('Key test-fal-key')
+    expect(new Headers(init.headers).get('x-fal-no-retry')).toBe('1')
+    const body = JSON.parse(init.body as string)
+    expect(body).toEqual({
+      prompt: klingReplicaInput.prompt,
+      video_urls: [referenceMedia.videoUrl],
+      image_urls: [referenceMedia.productImageUrl],
+      aspect_ratio: '16:9',
+      resolution: '720p',
+      duration: 5,
+      keep_audio: false,
+    })
+    for (const forbidden of ['audio', 'generate_audio', 'enable_safety_checker', 'generate_safety_checker', 'start_image_url', 'elements']) {
+      expect(body).not.toHaveProperty(forbidden)
+    }
+  })
+
+  it('拒绝非法复刻参数且不发起请求', async () => {
+    const ctx = context()
+    const invalid: VideoSubmitInput[] = [
+      { ...klingReplicaInput, referenceMedia: undefined },
+      { ...klingReplicaInput, sourceImageUrl: referenceMedia.productImageUrl },
+      { ...klingReplicaInput, referenceMedia: { ...referenceMedia, videoUrl: 'http://r2.test/a.mp4' } },
+      { ...klingReplicaInput, referenceMedia: { ...referenceMedia, productImageUrl: 'https://user:pass@r2.test/a.png' } },
+      { ...klingReplicaInput, generateAudio: false },
+      { ...klingReplicaInput, resolution: '1080p' },
+      { ...klingReplicaInput, resolution: '480p' as never },
+      { ...klingReplicaInput, ratio: 'adaptive' },
+      { ...klingReplicaInput, ratio: '4:3' },
+      { ...klingReplicaInput, durationSeconds: 3 },
+      { ...klingReplicaInput, durationSeconds: 4.5 },
+      { ...klingReplicaInput, durationSeconds: 16 },
+    ]
+    for (const candidate of invalid) {
+      await expect(falVideoProvider.submit(candidate, ctx)).rejects.toMatchObject({ code: 'VIDEO_PARAMS_INVALID' })
+    }
+    expect(ctx.fetch).not.toHaveBeenCalled()
+  })
+
+  it('缺少追踪地址时按 kling/v4/flash/reference-to-video 回退轮询并提取结果与追踪头', async () => {
+    const ctx = context()
+    ctx.fetch.mockResolvedValueOnce(Response.json({ status: 'IN_PROGRESS' }))
+      .mockResolvedValueOnce(Response.json({ status: 'COMPLETED' }))
+      .mockResolvedValueOnce(Response.json({ video: { url: 'https://v3b.fal.media/files/kling-r2v.mp4' } },
+        { headers: { 'x-fal-billable-units': '10', 'x-fal-request-id': 'kling-r2v-gen-1' } }))
+    await expect(falVideoProvider.getStatus(requestId, ctx, { modelId: klingReplicaEndpoint })).resolves.toEqual({
+      model: klingReplicaEndpoint,
+      state: 'processing',
+    })
+    await expect(falVideoProvider.getStatus(requestId, ctx, { modelId: klingReplicaEndpoint })).resolves.toEqual({
+      model: klingReplicaEndpoint,
+      state: 'succeeded',
+      videoUrl: 'https://v3b.fal.media/files/kling-r2v.mp4',
+      usage: { billableUnits: 10 },
+      generationId: 'kling-r2v-gen-1',
+    })
+    expect(ctx.fetch.mock.calls.map(([url]) => url)).toEqual([
+      klingReplicaStatusUrl,
+      klingReplicaStatusUrl,
+      klingReplicaResponseUrl,
+    ])
+  })
+})

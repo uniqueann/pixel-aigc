@@ -1,4 +1,4 @@
-import { HAPPY_WAN_REPLICATION_PROFILE, HAPPY_WAN_VIDEO_MODEL, KLING_4_5_PREVIEW_VIDEO_MODEL, VIDEO_RATIOS } from '../../../shared/video-models.js'
+import { HAPPY_WAN_REPLICATION_PROFILE, HAPPY_WAN_VIDEO_MODEL, KLING_4_0_FLASH_REPLICATION_PROFILE, KLING_4_5_PREVIEW_VIDEO_MODEL, VIDEO_RATIOS } from '../../../shared/video-models.js'
 import { VIDEO_REPLICATION_RATIOS } from '../../../shared/video-replication.js'
 
 /** HappyWan 按总像素面积分配各比例尺寸，因此按长短边区间而不是固定宽高识别档位。 */
@@ -62,11 +62,30 @@ export function validKling45VideoShape(
   return validAspectAndDuration(measured, params, sourceDimensions, VIDEO_RATIOS)
 }
 
+/** Kling 4.0 Flash 复刻仅支持 720p，排除 480p 与 1080p，覆盖 1280×720 及预期竖屏/方形像素。 */
+function matchesKlingV4ReplicationResolution(width: number, height: number, resolution: unknown) {
+  if (resolution !== '720p') return false
+  const long = Math.max(width, height), short = Math.min(width, height)
+  return short >= 700 && short <= 960 && long >= 720 && long <= 1408 && long / short <= 2.0
+}
+
+export function validKlingV4FlashReplicationVideoShape(
+  measured: { width: number; height: number; durationSeconds: number },
+  params: Record<string, unknown>,
+) {
+  if (params.mode !== 'video_replication') return false
+  if (!matchesKlingV4ReplicationResolution(measured.width, measured.height, params.resolution)) return false
+  return validAspectAndDuration(measured, params, undefined, VIDEO_REPLICATION_RATIOS)
+}
+
 export function validFalVideoShape(
   model: unknown,
   measured: { width: number; height: number; durationSeconds: number },
   params: Record<string, unknown>, sourceDimensions: unknown,
 ) {
+  if (model === KLING_4_0_FLASH_REPLICATION_PROFILE.model) {
+    return validKlingV4FlashReplicationVideoShape(measured, params)
+  }
   if (model === KLING_4_5_PREVIEW_VIDEO_MODEL.model) return validKling45VideoShape(measured, params, sourceDimensions)
   if (model === HAPPY_WAN_VIDEO_MODEL.model || model === HAPPY_WAN_REPLICATION_PROFILE.model) {
     return validHappyWanVideoShape(measured, params, sourceDimensions)

@@ -230,6 +230,7 @@
     "VIDEO_PRICE_CHANGED": "Video pricing updated. Refresh configuration and confirm again.",
     "VIDEO_REFERENCE_EXPIRED": "Reference video expired or not found, please re-select",
     "VIDEO_REFERENCE_FRAME_RATE_UNSUPPORTED": "HappyWan requires a reference video at 24–60 fps. Choose another reference video or model.",
+    "VIDEO_REFERENCE_KLING_UNSUPPORTED": "Kling 4.0 Flash requires a 3–15s reference video (700–4553 px per side, 23.9–60 fps). Choose another reference video or model.",
     "VIDEO_REFERENCE_INVALID": "Use an H.264 MP4 video (2–15s, ≤50 MB, 300–6000 px per side)",
     "VIDEO_REFERENCE_UPLOAD_EXPIRED": "Upload expired, please re-upload the reference video",
     "VIDEO_RESULT_DOWNLOAD": "Failed to download generated video, please retry",

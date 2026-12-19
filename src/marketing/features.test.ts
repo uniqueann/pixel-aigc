@@ -170,6 +170,8 @@ describe('P2 双语垂直场景专题页矩阵 (/features/* 14 页)', () => {
 
     const repHtml = renderFeatureDetailDocument('en', 'video-replication')
     expect(repHtml).toContain(VIDEO_REPLICATION_PROFILE.label)
+    expect(repHtml).toContain('Kling 4.0 Flash')
+    expect(repHtml).not.toContain('>fal<')
     expect(repHtml).toContain('data-authed-href="/canvas/video-replication"')
     expect(repHtml).toContain('data-live-pricing')
     for (let r = 0; r < 3; r++) {

@@ -242,7 +242,7 @@ export function computePricingEstimate(
       totalCredits: null,
       unitCredits: null,
       quotedLive: true,
-      formulaZh: `参考片 ${refTier.label} × 成片 ${outTier.label} · ${qty} 条（720p 无声 MP4）`,
+      formulaZh: `参考片 ${refTier.label} × 成片 ${outTier.label} · ${qty} 条（720p MP4）`,
       formulaEn: `Reference ${refTier.label} × Output ${outTier.label} · ${qty} clip(s) (720p MP4)`,
       starterCapacityZh: '提交任务前依据当前档位实时报价并预扣，失败全额退回',
       starterCapacityEn: 'Quoted live from the 3×3 tier matrix before submission; auto-refunded on failure',
