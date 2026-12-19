@@ -5,7 +5,7 @@ import { useEditorStore } from '@/editor/store'
 import { usePersistenceStore } from '@/editor/persistence/persistenceStore'
 import { generationIdForTask } from '@/editor/adapters/taskAdapter'
 import type { TaskCenterDetail,TaskCenterMedia } from '@shared/task-center'
-import { HAPPY_WAN_REPLICATION_PROFILE } from '@shared/video-models'
+import { HAPPY_WAN_REPLICATION_PROFILE, KLING_4_0_FLASH_REPLICATION_PROFILE } from '@shared/video-models'
 import { Capability } from '@/types'
 import { applyRecoveredCanvasTask,type CanvasRecoveryContext } from './canvasRecovery'
 import { recoveryActor,recoveryDetail,recoveryImage,recoveryId,recoveryOwner,recoverySummary } from './recovery.fixture'
@@ -146,6 +146,16 @@ describe('原画布任务接续',()=>{
       const project=useEditorStore.getState().project!
       expect(project.document.scenes[0].nodes[0]).toMatchObject({type:'video'})
       expect(project.generations[generationIdForTask(recoveryId)].modelProfileId).toBe(HAPPY_WAN_REPLICATION_PROFILE.id)
+    })
+    it('显式添加 Kling 4.0 Flash 复刻带音轨视频到当前场景并保存原模型与有声元数据',async()=>{
+      const video:TaskCenterMedia={kind:'video',ordinal:0,objectKey:`videos/${recoveryOwner}/${recoveryId}/0.mp4`,mimeType:'video/mp4',width:1280,height:720,url:'https://example.invalid/0.mp4',
+        urlExpiresAt:new Date(Date.now()+900000).toISOString(),availability:'available',video:{durationSeconds:5,sizeBytes:200,hasAudio:true,retentionExpiresAt:'2099-01-01T00:00:00Z'}}
+      await applyRecoveredCanvasTask({...foreign,task:{...foreign.task,tool:'video-replication',capability:'text_to_video',modelProfileId:KLING_4_0_FLASH_REPLICATION_PROFILE.id,
+        origin:{entry:'canvas',tool:'video-replication',projectId:'旧项目',sceneId:'旧场景',projectSource:'local'}}},detached,video)
+      const project=useEditorStore.getState().project!
+      const asset=Object.values(project.assets).find(item=>item.type==='video')
+      expect(asset).toMatchObject({type:'video',hasAudio:true})
+      expect(project.generations[generationIdForTask(recoveryId)].modelProfileId).toBe(KLING_4_0_FLASH_REPLICATION_PROFILE.id)
     })
     it('仍然校验编辑权、阶段与当前场景',async()=>{
       usePersistenceStore.setState({writable:false})

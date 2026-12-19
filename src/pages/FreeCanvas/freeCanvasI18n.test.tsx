@@ -8,7 +8,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vites
 import { defaultImageModel, IMAGE_MODEL_PROFILES, publicImageModel } from '@shared/image-models'
 import { VIDEO_PROMPT_MAX } from '@shared/prompt-limits'
 import { VARIATION_USER_PROMPT_MAX } from '@shared/variation'
-import { HAPPY_WAN_REPLICATION_PROFILE, MINIMAX_H3_VIDEO_MODEL, SEEDANCE_VIDEO_MODEL, VIDEO_REPLICATION_PROFILE } from '@shared/video-models'
+import { HAPPY_WAN_REPLICATION_PROFILE, KLING_4_0_FLASH_REPLICATION_PROFILE, MINIMAX_H3_VIDEO_MODEL, SEEDANCE_VIDEO_MODEL, VIDEO_REPLICATION_PROFILE } from '@shared/video-models'
 import { adaptGenerationTask } from '@/editor/adapters/taskAdapter'
 import { parseSnapshot } from '@/editor/persistence/snapshot'
 import { usePersistenceStore } from '@/editor/persistence/persistenceStore'
@@ -437,19 +437,69 @@ describe('FreeCanvas & Editor en-US i18n', () => {
           modifyParameters: vi.fn(),
           refetch: vi.fn(),
         }}
-        models={[VIDEO_REPLICATION_PROFILE, HAPPY_WAN_REPLICATION_PROFILE]}
+        models={[VIDEO_REPLICATION_PROFILE, HAPPY_WAN_REPLICATION_PROFILE, KLING_4_0_FLASH_REPLICATION_PROFILE]}
         modelProfileId={HAPPY_WAN_REPLICATION_PROFILE.id}
         cloud={false}
         locked={false}
         busy={false}
         preview="https://example.com/ref.mp4"
         referenceExpired={false}
-        referenceFrameRateUnsupported={false}
         product={sampleImage}
         referenceChoices={[sampleVideo]}
         productChoices={[sampleImage]}
         credits={50}
         balance={10}
+        onChange={vi.fn()}
+        onUploadVideo={vi.fn()}
+        onUploadImage={vi.fn()}
+        onSelectVideo={vi.fn()}
+        onReload={vi.fn()}
+        onGenerate={vi.fn()}
+      />,
+      <VideoReplicationPanel
+        key="rep-kling"
+        draft={{
+          ownerId: 'owner',
+          prompt: '',
+          ratio: '16:9',
+          durationSeconds: 5,
+          reference: {
+            key: 'ref',
+            name: 'sample.mp4',
+            width: 1280,
+            height: 720,
+            durationSeconds: 5,
+            retentionExpiresAt: '2099-01-01T00:00:00Z',
+          },
+          productAssetId: sampleImage.id,
+        }}
+        status={{
+          task: undefined,
+          submitting: false,
+          active: false,
+          submissionError: undefined,
+          preparationPhase: undefined,
+          historyError: undefined,
+          historySaved: false,
+          retryHistory: vi.fn(),
+          protocolError: undefined,
+          pollError: null,
+          polling: false,
+          modifyParameters: vi.fn(),
+          refetch: vi.fn(),
+        }}
+        models={[VIDEO_REPLICATION_PROFILE, HAPPY_WAN_REPLICATION_PROFILE, KLING_4_0_FLASH_REPLICATION_PROFILE]}
+        modelProfileId={KLING_4_0_FLASH_REPLICATION_PROFILE.id}
+        cloud={false}
+        locked={false}
+        busy={false}
+        preview="https://example.com/ref.mp4"
+        referenceExpired={false}
+        product={sampleImage}
+        referenceChoices={[sampleVideo]}
+        productChoices={[sampleImage]}
+        credits={80}
+        balance={100}
         onChange={vi.fn()}
         onUploadVideo={vi.fn()}
         onUploadImage={vi.fn()}
@@ -466,6 +516,10 @@ describe('FreeCanvas & Editor en-US i18n', () => {
         expect(container.textContent).toContain('Portrait 9:16')
         expect(container.textContent).toContain('HappyWan requires a reference video at 24–60 fps.')
         expect(screen.getByRole('combobox', { name: 'Video replication model' })).toBeTruthy()
+      }
+      if (element.key === 'rep-kling') {
+        expect(container.textContent).toContain('Kling 4.0 Flash requires a 3–15s reference video')
+        expect(container.textContent).toContain('720p · Native audio · 1 video per run')
       }
       unmount()
     }

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { PGlite } from '@electric-sql/pglite'
 import sharp from 'sharp'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { KLING_4_5_PREVIEW_VIDEO_MODEL, MINIMAX_H3_VIDEO_MODEL, HAPPY_WAN_VIDEO_MODEL, HAPPY_WAN_REPLICATION_PROFILE, SEEDANCE_VIDEO_MODEL } from '../../shared/video-models.js'
+import { KLING_4_0_FLASH_REPLICATION_PROFILE, KLING_4_5_PREVIEW_VIDEO_MODEL, MINIMAX_H3_VIDEO_MODEL, HAPPY_WAN_VIDEO_MODEL, HAPPY_WAN_REPLICATION_PROFILE, SEEDANCE_VIDEO_MODEL } from '../../shared/video-models.js'
 import type { Transaction } from '../db.js'
 
 const mocks = vi.hoisted(() => ({ identity: vi.fn(), database: vi.fn(), remove: vi.fn(), head: vi.fn(), signRead: vi.fn() }))
@@ -463,6 +463,119 @@ describe('视频数据库状态机与隔离', () => {
     })
     expect(wrong.writeVideo).not.toHaveBeenCalled()
     expect((await db.query('select kind,delta from aigc.credit_ledger where job_id=$1 order by created_at', [jobId])).rows)
+      .toEqual([{ kind: 'reserve', delta: -120 }, { kind: 'refund', delta: 120 }])
+  })
+
+  it('Kling 4.0 Flash 复刻完整队列闭环：预扣前校验、@Image1/@Video1 prompt、关闸后推进结算与缺音轨退款', async () => {
+    enableFalVideo()
+    vi.stubEnv('VIDEO_REPLICATION_ENABLED', 'true')
+    vi.stubEnv('FAL_KLING_VIDEO_REPLICATION_ENABLED', 'true')
+    vi.stubEnv('FAL_KLING_VIDEO_REPLICATION_PRICING', JSON.stringify({
+      version: 'kling-4-0-flash-replication-v1',
+      credits: [[80, 160, 240], [120, 160, 240], [160, 200, 240]],
+    }))
+    const user = { id: users[0], email: 'kling-r2v@example.test', providers: ['email'], avatarUrl: null, suggestedName: '' }
+    const videoKey = `temporary/video-replication/production/${user.id}/ready/${Date.now()}-${randomUUID()}-${'b'.repeat(64)}.mp4`
+    const imageKey = `temporary/task-inputs/${user.id}/source`
+    const endpointId = KLING_4_0_FLASH_REPLICATION_PROFILE.model
+    const providerTaskId = 'req_kling_r2v_12345678'
+    const responseUrl = `https://queue.fal.run/${endpointId}/requests/${providerTaskId}`
+    const statusUrl = `${responseUrl}/status`
+    const videoUrl = 'https://v3b.fal.media/files/kling-r2v.mp4'
+    const bytes = readFileSync('public/mock/text-to-video-5s.mp4')
+    const product = await sharp({ create: { width: 400, height: 400, channels: 3, background: 'blue' } }).png().toBuffer()
+    const rt = {
+      ...runtime(),
+      readSource: vi.fn(async () => ({ bytes: product, contentType: 'image/png' })),
+      fetch: vi.fn<typeof fetch>()
+        .mockResolvedValueOnce(Response.json({ request_id: providerTaskId, status_url: statusUrl, response_url: responseUrl }))
+        .mockResolvedValueOnce(Response.json({ status: 'COMPLETED' }))
+        .mockResolvedValueOnce(Response.json({ video: { url: videoUrl } }, { headers: { 'x-fal-billable-units': '15', 'x-fal-request-id': providerTaskId } }))
+        .mockResolvedValueOnce(new Response(new Uint8Array(bytes))),
+      probe: () => ({ width: 1280, height: 720, durationSeconds: 4.04, sizeBytes: bytes.byteLength, hasAudio: true, videoCodec: 'avc1.4d601f', audioCodec: 'mp4a.40.2' }),
+    }
+    const request = {
+      capability: 'text_to_video',
+      requestId: randomUUID(),
+      modelProfileId: KLING_4_0_FLASH_REPLICATION_PROFILE.id,
+      priceVersion: videoReplicationPricing(process.env, KLING_4_0_FLASH_REPLICATION_PROFILE.id)!.version,
+      origin: { entry: 'canvas', tool: 'video-replication', projectId: 'project', sceneId: 'scene', projectSource: 'local' },
+      params: {
+        mode: 'video_replication', sourceImageKey: imageKey, referenceVideoKey: videoKey, ratio: '16:9', resolution: '720p',
+        generateAudio: true, prompt: '保持蓝色瓶身', count: 1, size: { width: 1280, height: 720 }, durationSeconds: 4,
+      },
+    }
+    const referenceHead = (width: string, height: string, duration: string, framerate: string) => ({
+      bytes: bytes.byteLength, contentType: 'video/mp4', metadata: { width, height, duration, framerate },
+    })
+    mocks.head
+      .mockResolvedValueOnce(referenceHead('640', '480', '6', '24'))
+      .mockResolvedValueOnce(referenceHead('1280', '720', '6', '23.5'))
+      .mockResolvedValueOnce(referenceHead('1280', '720', '6', '23.976'))
+    mocks.signRead.mockImplementation(rt.signRead)
+
+    await expect(submitVideoTask(user, request, rt)).rejects.toMatchObject({ status: 400, code: 'VIDEO_REFERENCE_KLING_UNSUPPORTED' })
+    await expect(submitVideoTask(user, request, rt)).rejects.toMatchObject({ status: 400, code: 'VIDEO_REFERENCE_KLING_UNSUPPORTED' })
+    expect((await db.query('select job_id from aigc.credit_ledger')).rows).toEqual([])
+    expect(rt.fetch).not.toHaveBeenCalled()
+
+    const task = await submitVideoTask(user, request, rt)
+    expect(task).toMatchObject({ modelProfileId: KLING_4_0_FLASH_REPLICATION_PROFILE.id, phase: 'queued' })
+    const [submitUrl, submitInit] = rt.fetch.mock.calls[0]
+    expect(submitUrl).toBe(`https://queue.fal.run/${endpointId}`)
+    const body = JSON.parse(String(submitInit?.body))
+    expect(body).toMatchObject({
+      video_urls: [`https://r2.test/${videoKey}`],
+      image_urls: [`https://r2.test/${imageKey}`],
+      aspect_ratio: '16:9',
+      resolution: '720p',
+      duration: 4,
+      keep_audio: false,
+    })
+    for (const forbidden of ['audio', 'generate_audio', 'enable_safety_checker', 'generate_safety_checker', 'start_image_url', 'elements']) {
+      expect(body).not.toHaveProperty(forbidden)
+    }
+    expect(body.prompt).toContain('@Image1')
+    expect(body.prompt).toContain('@Video1')
+    expect(body.prompt).toContain('自然匹配画面')
+    expect(body.prompt).not.toContain('输出无声')
+
+    vi.stubEnv('FAL_KLING_VIDEO_REPLICATION_ENABLED', 'false')
+    expect((await submitVideoTask(user, request, rt)).id).toBe(task.id)
+    await expect(submitVideoTask(user, { ...request, requestId: randomUUID() }, rt)).rejects.toMatchObject({ code: 'VIDEO_UNAVAILABLE' })
+    await maintainVideoJobs(task.id, rt)
+    await maintainVideoJobs(task.id, rt)
+    expect(rt.fetch.mock.calls.map(([url]) => url)).toEqual([submitUrl, statusUrl, responseUrl, videoUrl])
+    expect(rt.writeVideo).toHaveBeenCalledTimes(1)
+    expect((await db.query('select status,billing_state,credits_charged,provider_params from aigc.image_jobs where id=$1', [task.id])).rows[0])
+      .toMatchObject({ status: 'succeeded', billing_state: 'settled', credits_charged: 120,
+        provider_params: { operation: { endpointId, modelId: endpointId, statusUrl, responseUrl }, vendor: { billableUnits: 15, generationId: providerTaskId } } })
+    expect((await db.query('select kind,delta from aigc.credit_ledger where job_id=$1 order by created_at', [task.id])).rows)
+      .toEqual([{ kind: 'reserve', delta: -120 }, { kind: 'settle', delta: 0 }])
+
+    // 缺音轨成片应被拒并全额退款，不写 R2
+    vi.stubEnv('FAL_KLING_VIDEO_REPLICATION_ENABLED', 'true')
+    const silentTaskId = 'req_kling_r2v_silent'
+    const silentRespUrl = `https://queue.fal.run/${endpointId}/requests/${silentTaskId}`
+    const silentStatusUrl = `${silentRespUrl}/status`
+    const silentRt = {
+      ...rt,
+      writeVideo: vi.fn(async () => {}),
+      fetch: vi.fn<typeof fetch>()
+        .mockResolvedValueOnce(Response.json({ request_id: silentTaskId, status_url: silentStatusUrl, response_url: silentRespUrl }))
+        .mockResolvedValueOnce(Response.json({ status: 'COMPLETED' }))
+        .mockResolvedValueOnce(Response.json({ video: { url: videoUrl } }))
+        .mockResolvedValueOnce(new Response(new Uint8Array(bytes))),
+      probe: () => ({ width: 1280, height: 720, durationSeconds: 4.04, sizeBytes: bytes.byteLength, hasAudio: false, videoCodec: 'avc1.4d601f', audioCodec: undefined }),
+    }
+    mocks.head.mockResolvedValueOnce(referenceHead('1280', '720', '6', '24'))
+    const silentTask = await submitVideoTask(user, { ...request, requestId: randomUUID() }, silentRt)
+    await maintainVideoJobs(silentTask.id, silentRt)
+    await maintainVideoJobs(silentTask.id, silentRt)
+    expect((await db.query('select status,billing_state,credits_charged,error_code from aigc.image_jobs where id=$1', [silentTask.id])).rows[0])
+      .toMatchObject({ status: 'failed', billing_state: 'released', credits_charged: 0, error_code: 'VIDEO_RESULT_INVALID' })
+    expect(silentRt.writeVideo).not.toHaveBeenCalled()
+    expect((await db.query('select kind,delta from aigc.credit_ledger where job_id=$1 order by created_at', [silentTask.id])).rows)
       .toEqual([{ kind: 'reserve', delta: -120 }, { kind: 'refund', delta: 120 }])
   })
 })

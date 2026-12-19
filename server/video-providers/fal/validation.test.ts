@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { HAPPY_WAN_VIDEO_MODEL, KLING_4_5_PREVIEW_VIDEO_MODEL } from '../../../shared/video-models.js'
-import { validFalVideoShape, validHappyWanVideoShape, validKling45VideoShape } from './validation.js'
+import { HAPPY_WAN_VIDEO_MODEL, KLING_4_0_FLASH_REPLICATION_PROFILE, KLING_4_5_PREVIEW_VIDEO_MODEL } from '../../../shared/video-models.js'
+import { validFalVideoShape, validHappyWanVideoShape, validKling45VideoShape, validKlingV4FlashReplicationVideoShape } from './validation.js'
 
 describe('HappyWan 成片档位与比例校验', () => {
   it.each([
@@ -101,5 +101,37 @@ describe('Kling 4.5 Preview 成片档位与比例校验', () => {
       { ...base, ratio: '9:16' }, undefined)).toBe(false)
     expect(validFalVideoShape('unknown/model', { width: 1920, height: 1080, durationSeconds: 5 },
       { ...base, resolution: '1080p' }, undefined)).toBe(false)
+  })
+})
+
+describe('Kling 4.0 Flash 视频复刻成片校验', () => {
+  it.each([
+    ['16:9', 1280, 720],
+    ['9:16', 720, 1280],
+    ['1:1', 720, 720],
+    ['1:1', 960, 960],
+  ] as const)('接受 720p %s 成片 %i×%i 与正常时长误差', (ratio, width, height) => {
+    const params = { mode: 'video_replication', ratio, resolution: '720p', durationSeconds: 12 }
+    expect(validKlingV4FlashReplicationVideoShape({ width, height, durationSeconds: 12.04 }, params)).toBe(true)
+    expect(validFalVideoShape(KLING_4_0_FLASH_REPLICATION_PROFILE.model, { width, height, durationSeconds: 12.04 }, params, undefined)).toBe(true)
+  })
+
+  it.each([
+    ['480p 竖屏', '9:16', 480, 848, '720p', 'video_replication'],
+    ['1080p 横屏', '16:9', 1920, 1080, '720p', 'video_replication'],
+    ['1080p 方形', '1:1', 1440, 1440, '720p', 'video_replication'],
+    ['360p 低清', '16:9', 640, 360, '720p', 'video_replication'],
+    ['比例错配', '9:16', 1280, 720, '720p', 'video_replication'],
+    ['非复刻模式', '16:9', 1280, 720, '720p', 'text_to_video'],
+    ['非 720p 档位', '16:9', 1280, 720, '1080p', 'video_replication'],
+  ] as const)('拒绝 %s', (_label, ratio, width, height, resolution, mode) => {
+    const params = { mode, ratio, resolution, durationSeconds: 5 }
+    expect(validKlingV4FlashReplicationVideoShape({ width, height, durationSeconds: 5 }, params)).toBe(false)
+    expect(validFalVideoShape(KLING_4_0_FLASH_REPLICATION_PROFILE.model, { width, height, durationSeconds: 5 }, params, undefined)).toBe(false)
+  })
+
+  it('拒绝时长超差', () => {
+    const params = { mode: 'video_replication', ratio: '16:9', resolution: '720p', durationSeconds: 5 }
+    expect(validKlingV4FlashReplicationVideoShape({ width: 1280, height: 720, durationSeconds: 5.8 }, params)).toBe(false)
   })
 })

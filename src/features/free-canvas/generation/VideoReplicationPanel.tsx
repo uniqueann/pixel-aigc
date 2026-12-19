@@ -8,8 +8,8 @@ import type { ImageAsset, VideoAsset } from '@/editor/types'
 import { translateApiError } from '@/i18n/apiErrors'
 import { formatMegabytes } from '@/i18n/format'
 import { VIDEO_PROMPT_MAX } from '@shared/prompt-limits'
-import { VIDEO_REPLICATION_RATIOS } from '@shared/video-replication'
-import { HAPPY_WAN_REPLICATION_PROFILE, VIDEO_REPLICATION_MODELS, type VideoModelProfile } from '@shared/video-models'
+import { VIDEO_REPLICATION_RATIOS, type VideoReplicationReferenceErrorCode } from '@shared/video-replication'
+import { HAPPY_WAN_REPLICATION_PROFILE, KLING_4_0_FLASH_REPLICATION_PROFILE, VIDEO_REPLICATION_MODELS, type VideoModelProfile } from '@shared/video-models'
 import type { useFreeCanvasGenerationController } from './useFreeCanvasGenerationController'
 import { downloadOwnedVideo } from '@/services/api/ownedVideos'
 
@@ -17,6 +17,11 @@ const RATIO_KEYS = {
   '9:16': 'replication.ratios.9x16',
   '16:9': 'replication.ratios.16x9',
   '1:1': 'replication.ratios.1x1',
+} as const
+
+const REFERENCE_UNSUPPORTED_KEYS = {
+  VIDEO_REFERENCE_FRAME_RATE_UNSUPPORTED: 'errors:codes.VIDEO_REFERENCE_FRAME_RATE_UNSUPPORTED',
+  VIDEO_REFERENCE_KLING_UNSUPPORTED: 'errors:codes.VIDEO_REFERENCE_KLING_UNSUPPORTED',
 } as const
 
 interface Props {
@@ -32,7 +37,7 @@ interface Props {
   preview?: string
   previewError?: string
   referenceExpired: boolean
-  referenceFrameRateUnsupported: boolean
+  referenceUnsupportedCode?: VideoReplicationReferenceErrorCode
   product?: ImageAsset
   invalidProduct?: boolean
   referenceChoices: VideoAsset[]
@@ -56,8 +61,11 @@ export default function VideoReplicationPanel(props: Props) {
   const imageInput = useRef<HTMLInputElement>(null)
   const enabled = models.length > 0 && !cloud
   const disabled = !enabled || locked || busy
-  const { referenceExpired, referenceFrameRateUnsupported } = props
+  const { referenceExpired, referenceUnsupportedCode } = props
+  const referenceUnsupported = referenceUnsupportedCode !== undefined
   const modelAvailable = models.some(model => model.id === modelProfileId)
+  const selectedModel = models.find(model => model.id === modelProfileId)
+    ?? VIDEO_REPLICATION_MODELS.find(model => model.id === modelProfileId)
   const modelChoices: ModelChoiceOption[] = [...models]
   if (!modelAvailable) {
     const original = VIDEO_REPLICATION_MODELS.find(model => model.id === modelProfileId)
@@ -84,14 +92,16 @@ export default function VideoReplicationPanel(props: Props) {
         <div className="free-canvas-field">
           <strong>{t('replication.referenceVideo')}</strong>
           <p className="free-canvas-field-hint">{t('replication.referenceHint', { maxSize: formatMegabytes(50 * 1024 * 1024) })}</p>
-          {modelAvailable && modelProfileId === HAPPY_WAN_REPLICATION_PROFILE.id && !referenceFrameRateUnsupported &&
+          {modelAvailable && modelProfileId === HAPPY_WAN_REPLICATION_PROFILE.id && !referenceUnsupported &&
             <p className="free-canvas-field-hint">{t('replication.happyWanReferenceHint')}</p>}
+          {modelAvailable && modelProfileId === KLING_4_0_FLASH_REPLICATION_PROFILE.id && !referenceUnsupported &&
+            <p className="free-canvas-field-hint">{t('replication.klingReferenceHint')}</p>}
           {draft.reference && <div className="free-canvas-replication-media">
             {props.preview && !referenceExpired && <video key={draft.reference.key} aria-label={t('replication.referencePreviewAria')} src={props.preview} controls muted playsInline preload="metadata" />}
             <span>{draft.reference.name} · {t('panel.durationSeconds', { count: Number(draft.reference.durationSeconds.toFixed(2)) })}</span>
           </div>}
           {referenceExpired && <Alert showIcon type="warning" message={t('replication.referenceExpired')} />}
-          {referenceFrameRateUnsupported && !referenceExpired && <Alert showIcon type="warning" message={t('errors:codes.VIDEO_REFERENCE_FRAME_RATE_UNSUPPORTED')} />}
+          {referenceUnsupportedCode && !referenceExpired && <Alert showIcon type="warning" message={t(REFERENCE_UNSUPPORTED_KEYS[referenceUnsupportedCode])} />}
           {props.previewError && !referenceExpired && <Alert showIcon type="warning" message={props.previewError} />}
           <Space wrap>
             <Button disabled={disabled} onClick={() => videoInput.current?.click()}>{draft.reference ? t('replication.replaceReference') : t('replication.uploadReference')}</Button>
@@ -143,7 +153,7 @@ export default function VideoReplicationPanel(props: Props) {
               onChange={ratio => props.onChange({ ratio })} />
           </label>
         </div>
-        <p className="free-canvas-field-hint">{t('replication.specHint')}</p>
+        <p className="free-canvas-field-hint">{selectedModel?.audioMode === 'native' ? t('replication.specHintNativeAudio') : t('replication.specHint')}</p>
       </>}
       {props.sourceSummary && <p>{props.sourceSummary}</p>}
       <GenerationTaskStatus task={task} submitting={status.submitting} active={status.active && !!task} polling={status.polling && !!task}
@@ -160,11 +170,11 @@ export default function VideoReplicationPanel(props: Props) {
       }}>{t('replication.downloadResult')}</Button>}
     </div>
     {enabled && <div className="free-canvas-panel-footer">
-      {modelAvailable && !referenceFrameRateUnsupported &&
+      {modelAvailable && !referenceUnsupported &&
         <p aria-live="polite">{credits === undefined ? t('replication.selectTwoInputsHint') : t('replication.estimatedCredits', { credits })}</p>}
       {insufficient && <p role="status" className="free-canvas-credit-warning">{t('replication.insufficientCredits')}</p>}
       <Button type="primary" block className="free-canvas-generate" data-task-generate loading={status.submitting}
-        disabled={disabled || !modelAvailable || referenceFrameRateUnsupported || !product || !props.preview || referenceExpired || credits === undefined || insufficient}
+        disabled={disabled || !modelAvailable || referenceUnsupported || !product || !props.preview || referenceExpired || credits === undefined || insufficient}
         onClick={props.onGenerate}>{t('replication.generateButton')}</Button>
     </div>}
   </aside>

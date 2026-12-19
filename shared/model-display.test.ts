@@ -15,6 +15,8 @@ describe('modelDisplayName', () => {
     expect(modelDisplayName('happy-wan')).toBe('HappyWan')
     expect(modelDisplayName('kling-4-5-preview')).toBe('Kling 4.5 Preview')
     expect(modelDisplayName('kling-4-5-preview')).not.toMatch(/fal/i)
+    expect(modelDisplayName('kling-4-0-flash-video-replication')).toBe('Kling 4.0 Flash')
+    expect(modelDisplayName('kling-4-0-flash-video-replication')).not.toMatch(/fal/i)
     expect(modelDisplayName('deepseek:deepseek-flash')).toBe('DeepSeek Flash')
     expect(modelDisplayName('ai-gateway:gemini-3.8-flash')).toBe('Gemini 3.8 Flash')
     expect(modelDisplayName('fixture')).toBe('历史模型')

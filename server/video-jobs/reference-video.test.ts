@@ -99,4 +99,62 @@ describe('视频复刻参考素材', () => {
     }
     expect(readOwnedVideoMetadata).toHaveBeenCalledWith(user, generatedKey)
   })
+
+  it.each([
+    { width: 700, height: 700, duration: 3, framerate: 23.9 },
+    { width: 1280, height: 720, duration: 5, framerate: 23.976 },
+    { width: 4553, height: 2000, duration: 15, framerate: 60.05 },
+  ])('Kling 4.0 Flash 接受边界参考片 %j', async meta => {
+    const key = validKey(Date.now())
+    storage.headObject.mockResolvedValue({ bytes: sample.length, contentType: 'video/mp4',
+      metadata: { width: String(meta.width), height: String(meta.height), duration: String(meta.duration), framerate: String(meta.framerate) } })
+    await expect(resolveVideoReference(user, key, 7200, { requireKlingV4Reference: true })).resolves.toMatchObject({
+      width: meta.width, height: meta.height, durationSeconds: meta.duration, frameRate: meta.framerate,
+    })
+    expect(storage.getObjectLimited).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['时长低于 3s', { width: 1280, height: 720, duration: 2.5, framerate: 30 }],
+    ['低清 640×480', { width: 640, height: 480, duration: 5, framerate: 30 }],
+    ['短边低于 700', { width: 699, height: 1280, duration: 5, framerate: 30 }],
+    ['长边超过 4553', { width: 4554, height: 2000, duration: 5, framerate: 30 }],
+    ['宽高比超过 2.5', { width: 2600, height: 1000, duration: 5, framerate: 30 }],
+    ['宽高比低于 0.4', { width: 1000, height: 2600, duration: 5, framerate: 30 }],
+    ['帧率低于 23.9', { width: 1280, height: 720, duration: 5, framerate: 23.5 }],
+    ['帧率超过 60.05', { width: 1280, height: 720, duration: 5, framerate: 60.06 }],
+  ])('Kling 4.0 Flash 拒绝 %s 并返回 VIDEO_REFERENCE_KLING_UNSUPPORTED', async (_label, meta) => {
+    const key = validKey(Date.now())
+    storage.headObject.mockResolvedValue({ bytes: sample.length, contentType: 'video/mp4',
+      metadata: { width: String(meta.width), height: String(meta.height), duration: String(meta.duration), framerate: String(meta.framerate) } })
+    await expect(resolveVideoReference(user, key, 7200, { requireKlingV4Reference: true })).rejects.toMatchObject({
+      status: 400, code: 'VIDEO_REFERENCE_KLING_UNSUPPORTED',
+    })
+    expect(storage.signRead).not.toHaveBeenCalled()
+    expect(storage.getObjectLimited).not.toHaveBeenCalled()
+  })
+
+  it('Kling 4.0 Flash 按需补测缺失帧率的合法尺寸素材，尺寸不合法时不下载', async () => {
+    const uploadedKey = validKey(Date.now())
+    const generatedKey = `generated/${user.id}/video/${uuid}/0.mp4`
+    storage.headObject.mockResolvedValue({ bytes: sample.length, contentType: 'video/mp4',
+      metadata: { width: '1280', height: '720', duration: '5' } })
+    storage.getObjectLimited.mockResolvedValue({ bytes: sample })
+    vi.mocked(readOwnedVideoMetadata).mockResolvedValue({ width: 1280, height: 720, durationSeconds: 5, videoCodec: 'avc1.64001E',
+      frameRate: undefined, retentionExpiresAt: new Date(Date.now() + 3600_000).toISOString() })
+
+    for (const key of [uploadedKey, generatedKey]) {
+      await expect(resolveVideoReference(user, key, 7200, { requireKlingV4Reference: true })).resolves.toMatchObject({ key, frameRate: 24 })
+      expect(storage.getObjectLimited).toHaveBeenCalledWith(key, VIDEO_REFERENCE_MAX_BYTES, expect.any(AbortSignal))
+    }
+    expect(readOwnedVideoMetadata).toHaveBeenCalledWith(user, generatedKey)
+
+    storage.getObjectLimited.mockClear()
+    storage.headObject.mockResolvedValue({ bytes: sample.length, contentType: 'video/mp4',
+      metadata: { width: '640', height: '360', duration: '5' } })
+    await expect(resolveVideoReference(user, uploadedKey, 7200, { requireKlingV4Reference: true })).rejects.toMatchObject({
+      status: 400, code: 'VIDEO_REFERENCE_KLING_UNSUPPORTED',
+    })
+    expect(storage.getObjectLimited).not.toHaveBeenCalled()
+  })
 })

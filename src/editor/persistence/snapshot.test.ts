@@ -5,7 +5,7 @@ import { ensureFreeCanvasContent } from '@/features/free-canvas/initialize'
 import { calculateInitialImageNode } from '@/features/free-canvas/geometry'
 import { buildVideoReplicationRequest } from '@/features/free-canvas/generation/requestBuilder'
 import { Capability } from '@/types'
-import { HAPPY_WAN_REPLICATION_PROFILE } from '@shared/video-models'
+import { HAPPY_WAN_REPLICATION_PROFILE, KLING_4_0_FLASH_REPLICATION_PROFILE } from '@shared/video-models'
 import { VIDEO_REPLICATION_MODEL_ID } from '@shared/video-replication'
 import { defaultDrafts, type ProjectSnapshot } from './types'
 import { parseSnapshot, persistableSnapshot, restoreHistoryCommands, serializeSnapshot } from './snapshot'
@@ -47,6 +47,29 @@ describe('项目快照校验与迁移', () => {
     delete restored.drafts.videoReplication!.modelProfileId
     delete restored.drafts.videoReplication!.reference!.frameRate
     expect(parseSnapshot(serializeSnapshot(restored)).drafts.videoReplication).toEqual(restored.drafts.videoReplication)
+  })
+
+  it('Kling 4.0 Flash 复刻恢复任务接受 generateAudio:true 并拒绝 false，Silent 模型仍拒绝 true', () => {
+    const klingId = KLING_4_0_FLASH_REPLICATION_PROFILE.id
+    const makeReplicaSnapshot = (modelProfileId: string, generateAudio: boolean) => {
+      const next = structuredClone(snapshot)
+      next.drafts.videoReplication = { ownerId: 'actor', prompt: '', ratio: '16:9', durationSeconds: 5, modelProfileId }
+      next.recoveries.request = {
+        projectId: next.project.id, sceneId: next.project.document.activeSceneId,
+        request: {
+          capability: Capability.TextToVideo, requestId: 'request', modelProfileId, priceVersion: 'quote',
+          params: { mode: 'video_replication', prompt: '', ratio: '16:9', durationSeconds: 5, size: { width: 1280, height: 720 },
+            sourceImageKey: 'product', referenceVideoKey: 'reference', count: 1, resolution: '720p', generateAudio },
+        },
+        context: { inputAssetIds: [], autoRetryRemaining: 0, automaticRetry: false }, placements: [], replacedPlaceholderIds: [], applied: false,
+      }
+      return next
+    }
+    const validKling = parseSnapshot(serializeSnapshot(makeReplicaSnapshot(klingId, true)))
+    expect(restoreTaskDrafts(validKling).videoReplication?.modelProfileId).toBe(klingId)
+    expect(() => parseSnapshot(makeReplicaSnapshot(klingId, false))).toThrow('视频复刻任务参数无效')
+    expect(() => parseSnapshot(makeReplicaSnapshot(VIDEO_REPLICATION_MODEL_ID, true))).toThrow('视频复刻任务参数无效')
+    expect(() => parseSnapshot(makeReplicaSnapshot(HAPPY_WAN_REPLICATION_PROFILE.id, true))).toThrow('视频复刻任务参数无效')
   })
 
   it.each(['failed', 'cancelled', 'succeeded'] as const)('终态复刻任务 %s 不覆盖用户之后选择的模型', status => {

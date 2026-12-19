@@ -12,7 +12,7 @@ import { VIDEO_PROMPT_MAX } from '@shared/prompt-limits'
 import { VARIATION_USER_PROMPT_MAX } from '@shared/variation'
 import { scaleToLongEdge } from '@/features/image-workstation/tools/requestBuilders/imageEdit'
 import { i18n } from '@/i18n'
-import { videoGenerateAudio, type VideoModelProfile, type VideoRatio, type VideoResolution } from '@shared/video-models'
+import { videoGenerateAudio, videoModel, type VideoModelProfile, type VideoRatio, type VideoResolution } from '@shared/video-models'
 
 export type CanvasGenerationTaskParams =
   | TextToImageTaskParams
@@ -142,11 +142,14 @@ export function buildVideoReplicationRequest(
   prompt: string,
   ratio: VideoReplicationRatio,
   durationSeconds: number,
-  quote: { modelProfileId: string; priceVersion: string },
+  quote: { modelProfileId: string; priceVersion: string; generateAudio?: boolean },
 ): CanvasGenerationRequest {
+  const model = videoModel(quote.modelProfileId)
+  const generateAudio = quote.generateAudio ?? (model?.audioMode === 'native')
   return {
-    capability: Capability.TextToVideo, requestId: crypto.randomUUID(), ...quote,
+    capability: Capability.TextToVideo, requestId: crypto.randomUUID(),
+    modelProfileId: quote.modelProfileId, priceVersion: quote.priceVersion,
     params: { mode: 'video_replication', referenceVideoKey, prompt: prompt.trim(), ratio, durationSeconds,
-      size: VIDEO_REPLICATION_SIZES[ratio], count: 1, resolution: '720p', generateAudio: false },
+      size: VIDEO_REPLICATION_SIZES[ratio], count: 1, resolution: '720p', generateAudio },
   }
 }

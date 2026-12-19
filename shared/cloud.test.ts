@@ -58,11 +58,13 @@ describe('云端写入边界', () => {
     const drafts = {
       'text-to-image': { ...draft, modelProfileId: 'openrouter:gemini-nano-banana-2.1' },
       'text-to-video': { ...draft, modelProfileId: 'seedance-2-0-fast' },
+      videoReplication: { modelProfileId: 'kling-4-0-flash-video-replication' },
       derived: { modelProfileId: 'openrouter:gemini-nano-banana-2.1', prompt: '' },
     }
     const once = canonicalizeDraftModelIds(drafts)
     expect(once['text-to-image'].modelProfileId).toBe('gemini-nano-banana-2.1')
     expect(once['text-to-video'].modelProfileId).toBe('seedance-2-0-fast')
+    expect(once.videoReplication.modelProfileId).toBe('kling-4-0-flash-video-replication')
     expect(once.derived.modelProfileId).toBe('gemini-nano-banana-2.1')
     expect(canonicalizeDraftModelIds(once)).toBe(once)
   })

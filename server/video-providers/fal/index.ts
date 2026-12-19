@@ -1,4 +1,4 @@
-import { HAPPY_WAN_REPLICATION_PROFILE, HAPPY_WAN_VIDEO_MODEL, KLING_4_5_PREVIEW_VIDEO_MODEL, VIDEO_RATIOS } from '../../../shared/video-models.js'
+import { HAPPY_WAN_REPLICATION_PROFILE, HAPPY_WAN_VIDEO_MODEL, KLING_4_0_FLASH_REPLICATION_PROFILE, KLING_4_5_PREVIEW_VIDEO_MODEL, VIDEO_RATIOS } from '../../../shared/video-models.js'
 import { VIDEO_REPLICATION_RATIOS } from '../../../shared/video-replication.js'
 import type { ProviderContext } from '../../image-providers/types.js'
 import { downloadVideoResult } from '../download.js'
@@ -13,11 +13,13 @@ const ENDPOINTS = {
   happy_wan_video_replication: HAPPY_WAN_REPLICATION_PROFILE.model,
   kling_text_to_video: `${KLING_4_5_BASE}/text-to-video`,
   kling_image_to_video: `${KLING_4_5_BASE}/image-to-video`,
+  kling_v4_flash_video_replication: KLING_4_0_FLASH_REPLICATION_PROFILE.model,
 } as const
 const KNOWN_FAL_MODELS = new Set<string>([
   HAPPY_WAN_BASE,
   HAPPY_WAN_REPLICATION_PROFILE.model,
   KLING_4_5_BASE,
+  KLING_4_0_FLASH_REPLICATION_PROFILE.model,
 ])
 const REQUEST_ID = /^[a-zA-Z0-9_-]{8,128}$/
 const CONTENT_REJECTED = /content.?policy|safety|nsfw|moderation|审核|违规|敏感/i
@@ -72,6 +74,17 @@ function validMediaUrl(value: string) {
 
 function endpointFor(input: VideoSubmitInput) {
   const { referenceMedia, sourceImageUrl } = input
+  if (input.model === ENDPOINTS.kling_v4_flash_video_replication) {
+    if (!referenceMedia || sourceImageUrl !== undefined || input.generateAudio !== true || input.resolution !== '720p'
+      || !VIDEO_REPLICATION_RATIOS.some(ratio => ratio === input.ratio)
+      || !Number.isInteger(input.durationSeconds) || input.durationSeconds < 4 || input.durationSeconds > 15) {
+      throw new VideoProviderError('VIDEO_PARAMS_INVALID', 'Kling 4.0 Flash 复刻需要参考视频、商品图和有效的原生有声 720p 输出参数')
+    }
+    if (!validMediaUrl(referenceMedia.videoUrl) || !validMediaUrl(referenceMedia.productImageUrl)) {
+      throw new VideoProviderError('VIDEO_PARAMS_INVALID', '复刻素材地址无效')
+    }
+    return ENDPOINTS.kling_v4_flash_video_replication
+  }
   if (input.model === ENDPOINTS.happy_wan_video_replication) {
     if (!referenceMedia || sourceImageUrl !== undefined || input.generateAudio || input.resolution !== '720p'
       || !VIDEO_REPLICATION_RATIOS.some(ratio => ratio === input.ratio)
@@ -106,6 +119,18 @@ function endpointFor(input: VideoSubmitInput) {
 
 function buildSubmitBody(input: VideoSubmitInput): Record<string, unknown> {
   const { referenceMedia, sourceImageUrl } = input
+  if (input.model === ENDPOINTS.kling_v4_flash_video_replication) {
+    if (!referenceMedia) throw new VideoProviderError('VIDEO_PARAMS_INVALID', 'Kling 4.0 Flash 复刻缺少参考素材')
+    return {
+      prompt: input.prompt,
+      video_urls: [referenceMedia.videoUrl],
+      image_urls: [referenceMedia.productImageUrl],
+      aspect_ratio: input.ratio,
+      resolution: '720p',
+      duration: input.durationSeconds,
+      keep_audio: false,
+    }
+  }
   if (input.model === KLING_4_5_BASE) {
     return {
       prompt: input.prompt,

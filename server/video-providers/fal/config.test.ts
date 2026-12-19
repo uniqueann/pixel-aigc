@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { HAPPY_WAN_REPLICATION_PROFILE, HAPPY_WAN_VIDEO_MODEL, KLING_4_5_PREVIEW_VIDEO_MODEL } from '../../../shared/video-models.js'
+import { HAPPY_WAN_REPLICATION_PROFILE, HAPPY_WAN_VIDEO_MODEL, KLING_4_0_FLASH_REPLICATION_PROFILE, KLING_4_5_PREVIEW_VIDEO_MODEL } from '../../../shared/video-models.js'
 import { falConfig, falVideoAvailable } from './config.js'
 
 const infra = { AIGC_DATABASE_URL: 'db', R2_ACCOUNT_ID: 'a', R2_ACCESS_KEY_ID: 'a', R2_SECRET_ACCESS_KEY: 'a', R2_BUCKET: 'a', VIDEO_CRON_SECRET: 'a' }
@@ -7,6 +7,7 @@ const enabled = { ...infra, VIDEO_GENERATION_ENABLED: 'true', FAL_VIDEO_ENABLED:
 const happyWanId = HAPPY_WAN_VIDEO_MODEL.id
 const happyWanReplicaId = HAPPY_WAN_REPLICATION_PROFILE.id
 const klingId = KLING_4_5_PREVIEW_VIDEO_MODEL.id
+const klingReplicaId = KLING_4_0_FLASH_REPLICATION_PROFILE.id
 
 describe('fal 视频配置与开关', () => {
   it('默认使用 fal 官方队列地址并去掉尾部斜杠', () => {
@@ -46,7 +47,23 @@ describe('fal 视频配置与开关', () => {
     }
     expect(falVideoAvailable(klingId, 'text_to_video', { ...klingImage, FAL_KLING_IMAGE_TO_VIDEO_ENABLED: 'false' })).toBe(true)
     expect(falVideoAvailable(klingId, 'video_replication', { ...klingImage, FAL_VIDEO_REPLICATION_ENABLED: 'true' })).toBe(false)
+    expect(falVideoAvailable(klingId, 'video_replication', { ...klingImage, FAL_KLING_VIDEO_REPLICATION_ENABLED: 'true' })).toBe(false)
     expect(falVideoAvailable('unknown-fal-model', 'text_to_video', klingImage)).toBe(false)
+  })
+  it('Kling 4.0 Flash 复刻开关与 HappyWan 复刻及 Kling 4.5 双向隔离，默认关闭', () => {
+    expect(falVideoAvailable(klingReplicaId, 'video_replication', enabled)).toBe(false)
+    expect(falVideoAvailable(klingReplicaId, 'video_replication', { ...enabled, FAL_VIDEO_REPLICATION_ENABLED: 'true' })).toBe(false)
+    expect(falVideoAvailable(klingReplicaId, 'video_replication', { ...enabled, FAL_KLING_VIDEO_ENABLED: 'true', FAL_KLING_IMAGE_TO_VIDEO_ENABLED: 'true' })).toBe(false)
+    const klingReplica = { ...enabled, FAL_KLING_VIDEO_REPLICATION_ENABLED: 'true' }
+    expect(falVideoAvailable(klingReplicaId, 'video_replication', klingReplica)).toBe(true)
+    expect(falVideoAvailable(klingReplicaId, 'text_to_video', klingReplica)).toBe(false)
+    expect(falVideoAvailable(klingReplicaId, 'image_to_video', klingReplica)).toBe(false)
+    expect(falVideoAvailable(happyWanReplicaId, 'video_replication', klingReplica)).toBe(false)
+    expect(falVideoAvailable(klingId, 'text_to_video', klingReplica)).toBe(false)
+    expect(falVideoAvailable(klingId, 'image_to_video', klingReplica)).toBe(false)
+    for (const key of ['VIDEO_GENERATION_ENABLED', 'FAL_VIDEO_ENABLED', 'FAL_KLING_VIDEO_REPLICATION_ENABLED', 'FAL_KEY', ...Object.keys(infra)]) {
+      expect(falVideoAvailable(klingReplicaId, 'video_replication', { ...klingReplica, [key]: '' })).toBe(false)
+    }
   })
   it('缺少公共视频基础设施时不可用，复刻默认关闭', () => {
     for (const key of Object.keys(infra)) {

@@ -228,7 +228,7 @@ const PRICING_COPY: Record<MarketingLocale, PricingLocaleCopy> = {
     },
     videoSection: {
       title: '视频生成与视频复刻计费矩阵',
-      lead: '自由画布内置 Seedance 2.0 fast、MiniMax H3、HappyWan、Kling 4.5 Preview 视频生成与 Seedance 2.0 Fast 720p 视频复刻，成片在「我的资产」保留 30 天。',
+      lead: '自由画布内置 Seedance 2.0 fast、MiniMax H3、HappyWan、Kling 4.5 Preview 视频生成与 720p 视频复刻（Seedance 2.0 Fast / HappyWan / Kling 4.0 Flash），成片在「我的资产」保留 30 天。',
       genHeading: '文生视频 / 图生视频模型单价',
       genCols: {
         model: '模型名称',
@@ -239,7 +239,7 @@ const PRICING_COPY: Record<MarketingLocale, PricingLocaleCopy> = {
         audio: '音频支持',
       },
       repHeading: 'Seedance 2.0 Fast 视频复刻计费矩阵',
-      repLead: '使用 Seedance 2.0 Fast 双素材参考（参考视频 + 可选商品首帧图），输出 720p 无声 MP4。费用由「参考片时长档位 × 成片时长档位」决定，提交前实时展示当期矩阵精确报价。',
+      repLead: '双素材参考（参考视频 + 商品图），Seedance 2.0 Fast / HappyWan 输出 720p 无声 MP4，Kling 4.0 Flash 输出 720p 原生有声 MP4（生成匹配画面的新声音，不保留原片音频）。费用由「参考片时长档位 × 成片时长档位」决定，提交前实时展示当期矩阵精确报价。',
       repSpecs: [
         `参考视频：2–15 秒 MP4，≤ ${MARKETING_CATALOG.videoReplication.maxBytesMb} MB（保留 ${MARKETING_CATALOG.videoReplication.refRetentionDays} 天）`,
         '输出成片：4–15 秒 720p MP4（保留 30 天）',
@@ -247,7 +247,7 @@ const PRICING_COPY: Record<MarketingLocale, PricingLocaleCopy> = {
       ],
       repCorner: '参考时长 \\ 成片时长',
       repPendingText: '按当期矩阵报价',
-      repFoot: '上表显示 Seedance 2.0 Fast 复刻的时长档位。实际报价以画布中所选模型提交前显示的积分为准。',
+      repFoot: '上表显示 Seedance 2.0 Fast 复刻的时长档位；开放 HappyWan 或 Kling 4.0 Flash 时按所选模型独立报价。实际报价以画布中提交前显示的积分为准。',
     },
     suiteEmailSection: {
       title: '电商套图与外贸邮件助手计费',
@@ -400,7 +400,7 @@ const PRICING_COPY: Record<MarketingLocale, PricingLocaleCopy> = {
     },
     videoSection: {
       title: 'Video Generation & 3×3 Video Replication Matrix',
-      lead: 'Free Canvas ships with Seedance 2.0 fast, MiniMax H3, HappyWan, Kling 4.5 Preview video generation, and 720p Seedance 2.0 Fast Video Replication (videos retained 30 days in My Assets).',
+      lead: 'Free Canvas ships with Seedance 2.0 fast, MiniMax H3, HappyWan, Kling 4.5 Preview video generation, and 720p Video Replication (Seedance 2.0 Fast / HappyWan / Kling 4.0 Flash; retained 30 days in My Assets).',
       genHeading: 'Text-to-Video & Image-to-Video Rates',
       genCols: {
         model: 'Model',
@@ -411,7 +411,7 @@ const PRICING_COPY: Record<MarketingLocale, PricingLocaleCopy> = {
         audio: 'Audio',
       },
       repHeading: 'Seedance 2.0 Fast Video Replication Pricing',
-      repLead: 'Powered by Seedance 2.0 Fast (reference clip + optional product frame → 720p silent MP4). Billed by reference tier × output tier with exact upfront quotes before submission.',
+      repLead: 'Dual-reference workflow (reference clip + product image): Seedance 2.0 Fast and HappyWan output 720p silent MP4s, while Kling 4.0 Flash outputs 720p MP4s with native audio (fresh audio matched to the scene; original audio is not kept). Billed by reference tier × output tier with exact upfront quotes before submission.',
       repSpecs: [
         `Reference MP4: 2–15s, ≤ ${MARKETING_CATALOG.videoReplication.maxBytesMb} MB (retained ${MARKETING_CATALOG.videoReplication.refRetentionDays} days)`,
         'Output MP4: 4–15s at 720p (retained 30 days)',
@@ -419,7 +419,7 @@ const PRICING_COPY: Record<MarketingLocale, PricingLocaleCopy> = {
       ],
       repCorner: 'Reference \\ Output',
       repPendingText: 'Quoted live by tier',
-      repFoot: 'This table shows duration tiers for Seedance 2.0 Fast. Review the quote for your selected model in Free Canvas before submitting.',
+      repFoot: 'This table shows duration tiers for Seedance 2.0 Fast; HappyWan and Kling 4.0 Flash use their own tier quotes when enabled. Review the quote for your selected model in Free Canvas before submitting.',
     },
     suiteEmailSection: {
       title: 'E-Commerce Suite & Email Assistant Billing',

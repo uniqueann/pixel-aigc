@@ -17,8 +17,8 @@
 
 ## Image, Canvas & Video Processing
 
-- **Which media formats are supported?** Images support JPG, PNG, and WebP up to 20 MB per file; Video Replication accepts 2–15s MP4 references up to 50 MB.
-- **What does "Coming Soon" or "Unavailable" mean?** It indicates that a specific provider toggle is turned off in the active deployment environment; Free Canvas already supports Text-to-Image, Seedance 2.0 fast / MiniMax H3 / HappyWan / Kling 4.5 Preview video generation, and 720p Video Replication.
+- **Which media formats are supported?** Images support JPG, PNG, and WebP up to 20 MB per file; Video Replication accepts 2–15s MP4 references up to 50 MB (HappyWan requires 24–60 fps; Kling 4.0 Flash requires 3–15s, 700–4553 px per side, 23.9–60 fps).
+- **What does "Coming Soon" or "Unavailable" mean?** It indicates that a specific provider toggle is turned off in the active deployment environment; Free Canvas already supports Text-to-Image, Seedance 2.0 fast / MiniMax H3 / HappyWan / Kling 4.5 Preview video generation, and 720p Video Replication (Seedance 2.0 Fast / HappyWan silent; Kling 4.0 Flash native audio).
 - **What should I do if I hit a rate limit?** Wait briefly as shown on screen and retry — no credits are deducted for rate-limited requests.
 - **Where do processed images and videos go?** View and download generated images and videos in **My Assets** (generated videos are kept for 30 days). Email Assistant history records are retained for **7 days**, so export important drafts promptly.
 

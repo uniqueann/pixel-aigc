@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
-import { HAPPY_WAN_REPLICATION_PROFILE, VIDEO_REPLICATION_PROFILE } from '../../shared/video-models.js'
+import { HAPPY_WAN_REPLICATION_PROFILE, KLING_4_0_FLASH_REPLICATION_PROFILE, VIDEO_REPLICATION_PROFILE } from '../../shared/video-models.js'
 
 const credits = z.number().int().positive().max(100_000)
 const row = z.tuple([credits, credits, credits])
@@ -11,6 +11,7 @@ export function videoReplicationPricing(env = process.env, modelProfileId = VIDE
   const prices: Record<string, string | undefined> = {
     [VIDEO_REPLICATION_PROFILE.id]: env.VIDEO_REPLICATION_PRICING,
     [HAPPY_WAN_REPLICATION_PROFILE.id]: env.FAL_VIDEO_REPLICATION_PRICING,
+    [KLING_4_0_FLASH_REPLICATION_PROFILE.id]: env.FAL_KLING_VIDEO_REPLICATION_PRICING,
   }
   try {
     const result = schema.safeParse(JSON.parse(prices[modelProfileId] ?? 'null'))

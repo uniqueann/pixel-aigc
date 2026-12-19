@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import sharp from 'sharp'
 import { describe, expect, it, vi } from 'vitest'
-import { KLING_4_5_PREVIEW_VIDEO_MODEL, MINIMAX_H3_VIDEO_MODEL, HAPPY_WAN_VIDEO_MODEL, SEEDANCE_VIDEO_MODEL, VIDEO_RETENTION_MS } from '../../shared/video-models.js'
+import { HAPPY_WAN_REPLICATION_PROFILE, KLING_4_0_FLASH_REPLICATION_PROFILE, KLING_4_5_PREVIEW_VIDEO_MODEL, MINIMAX_H3_VIDEO_MODEL, HAPPY_WAN_VIDEO_MODEL, SEEDANCE_VIDEO_MODEL, VIDEO_RETENTION_MS } from '../../shared/video-models.js'
 import { videoReplicationPricing } from './replication-pricing.js'
 import { VIDEO_REPLICATION_MODEL_ID } from '../../shared/video-replication.js'
 import { createMemoryStore } from '../image-jobs/memory-store.js'
@@ -422,5 +422,77 @@ describe('视频任务提交、转存与共用计费', () => {
     })
     expect(valid1080.patch).toMatchObject({ status: 'succeeded', result_width: 1888, result_height: 1072 })
     expect(rt.writeVideo).toHaveBeenCalledTimes(2)
+  })
+
+  it('Kling 4.0 Flash 复刻校验音频合同、按方案 A 矩阵预扣并拦截缺音轨或错档成片', async () => {
+    vi.stubEnv('FAL_KLING_VIDEO_REPLICATION_PRICING', JSON.stringify({
+      version: 'kling-4-0-flash-replication-v1',
+      credits: [[80, 160, 240], [120, 160, 240], [160, 200, 240]],
+    }))
+    try {
+      const priceVersion = videoReplicationPricing(process.env, KLING_4_0_FLASH_REPLICATION_PROFILE.id)!.version
+      const makeRequest = (overrides: Record<string, unknown> = {}, modelProfileId = KLING_4_0_FLASH_REPLICATION_PROFILE.id) => ({
+        capability: 'text_to_video',
+        requestId: '00000000-0000-4000-8000-000000000007',
+        modelProfileId,
+        priceVersion,
+        origin: { entry: 'canvas', tool: 'video-replication', projectId: 'project', sceneId: 'scene', projectSource: 'local' },
+        params: {
+          mode: 'video_replication', sourceImageKey: sourceKey, referenceVideoKey: 'reference-kling',
+          prompt: '', ratio: '16:9', resolution: '720p', generateAudio: true, count: 1,
+          durationSeconds: 4, size: { width: 1280, height: 720 }, ...overrides,
+        },
+      })
+      expect(() => createVideoTaskSchema.parse(makeRequest({ generateAudio: false }))).toThrow()
+      expect(() => createVideoTaskSchema.parse(makeRequest({ generateAudio: true }, VIDEO_REPLICATION_MODEL_ID))).toThrow()
+      expect(() => createVideoTaskSchema.parse(makeRequest({ generateAudio: true }, HAPPY_WAN_REPLICATION_PROFILE.id))).toThrow()
+
+      for (const [refSeconds, outSeconds, expectedCredits, reqId] of [
+        [4, 4, 80, '00000000-0000-4000-8000-000000000010'],
+        [6, 4, 120, '00000000-0000-4000-8000-000000000011'],
+        [15, 15, 240, '00000000-0000-4000-8000-000000000012'],
+      ] as const) {
+        const store = createMemoryStore(user.id), rt = runtime()
+        const req = createVideoTaskSchema.parse({ ...makeRequest({ durationSeconds: outSeconds }), requestId: reqId })
+        const source = { url: 'https://r2.test/product.png', width: 800, height: 800, mimeType: 'image/png',
+          reference: { url: 'https://r2.test/reference.mp4', durationSeconds: refSeconds } }
+        const first = await createVideoJobInStore(store, user, req, rt, source)
+        expect(first.bundle.job).toMatchObject({ provider: 'fal', credits_reserved: expectedCredits })
+        expect(first.bundle.job.params.generateAudio).toBe(true)
+      }
+
+      const store = createMemoryStore(user.id), rt = runtime()
+      const req = createVideoTaskSchema.parse(makeRequest({ durationSeconds: 5 }))
+      const source = { url: 'https://r2.test/product.png', width: 800, height: 800, mimeType: 'image/png',
+        reference: { url: 'https://r2.test/reference.mp4', durationSeconds: 5 } }
+      const first = await createVideoJobInStore(store, user, req, rt, source)
+      const bundle = await applyVideoSubmission(store, first.bundle.job.id, rt, 'req_kling_r2v_1')
+      const provider = {
+        ...rt.videoProvider,
+        id: 'fal' as const,
+        getStatus: vi.fn(async () => ({ state: 'succeeded' as const, model: KLING_4_0_FLASH_REPLICATION_PROFILE.model, videoBytes: new Uint8Array([1]) })),
+      }
+      const noAudio = await collectVideoOutcome(bundle, {
+        ...rt, videoProvider: provider,
+        probe: () => ({ width: 1280, height: 720, durationSeconds: 5.04, sizeBytes: 1, hasAudio: false, videoCodec: 'avc1.4d601f', audioCodec: undefined }),
+      })
+      expect(noAudio.patch).toMatchObject({ status: 'failed', error_code: 'VIDEO_RESULT_INVALID' })
+      for (const badDims of [{ width: 480, height: 848 }, { width: 1920, height: 1080 }] as const) {
+        const wrongShape = await collectVideoOutcome(bundle, {
+          ...rt, videoProvider: provider,
+          probe: () => ({ ...badDims, durationSeconds: 5.04, sizeBytes: 1, hasAudio: true, videoCodec: 'avc1.4d601f', audioCodec: 'mp4a.40.2' }),
+        })
+        expect(wrongShape.patch).toMatchObject({ status: 'failed', error_code: 'VIDEO_RESULT_INVALID' })
+      }
+      expect(rt.writeVideo).not.toHaveBeenCalled()
+      const valid = await collectVideoOutcome(bundle, {
+        ...rt, videoProvider: provider,
+        probe: () => ({ width: 1280, height: 720, durationSeconds: 5.04, sizeBytes: 1024, hasAudio: true, videoCodec: 'avc1.4d601f', audioCodec: 'mp4a.40.2' }),
+      })
+      expect(valid.patch).toMatchObject({ status: 'succeeded', result_width: 1280, result_height: 720 })
+      expect(rt.writeVideo).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.unstubAllEnvs()
+    }
   })
 })

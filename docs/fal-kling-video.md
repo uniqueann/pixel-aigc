@@ -6,7 +6,7 @@
 
 一期支持文生视频与单图首帧图生视频，每次一条，时长为 5／10 秒；文生比例沿用 1:1、4:3、3:4、16:9、9:16，图生跟随首帧原图比例（请求体不传 `aspect_ratio`）。音频为全档位原生立体声（`audioMode: 'native'`，请求体严禁传 `audio` / `generate_audio` 字段）。新草稿仍优先 `minimax-h3`，`kling-4-5-preview` 追加至目录末尾，不改写既有草稿与历史任务。
 
-一期明确不接入：视频复刻（Kling 4.5 Preview 无 `reference-to-video` 端点）、`draft-to-video` 草稿转高清、首尾双帧 `end_image_url` 及 15–45 秒长视频。
+一期明确不接入：视频复刻（Kling 4.5 Preview 无 `reference-to-video` 端点；Kling 视频复刻改由 Kling 4.0 Flash 提供，详见 [fal-kling-video-replication.md](fal-kling-video-replication.md)，与本文开关双向隔离）、`draft-to-video` 草稿转高清、首尾双帧 `end_image_url` 及 15–45 秒长视频。
 
 | 分辨率 | fal 目录价（2026-12-18 限时） | 潜在标准价（2026-12-21 后风险） | 5 秒 | 10 秒 |
 | --- | --- | --- | ---: | ---: |
